@@ -85,6 +85,27 @@ teamet med sit estimat og får svaret i briefingen.
 - Påvirker: `sim_params.pellet_tkw_g` (nu 40)
 - Svar fra UBS:
 
+### Q-012: Måles de 14 dages spiretest-hold og bufferkapaciteten i råvareækvivalent-tons eller i aktuel masse (pillet masse er ca. 3x råvaremassen)?
+
+- Først stillet: kørsel `20261219-2110-greenfield_start-s1-684f`, runde 1
+- Teamets estimat imens: Aktuel masse i bufferen (fysisk tonnage); pillet masse ca. 3x råvaren. Buffere dimensioneres derefter. Grundlag: fysisk lagerplads afhænger af faktisk masse.
+- Påvirker: `sim_params.mass_yield.pelleting` (nu 3), `sim_params.storage_eur_per_t_month` (nu 2)
+- Svar fra UBS:
+
+### Q-013: Hvilket pakkeformat modtager landmanden pr. enhed på 100.000 frø (kg pr. sæk, antal frø, sækketype, pallestørrelse)?
+
+- Først stillet: kørsel `20261219-2110-greenfield_start-s1-684f`, runde 1
+- Teamets estimat imens: En sæk = 1 enhed = 100.000 piller, ca. 4 kg ved TKW 40 g, 40 sække pr. palle. Grundlag: almindelig praksis for sukkerroefrø; ikke verificeret.
+- Påvirker: `sim_params.pellet_tkw_g` (nu 40)
+- Svar fra UBS:
+
+### Q-014: Har UBS referencepriser eller tilbud på pilleringslinjer, halbyggeri (EUR/m2) eller forsyningsanlæg (kedel, transformer, kompressor, udsugning), der kan erstatte teamets estimater?
+
+- Først stillet: kørsel `20261219-2110-greenfield_start-s1-684f`, runde 1
+- Teamets estimat imens: Ingen referencepriser; teamet estimerer med interval og lav/mellem sikkerhed og reserverer 15-30 %. Hal ca. 1.000-1.500 EUR/m2 (eget skøn).
+- Påvirker: ingen tal i modellen
+- Svar fra UBS:
+
 ## Besvaret
 
 ### Q-001: Hvad er råvarens værdi pr. ton?
