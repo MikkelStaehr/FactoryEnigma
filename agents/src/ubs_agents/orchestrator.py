@@ -65,7 +65,8 @@ def compressed_spec(
     caller = caller_factory()
     model = caller.config.models.summarizer
     key = hashlib.sha256((spec + model).encode()).hexdigest()[:16]
-    cache = cache_dir / f"spec_{key}.md"
+    namespace = caller.llm.cache_namespace  # never share a mock's output with real runs
+    cache = cache_dir / f"spec_{namespace}_{key}.md"
     if cache.exists():
         return cache.read_text(encoding="utf-8")
     try:

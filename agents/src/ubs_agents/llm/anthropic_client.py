@@ -129,6 +129,8 @@ def parse_content(content: list[Any]) -> tuple[str, list[ToolCall], list[WebResu
 
 
 class AnthropicLLM:
+    cache_namespace = "anthropic"
+
     def __init__(self, config: AgentConfig, client: anthropic.Anthropic | None = None) -> None:
         self.config = config
         self.client = client or anthropic.Anthropic(max_retries=4, timeout=600.0)

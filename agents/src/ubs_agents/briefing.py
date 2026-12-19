@@ -4,13 +4,15 @@ last month's report and the team notebook. All deterministic (no LLM)."""
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from datetime import timedelta
 
 from ubs_agents.schemas import Notebook
 from ubs_sim import FactoryState
 from ubs_sim.calendar import campaign_of, campaign_window, year_month
 from ubs_sim.engine import RoundReport
+from ubs_sim.engine.shifts import campaign_end
 from ubs_sim.enums import CostCenter, FlowStage, LotStatus
-from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, TOTAL_ROUNDS
+from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, TOTAL_ROUNDS, raw_material_eur_per_t
 
 MONTHS = "January February March April May June July August September October November December"
 
@@ -40,7 +42,24 @@ def state_summary(state: FactoryState) -> str:
                 f"No campaign now; campaign {upcoming[0]} starts in round "
                 f"{campaign_window(upcoming[0])[0]}."
             )
-    lines.append(f"Legacy removal deadline: round {LEGACY_REMOVAL_DEADLINE}.")
+    lines.append(f"Legacy removal deadline: round {LEGACY_REMOVAL_DEADLINE} (all steps).")
+    lines += ["", "### Calendar (1 round = 1 month; round 1 = January, year 1)"]
+    for c in (1, 2, 3):
+        first, last = campaign_window(c)
+        end = campaign_end(state.start_date, c)
+        cutoff = end - timedelta(days=state.intake_cutoff_days(c))
+        cutoff_round = (cutoff.year - state.start_date.year) * 12 + cutoff.month
+        lines.append(
+            f"- Campaign {c}: rounds {first}-{last} ({month_name(first)} year "
+            f"{year_month(first)[0]} to {month_name(last)} year {year_month(last)[0]}); "
+            f"cleaning takes no new lots from {cutoff:%d %B} year {year_month(cutoff_round)[0]} "
+            f"(round {cutoff_round}, intake cutoff {state.intake_cutoff_days(c)} days)."
+        )
+    lines.append(
+        f"- Raw seed is worth {_eur(raw_material_eur_per_t())} per ton (1,000,000 DKK). Seed "
+        "not pelleted when the next campaign's seed starts to arrive (August) is written off "
+        "at that value."
+    )
 
     budget = state.ledger.capex_budget
     committed = state.committed_capex_eur()

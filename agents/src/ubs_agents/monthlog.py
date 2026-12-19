@@ -161,9 +161,21 @@ Write in {language}:
 - `questions`: the questions and wonderings the team could not answer, one per item.
 - `disagreements`: one item per real disagreement: who meant what, who won and why.
 - `summary`: three to five sentences on what the team did this month and why.
+{glossary}
 Do not invent anything that is not in the material. Call submit_log."""
 
 LANGUAGE_NAMES = {"da": "Danish", "en": "English"}
+
+GLOSSARY = {
+    "da": (
+        "Use UBS's Danish terms: cleaning/calibration = rensning/kalibrering, grinding = "
+        "slibning, steeping = steeping, pelleting = pillering, coating = coating, packing = "
+        "pakning, palletizing = palletering, germination test = spiretest, germination hold = "
+        "spiretest-hold, raw seed = råvare, lot = lot, legacy line = gammel linje, removal = "
+        "fjernelse, campaign = kampagne, buffer = buffer, write-off = afskrivning."
+    ),
+    "en": "",
+}
 
 
 def _cell(text: Any) -> str:
@@ -215,6 +227,7 @@ def narrative(caller: AgentCaller, work: RoundWork, language: str) -> LogNarrati
             task=LOG_TASK.format(
                 round=caller.round,
                 language=LANGUAGE_NAMES[language],
+                glossary=GLOSSARY[language],
                 questions=json.dumps(questions, ensure_ascii=False),
                 disagreements=json.dumps(
                     {"disagreements": disagreements, "discussion": discussion},

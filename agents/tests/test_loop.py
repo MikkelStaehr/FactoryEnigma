@@ -261,3 +261,25 @@ def test_without_a_controller_nothing_that_costs_money_passes(tmp_path, config) 
     hire = next(d for d in store.list_decisions("noctrl", 1) if d.action == "hire")
     assert hire.status == "rejected_by_controller"
     assert "no controller" in hire.reason
+
+
+def test_spec_cache_is_never_shared_between_mock_and_real(tmp_path, config) -> None:
+    orchestrator, _, _ = make_orchestrator(tmp_path, config)
+    orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="m1")
+    cached = list((tmp_path / "runs" / "_cache").glob("spec_*.md"))
+    assert [p.name.split("_")[1] for p in cached] == ["mock"]
+
+    class OtherClient(MockLLM):
+        cache_namespace = "anthropic"
+
+    other = OtherClient()
+    orchestrator, _, _ = make_orchestrator(tmp_path, config, other)
+    orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="m2")
+    assert any(r.stage == "spec" for r in other.requests)  # did not reuse the mock's text
+
+
+def test_danish_log_uses_ubs_terms(tmp_path, config) -> None:
+    orchestrator, _, llm = make_orchestrator(tmp_path, config)
+    orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="terms")
+    [log_request] = [r for r in llm.requests if r.stage == "log"]
+    assert "rensning/kalibrering" in log_request.messages[0]["content"][-1]["text"]

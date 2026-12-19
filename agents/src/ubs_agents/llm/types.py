@@ -86,4 +86,8 @@ class LLMError(RuntimeError):
 
 
 class LLMClient(Protocol):
+    # Keeps caches of model output apart: a mock's answers must never be reused
+    # by a real run (or the other way round).
+    cache_namespace: str
+
     def complete(self, request: LLMRequest) -> LLMResult: ...

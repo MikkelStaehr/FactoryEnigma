@@ -179,6 +179,8 @@ Override = dict[str, Any] | list[dict[str, Any]] | Callable[[LLMRequest], dict[s
 
 
 class MockLLM:
+    cache_namespace = "mock"
+
     def __init__(
         self,
         overrides: dict[tuple[int | None, str | None, str], Override] | None = None,

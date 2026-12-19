@@ -258,3 +258,14 @@ def test_empty_system_blocks_are_not_sent(config: AgentConfig) -> None:
         submit_tool=ToolSpec("submit_log", "Submit.", {"type": "object"}),
     )
     assert [b["text"] for b in build_kwargs(req, [], config)["system"]] == ["Write the log."]
+
+
+def test_briefing_states_campaigns_cutoffs_and_raw_value() -> None:
+    from ubs_agents.briefing import state_summary
+
+    text = state_summary(FactoryState.load(SCENARIO))
+    assert "Campaign 1: rounds 8-14" in text
+    assert "Campaign 2: rounds 20-26" in text and "Campaign 3: rounds 32-38" in text
+    # 1 March minus 45 days; year 2 (2028) is a leap year, so 16 January.
+    assert "from 16 January year 2 (round 13, intake cutoff 45 days)" in text
+    assert "EUR 134,048 per ton" in text

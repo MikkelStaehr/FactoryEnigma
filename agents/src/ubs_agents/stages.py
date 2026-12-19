@@ -104,6 +104,9 @@ Propose the decisions this round that fall within your responsibility. You may u
   commits, 0 if none).
 - Inside decisions every number is a Figure: {{"value": 4.0, "source": "<retrieved URL or
   SPEC.md#section>"}} or {{"value": 4.0, "estimate": "<rationale>"}}.
+- If equipment, lead times or prices in your area are not known yet (see the machine
+  catalog in the briefing), research them now and put what you find in `figures`, even if
+  you do not propose an order yet.
 - If nothing in your area needs deciding now, submit no proposals and say why in `concerns`.
 - Put questions you could not answer in `questions`.
 Call submit_proposals once."""
