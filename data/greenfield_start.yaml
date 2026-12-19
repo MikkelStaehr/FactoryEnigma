@@ -1,0 +1,159 @@
+# UBS Greenfield Sim - starting scenario
+#
+# Round 1 (January, year 1). The existing building (factory and warehouse under one
+# roof) is kept and all equipment will be removed. Until each step's removal_round,
+# the legacy equipment may run as a black box (SPEC.md#legacy-equipment).
+# No new machines, buffers, utilities or lots yet. Core team hired. EUR 30 million budget.
+#
+# Every number is a Figure with either `source` or `estimate` (SPEC.md#data-provenance).
+# Estimates containing "TODO" are placeholders to be replaced with measured data.
+
+schema_version: 1
+scenario: greenfield_start
+description: >-
+  Empty greenfield factory at the start of the game. Existing building kept, all
+  equipment to be removed; legacy equipment runs until each step's removal round.
+  Core team hired, EUR 30 million capex budget untouched.
+start_date: 2027-01-01
+current_round: 1
+
+site:
+  plot:
+    width_m: {value: 200, estimate: "TODO: measure on site. Placeholder plot of 200 x 150 m."}
+    depth_m: {value: 150, estimate: "TODO: measure on site. Placeholder plot of 200 x 150 m."}
+  buildings:
+    - id: B-MAIN
+      name: Existing factory and warehouse
+      existing: true
+      width_m: {value: 120, estimate: "TODO: measure. Placeholder hall of 120 x 60 m."}
+      depth_m: {value: 60, estimate: "TODO: measure. Placeholder hall of 120 x 60 m."}
+      ceiling_height_m:
+        value: 10
+        estimate: "TODO: measure clear height under trusses. Placeholder for a typical industrial hall."
+      gates:
+        - id: G-DOCK-1
+          kind: truck_dock
+          width_m: &dock_width {value: 3.0, estimate: "TODO: measure. Common EU dock door of 3.0 x 3.0 m."}
+          height_m: &dock_height {value: 3.0, estimate: "TODO: measure. Common EU dock door of 3.0 x 3.0 m."}
+        - id: G-DOCK-2
+          kind: truck_dock
+          width_m: *dock_width
+          height_m: *dock_height
+        - id: G-DOOR-1
+          kind: overhead_door
+          width_m: {value: 4.0, estimate: "TODO: measure. Placeholder door for forklifts and equipment."}
+          height_m: {value: 4.5, estimate: "TODO: measure. Placeholder door for forklifts and equipment."}
+  zones:
+    # Today's split between factory and warehouse. The team may redraw zones.
+    - id: Z-PROD
+      name: Production hall
+      kind: production
+      building_id: B-MAIN
+      area_m2: {value: 4800, estimate: "TODO: measure. Placeholder: two thirds of the hall."}
+    - id: Z-WH
+      name: Warehouse
+      kind: warehouse
+      building_id: B-MAIN
+      area_m2: {value: 2400, estimate: "TODO: measure. Placeholder: one third of the hall."}
+
+# All process steps exist from the start with no new lines. Each has a legacy line that
+# runs until the team schedules its removal_round. Seed specs are open (SPEC.md TODO).
+process_steps:
+  - stage: cleaning_calibration
+    legacy:
+      capacity_t_per_campaign: &legacy_campaign_capacity
+        value: 3300
+        estimate: >-
+          Today's plant processes 3,300 t per campaign (SPEC.md#campaign); used as the
+          black-box capacity of each campaign step.
+      operators_per_shift: {value: 2, estimate: "TODO: placeholder until today's shift rosters are collected."}
+      removal_round: null
+  - stage: grinding
+    legacy:
+      capacity_t_per_campaign: *legacy_campaign_capacity
+      operators_per_shift: {value: 1, estimate: "TODO: placeholder until today's shift rosters are collected."}
+      removal_round: null
+  - stage: steeping
+    legacy:
+      capacity_t_per_campaign: *legacy_campaign_capacity
+      operators_per_shift: {value: 1, estimate: "TODO: placeholder until today's shift rosters are collected."}
+      removal_round: null
+  - stage: pelleting
+    legacy:
+      capacity_t_per_campaign: *legacy_campaign_capacity
+      operators_per_shift: {value: 2, estimate: "TODO: placeholder until today's shift rosters are collected."}
+      removal_round: null
+  - stage: coating
+    legacy:
+      capacity_t_per_campaign: &legacy_year_round_capacity
+        value: 3300
+        estimate: >-
+          Year-round step that handles one campaign's output (3,300 t, SPEC.md#campaign)
+          over 12 months.
+      operators_per_shift: {value: 2, estimate: "TODO: placeholder until today's shift rosters are collected."}
+      removal_round: null
+  - stage: packing
+    legacy:
+      capacity_t_per_campaign: *legacy_year_round_capacity
+      operators_per_shift: {value: 2, estimate: "TODO: placeholder until today's shift rosters are collected."}
+      removal_round: null
+  - stage: palletizing
+    legacy:
+      capacity_t_per_campaign: *legacy_year_round_capacity
+      operators_per_shift: {value: 1, estimate: "TODO: placeholder until today's shift rosters are collected."}
+      removal_round: null
+
+# Four germination tests (2 x 7 days, 2 x 14 days) after each process step listed here.
+germination_holds:
+  - after_stage: cleaning_calibration
+    parallel: true
+    basis: &hold_basis
+      estimate: >-
+        TODO: confirm with LAB. The four tests run in parallel, so the 14-day tests set a
+        14-day hold. Tests are assumed after cleaning/calibration, grinding, steeping,
+        pelleting and coating, not after packing or palletizing.
+    tests: &germination_tests
+      - name: germination_7d_a
+        duration_days: &seven_days {value: 7, source: "SPEC.md#germination-tests"}
+      - name: germination_7d_b
+        duration_days: *seven_days
+      - name: germination_14d_a
+        duration_days: &fourteen_days {value: 14, source: "SPEC.md#germination-tests"}
+      - name: germination_14d_b
+        duration_days: *fourteen_days
+  - after_stage: grinding
+    parallel: true
+    basis: *hold_basis
+    tests: *germination_tests
+  - after_stage: steeping
+    parallel: true
+    basis: *hold_basis
+    tests: *germination_tests
+  - after_stage: pelleting
+    parallel: true
+    basis: *hold_basis
+    tests: *germination_tests
+  - after_stage: coating
+    parallel: true
+    basis: *hold_basis
+    tests: *germination_tests
+
+machine_catalog: []
+machines: []
+buffers: []
+utilities:
+  units: []
+lots: []
+
+# Core team (SPEC.md#staff-and-wages). Hourly rates are the locked rates per wage class.
+staff:
+  - {id: S-PM, role: project_manager, wage_class: management, hourly_rate_dkk: 500, hired_round: 1}
+  - {id: S-PE, role: process_engineer, wage_class: white_collar, hourly_rate_dkk: 350, hired_round: 1}
+  - {id: S-OT, role: automation_ot_engineer, wage_class: white_collar, hourly_rate_dkk: 350, hired_round: 1}
+  - {id: S-CTRL, role: controller, wage_class: white_collar, hourly_rate_dkk: 350, hired_round: 1}
+
+ledger:
+  capex_budget:
+    budget_eur: {value: 30000000, source: "SPEC.md#greenfield-and-budget"}
+    entries: []
+  opex: []

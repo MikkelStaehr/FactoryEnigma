@@ -1,0 +1,104 @@
+"""Round calendar, machine readiness, wages and depreciation."""
+
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+
+from ubs_sim import FactoryState
+from ubs_sim.calendar import (
+    campaign_of,
+    campaign_window,
+    months_to_rounds,
+    ready_round,
+    round_start_date,
+    year_month,
+)
+from ubs_sim.enums import CostCenter, MachineStatus, WageClass
+from ubs_sim.rules import RULES, TOTAL_ROUNDS, hourly_rate_eur, monthly_hours
+
+
+def test_rounds_run_from_january_year_1_to_february_year_4() -> None:
+    assert TOTAL_ROUNDS == 38
+    assert year_month(1) == (1, 1)
+    assert year_month(8) == (1, 8)
+    assert year_month(38) == (4, 2)
+    with pytest.raises(ValueError):
+        year_month(39)
+
+
+def test_round_start_date() -> None:
+    assert round_start_date(date(2027, 1, 1), 1) == date(2027, 1, 1)
+    assert round_start_date(date(2027, 1, 1), 38) == date(2030, 2, 1)
+
+
+def test_campaign_windows() -> None:
+    assert [campaign_window(c) for c in (1, 2, 3)] == [(8, 14), (20, 26), (32, 38)]
+    assert campaign_of(7) is None
+    assert campaign_of(8) == 1
+    assert campaign_of(14) == 1
+    assert campaign_of(15) is None
+    assert campaign_of(38) == 3
+
+
+def test_ready_round_adds_lead_time_and_commissioning() -> None:
+    assert RULES.commissioning_months.value == 2
+    assert ready_round(1, 4, 2) == 7
+    assert ready_round(3, 2.5, 2) == 8  # 4.5 months rounds up to 5
+    assert ready_round(3, 0.1 + 0.2, 2.7) == 6  # float noise does not add a round
+    assert months_to_rounds(0) == 0
+
+
+def test_machine_status_progression(populated: FactoryState) -> None:
+    machine = populated.machines[0]  # ordered round 1, lead 4, commissioning 2
+    statuses = [populated.machine_status(machine, r) for r in (1, 4, 5, 6, 7, 20)]
+    assert statuses == [
+        MachineStatus.ON_ORDER,
+        MachineStatus.ON_ORDER,
+        MachineStatus.COMMISSIONING,
+        MachineStatus.COMMISSIONING,
+        MachineStatus.OPERATIONAL,
+        MachineStatus.OPERATIONAL,
+    ]
+
+
+def test_default_commissioning_is_two_months(populated: FactoryState) -> None:
+    spec = populated.machine_catalog[0]
+    assert spec.commissioning_months.value == 2
+    assert spec.commissioning_months.source == "SPEC.md#machines"
+
+
+def test_wage_rates_in_eur() -> None:
+    assert hourly_rate_eur(WageClass.BLUE_COLLAR) == pytest.approx(240 / 7.46)
+    assert monthly_hours() == pytest.approx(1924 / 12)
+
+
+def test_staff_costs_by_cost_center(populated: FactoryState) -> None:
+    operator = next(s for s in populated.staff if s.role == "operator")
+    consultant = next(s for s in populated.staff if s.role == "consultant")
+
+    assert operator.cost_center is CostCenter.OPERATIONS
+    assert consultant.cost_center is CostCenter.PROJECT
+    assert operator.monthly_cost_eur(5) == 0  # hired in round 6
+    assert operator.monthly_cost_eur(6) == pytest.approx(240 * 1924 / 12 / 7.46)
+    assert consultant.monthly_cost_eur(2) == pytest.approx(40 * 2000 / 7.46)
+    assert populated.staff_cost_eur(9, CostCenter.OPERATIONS) == pytest.approx(
+        operator.monthly_cost_eur(9)
+    )
+
+
+def test_straight_line_depreciation(populated: FactoryState) -> None:
+    machine_entry = populated.ledger.capex_budget.entries[0]  # 850,000 EUR, 15 years, round 7
+    assert machine_entry.depreciation_eur(6) == 0
+    assert machine_entry.depreciation_eur(7) == pytest.approx(850_000 / (15 * 12))
+    consultant_entry = populated.ledger.capex_budget.entries[-1]
+    assert consultant_entry.depreciation_eur(9) == 0  # not capitalised
+
+
+def test_ledger_totals(populated: FactoryState) -> None:
+    ledger = populated.ledger
+    assert ledger.capex_eur() == pytest.approx(850_000 + 820_000 + 10_723.86)
+    assert ledger.capex_eur(2) == pytest.approx(10_723.86)
+    assert ledger.opex_eur(8) == pytest.approx(5_158.18)
+    assert populated.committed_capex_eur() == pytest.approx(ledger.capex_eur())
