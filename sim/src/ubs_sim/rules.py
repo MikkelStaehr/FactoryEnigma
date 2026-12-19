@@ -87,10 +87,13 @@ ROLE_WAGE_CLASS: dict[StaffRole, WageClass] = {
     StaffRole.OPERATOR: WageClass.BLUE_COLLAR,
 }
 
-# The project team and consultants are paid from the capex budget; operators are
-# operations (opex). See SPEC.md#greenfield-and-budget.
+# Project roles and consultants are paid from the capex budget. Operations roles are
+# opex and count in cost per unit. See SPEC.md#staff-and-wages.
+OPERATIONS_ROLES: frozenset[StaffRole] = frozenset(
+    {StaffRole.MAINTENANCE_MANAGER, StaffRole.SHIFT_SUPERVISOR, StaffRole.OPERATOR}
+)
 ROLE_COST_CENTER: dict[StaffRole, CostCenter] = {
-    role: CostCenter.OPERATIONS if role is StaffRole.OPERATOR else CostCenter.PROJECT
+    role: CostCenter.OPERATIONS if role in OPERATIONS_ROLES else CostCenter.PROJECT
     for role in StaffRole
 }
 

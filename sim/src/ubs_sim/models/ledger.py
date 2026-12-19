@@ -1,9 +1,9 @@
 """Ledger: the capex budget (EUR 30 million) and operating costs.
 
-* ``capex_budget`` - machines, construction, utilities, the project team and
+* ``capex_budget`` - machines, construction, utilities, project roles and
   consultants. Paid from the budget, which may never be exceeded.
-* ``opex`` - operators, energy, maintenance, raw material. Not paid from the
-  budget; part of cost per unit.
+* ``opex`` - operations staff (maintenance manager, shift supervisors, operators),
+  energy, maintenance, raw material. Not paid from the budget; part of cost per unit.
 * Depreciation is non-cash: computed from capex entries with a useful life and
   part of cost per unit. See SPEC.md#greenfield-and-budget.
 

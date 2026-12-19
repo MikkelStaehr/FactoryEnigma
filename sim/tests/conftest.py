@@ -84,14 +84,16 @@ def greenfield() -> FactoryState:
 def populated_data(greenfield_data: dict[str, Any]) -> dict[str, Any]:
     """Greenfield in round 9 with one new cleaning line running and some state.
 
-    Timeline: legacy cleaning removed in round 5; cleaner ordered in round 1 with
-    4 months lead time + 2 months commissioning, so it is operational from round 7.
+    Timeline: the cleaner is ordered in round 1 with 4 months lead time + 2 months
+    commissioning, so it is delivered (installation starts) in round 5 and is
+    operational from round 7. It stands in Z-PROD, the same zone as the legacy
+    cleaning line, which is removed in round 4.
     """
     data = copy.deepcopy(greenfield_data)
     data["current_round"] = 9
 
     cleaning = step_data(data, "cleaning_calibration")
-    cleaning["legacy"]["removal_round"] = 5
+    cleaning["legacy"]["removal_round"] = 4
     cleaning["lines"] = [{"id": "L-CLEAN-1", "name": "Cleaning line 1"}]
 
     data["machine_catalog"] = [cleaner_spec()]
@@ -217,7 +219,7 @@ def populated_data(greenfield_data: dict[str, Any]) -> dict[str, Any]:
     data["ledger"]["opex"] = [
         {
             "round": 8,
-            "category": "operators",
+            "category": "operations_staff",
             "amount_eur": 5_158.18,
             "description": "Operator S-OP-1",
             "ref_id": "S-OP-1",

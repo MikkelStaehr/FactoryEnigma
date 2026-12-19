@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from ubs_sim import FactoryState
-from ubs_sim.enums import MachineStatus, UtilityKind
+from ubs_sim.enums import FlowStage, MachineStatus, UtilityKind
 
 from .conftest import cleaner_spec, step_data, tagged
 
@@ -183,14 +183,70 @@ def test_process_machine_needs_capacity() -> None:
 # ------------------------------------------------------------------ legacy equipment
 
 
-def test_new_machine_cannot_produce_before_legacy_removal(populated_data: dict[str, Any]) -> None:
-    step_data(populated_data, "cleaning_calibration")["legacy"]["removal_round"] = 8
+# The cleaner in the populated fixture is ordered in round 1, delivered (installation
+# starts) in round 5 and operational from round 7. Legacy cleaning stands in Z-PROD.
+
+
+def set_cleaning_removal(data: dict[str, Any], removal_round: int | None) -> None:
+    step_data(data, "cleaning_calibration")["legacy"]["removal_round"] = removal_round
+
+
+def move_cleaner_to_new_hall(data: dict[str, Any]) -> None:
+    """Place the cleaner in a new building, away from the legacy cleaning line."""
+    data["site"]["buildings"].append(
+        {
+            "id": "B-NEW",
+            "name": "New process hall",
+            "existing": False,
+            "width_m": tagged(40),
+            "depth_m": tagged(30),
+            "ceiling_height_m": tagged(12),
+        }
+    )
+    data["site"]["zones"].append(
+        {
+            "id": "Z-NEW",
+            "name": "New process hall",
+            "kind": "production",
+            "building_id": "B-NEW",
+            "area_m2": tagged(1200),
+        }
+    )
+    data["machines"][0]["zone_id"] = "Z-NEW"
+
+
+def test_same_zone_installation_must_wait_until_after_removal(
+    populated_data: dict[str, Any],
+) -> None:
+    set_cleaning_removal(populated_data, 5)  # delivered in the removal round itself
+    assert_invalid(
+        populated_data,
+        "installed in round 5 in zone 'Z-PROD'.*installation can start in round 6",
+    )
+
+
+def test_same_zone_installation_after_removal_is_allowed(populated_data: dict[str, Any]) -> None:
+    set_cleaning_removal(populated_data, 4)
+    FactoryState.model_validate(populated_data)
+
+
+def test_other_zone_may_commission_in_parallel(populated_data: dict[str, Any]) -> None:
+    move_cleaner_to_new_hall(populated_data)
+    set_cleaning_removal(populated_data, 7)  # commissioned in rounds 5-6 while legacy runs
+    state = FactoryState.model_validate(populated_data)
+    assert state.machine_status(state.machines[0], 5) is MachineStatus.COMMISSIONING
+    assert state.step(FlowStage.CLEANING_CALIBRATION).legacy.operational_in(6)
+
+
+def test_other_zone_still_cannot_produce_before_removal(populated_data: dict[str, Any]) -> None:
+    move_cleaner_to_new_hall(populated_data)
+    set_cleaning_removal(populated_data, 8)
     assert_invalid(populated_data, "ready in round 7, but legacy cleaning_calibration runs")
 
 
-def test_new_machine_ready_in_removal_round_is_allowed(populated_data: dict[str, Any]) -> None:
-    step_data(populated_data, "cleaning_calibration")["legacy"]["removal_round"] = 7
-    FactoryState.model_validate(populated_data)
+def test_legacy_zone_must_exist(greenfield_data: dict[str, Any]) -> None:
+    step_data(greenfield_data, "coating")["legacy"]["zone_id"] = "Z-GONE"
+    assert_invalid(greenfield_data, "legacy coating line references unknown zone 'Z-GONE'")
 
 
 def test_ordering_requires_scheduled_legacy_removal(populated_data: dict[str, Any]) -> None:

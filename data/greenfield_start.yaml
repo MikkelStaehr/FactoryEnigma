@@ -58,9 +58,12 @@ site:
 
 # All process steps exist from the start with no new lines. Each has a legacy line that
 # runs until the team schedules its removal_round. Seed specs are open (SPEC.md TODO).
+# All legacy lines are placed in Z-PROD for now (TODO in SPEC.md: confirm per line).
+# New machines in a legacy line's zone can only be installed after its removal_round.
 process_steps:
   - stage: cleaning_calibration
     legacy:
+      zone_id: Z-PROD
       capacity_t_per_campaign: &legacy_campaign_capacity
         value: 3300
         estimate: >-
@@ -70,21 +73,25 @@ process_steps:
       removal_round: null
   - stage: grinding
     legacy:
+      zone_id: Z-PROD
       capacity_t_per_campaign: *legacy_campaign_capacity
       operators_per_shift: {value: 1, estimate: "TODO: placeholder until today's shift rosters are collected."}
       removal_round: null
   - stage: steeping
     legacy:
+      zone_id: Z-PROD
       capacity_t_per_campaign: *legacy_campaign_capacity
       operators_per_shift: {value: 1, estimate: "TODO: placeholder until today's shift rosters are collected."}
       removal_round: null
   - stage: pelleting
     legacy:
+      zone_id: Z-PROD
       capacity_t_per_campaign: *legacy_campaign_capacity
       operators_per_shift: {value: 2, estimate: "TODO: placeholder until today's shift rosters are collected."}
       removal_round: null
   - stage: coating
     legacy:
+      zone_id: Z-PROD
       capacity_t_per_campaign: &legacy_year_round_capacity
         value: 3300
         estimate: >-
@@ -94,11 +101,13 @@ process_steps:
       removal_round: null
   - stage: packing
     legacy:
+      zone_id: Z-PROD
       capacity_t_per_campaign: *legacy_year_round_capacity
       operators_per_shift: {value: 2, estimate: "TODO: placeholder until today's shift rosters are collected."}
       removal_round: null
   - stage: palletizing
     legacy:
+      zone_id: Z-PROD
       capacity_t_per_campaign: *legacy_year_round_capacity
       operators_per_shift: {value: 1, estimate: "TODO: placeholder until today's shift rosters are collected."}
       removal_round: null

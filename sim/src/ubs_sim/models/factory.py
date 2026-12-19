@@ -67,7 +67,7 @@ class FactoryState(SimModel):
             *self._check_ids(),
             *self._check_process_steps(),
             *self._check_machines(),
-            *self._check_legacy_overlap(),
+            *self._check_legacy(),
             *self._check_buffers(),
             *self._check_lots(),
             *self._check_staff(),
@@ -156,26 +156,45 @@ class FactoryState(SimModel):
                 )
         return problems
 
-    def _check_legacy_overlap(self) -> list[str]:
-        """A step may not produce with legacy and new equipment at the same time."""
+    def _check_legacy(self) -> list[str]:
+        """Legacy and new equipment on a step (SPEC.md#legacy-equipment).
+
+        * New equipment may not produce before the legacy line's removal round.
+        * In the legacy line's zone, installation (delivery) may only start after the
+          removal round; elsewhere it may be installed and commissioned in parallel.
+        """
         problems: list[str] = []
         specs = self._specs()
+        zone_ids = {z.id for z in self.site.zones}
         line_stages = self._line_stages()
         for step in self.process_steps:
-            if step.legacy is None:
+            legacy = step.legacy
+            if legacy is None:
                 continue
+            if legacy.zone_id not in zone_ids:
+                problems.append(
+                    f"legacy {step.stage.value} line references unknown zone {legacy.zone_id!r}"
+                )
             for m in self.machines:
                 spec = specs.get(m.spec_id)
                 if spec is None or m.line_id is None or line_stages.get(m.line_id) != step.stage:
                     continue
+                delivered = m.delivery_round(spec)
                 ready = m.ready_round(spec)
-                if ready is None:
+                if delivered is None or ready is None:
                     continue  # planned only
-                removal = step.legacy.removal_round
+                removal = legacy.removal_round
                 if removal is None:
                     problems.append(
                         f"machine {m.id!r} is ordered for {step.stage.value}, but the legacy "
                         f"line's removal_round is not scheduled"
+                    )
+                elif m.zone_id == legacy.zone_id and delivered <= removal:
+                    problems.append(
+                        f"machine {m.id!r} is installed in round {delivered} in zone "
+                        f"{m.zone_id!r}, where legacy {step.stage.value} stands until it is "
+                        f"removed in round {removal}; installation can start in round "
+                        f"{removal + 1} at the earliest"
                     )
                 elif ready < removal:
                     problems.append(

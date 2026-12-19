@@ -50,10 +50,13 @@ class Line(SimModel):
 class LegacyLine(SimModel):
     """Today's equipment for one process step, run as a black box (SPEC.md#legacy-equipment).
 
-    It produces in rounds before ``removal_round``. ``None`` means removal is not
-    scheduled yet. All numbers must be estimates.
+    It produces in rounds before ``removal_round`` and is removed during that round.
+    ``None`` means removal is not scheduled yet. ``zone_id`` is where it stands: new
+    machines in the same zone can only be installed after the removal round.
+    All numbers must be estimates.
     """
 
+    zone_id: Id
     capacity_t_per_campaign: PositiveFigure
     operators_per_shift: NonNegativeFigure
     removal_round: Round | None = None

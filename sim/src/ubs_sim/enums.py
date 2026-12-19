@@ -169,7 +169,7 @@ class CapexCategory(StrEnum):
 
 
 class OpexCategory(StrEnum):
-    OPERATORS = "operators"
+    OPERATIONS_STAFF = "operations_staff"  # maintenance manager, shift supervisors, operators
     ENERGY = "energy"
     MAINTENANCE = "maintenance"
     RAW_MATERIAL = "raw_material"

@@ -15,8 +15,14 @@ from ubs_sim.calendar import (
     round_start_date,
     year_month,
 )
-from ubs_sim.enums import CostCenter, MachineStatus, WageClass
-from ubs_sim.rules import RULES, TOTAL_ROUNDS, hourly_rate_eur, monthly_hours
+from ubs_sim.enums import CostCenter, MachineStatus, StaffRole, WageClass
+from ubs_sim.rules import (
+    ROLE_COST_CENTER,
+    RULES,
+    TOTAL_ROUNDS,
+    hourly_rate_eur,
+    monthly_hours,
+)
 
 
 def test_rounds_run_from_january_year_1_to_february_year_4() -> None:
@@ -72,6 +78,38 @@ def test_default_commissioning_is_two_months(populated: FactoryState) -> None:
 def test_wage_rates_in_eur() -> None:
     assert hourly_rate_eur(WageClass.BLUE_COLLAR) == pytest.approx(240 / 7.46)
     assert monthly_hours() == pytest.approx(1924 / 12)
+
+
+# SPEC.md#staff-and-wages: who is paid from the capex budget and who from opex.
+PROJECT_ROLES = {
+    StaffRole.PROJECT_MANAGER,
+    StaffRole.PROCESS_ENGINEER,
+    StaffRole.AUTOMATION_OT_ENGINEER,
+    StaffRole.CONTROLLER,
+    StaffRole.DATA_ML_DEVELOPER,
+    StaffRole.RISK_MANAGER,
+    StaffRole.CONSULTANT,
+}
+OPERATIONS_ROLES = {
+    StaffRole.MAINTENANCE_MANAGER,
+    StaffRole.SHIFT_SUPERVISOR,
+    StaffRole.OPERATOR,
+}
+
+
+def test_every_role_has_a_cost_center() -> None:
+    assert set(StaffRole) == PROJECT_ROLES | OPERATIONS_ROLES
+    assert not PROJECT_ROLES & OPERATIONS_ROLES
+
+
+@pytest.mark.parametrize("role", sorted(PROJECT_ROLES))
+def test_project_roles_are_paid_from_capex_budget(role: StaffRole) -> None:
+    assert ROLE_COST_CENTER[role] is CostCenter.PROJECT
+
+
+@pytest.mark.parametrize("role", sorted(OPERATIONS_ROLES))
+def test_operations_roles_are_paid_from_opex(role: StaffRole) -> None:
+    assert ROLE_COST_CENTER[role] is CostCenter.OPERATIONS
 
 
 def test_staff_costs_by_cost_center(populated: FactoryState) -> None:

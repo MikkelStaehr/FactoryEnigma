@@ -71,8 +71,8 @@ The ledger keeps capex and opex apart:
 
 | | Paid from the EUR 30 million? | In cost per unit? | Contents |
 |---|---|---|---|
-| `capex_budget` | Yes | Through depreciation | Machines, construction, utilities, project team wages, consultants |
-| `opex` | No | Yes | Operators, energy, maintenance, raw material |
+| `capex_budget` | Yes | Through depreciation | Machines, construction, utilities, project roles' wages, consultants |
+| `opex` | No | Yes | Operations staff's wages (maintenance manager, shift supervisors, operators), energy, maintenance, raw material |
 | Depreciation | No (non-cash) | Yes | Straight-line, from capex entries with a useful life |
 
 Budget check: booked capex, plus the price of ordered equipment not yet booked, must be ≤ the budget.
@@ -81,9 +81,17 @@ Budget check: booked capex, plus the price of ordered equipment not yet booked, 
 
 The old equipment may run **campaign 1** as a black box, with today's capacity (3,300 t per campaign) and today's staffing.
 
-- There is one `LegacyLine` per process step. It has a capacity, operators per shift and a `removal_round`.
-- The team decides when each step's legacy line is removed and replaced. A legacy line produces in rounds before its `removal_round`. `null` means removal is not scheduled yet.
-- A step cannot produce with legacy and new equipment at the same time. Any new machine on that step must become operational in or after the removal round. New equipment may be delivered and commissioned earlier (for example in a new building), but it cannot produce while the legacy line runs.
+- There is one `LegacyLine` per process step. It has the zone it stands in, a capacity, operators per shift and a `removal_round`.
+- The team decides when each step's legacy line is removed and replaced. A legacy line produces in rounds before its `removal_round`. It is removed during the removal round itself. `null` means removal is not scheduled yet.
+- A step cannot produce with legacy and new equipment at the same time. Any new machine on that step must become operational in or after the removal round.
+- Where a new machine for the step is placed decides when it can be installed:
+
+  | Placement | Installation and commissioning |
+  |---|---|
+  | Same zone as the step's legacy line | Can start only after the removal round, so delivery must be in round `removal_round + 1` or later |
+  | Elsewhere, e.g. a new area or building | May run in parallel with the legacy line. The machine still cannot produce before the removal round. |
+
+  The model works at zone level. A legacy line's footprint is the zone it stands in.
 - A new machine cannot be ordered for a step until that step's removal round is scheduled.
 - All legacy numbers are **estimates**.
 
@@ -166,13 +174,16 @@ Machines list the requirements they contribute to (`MachineSpec.industry45`). Th
 | Automation/OT engineer | White collar | Core team at start | Capex budget |
 | Controller | White collar | Core team at start | Capex budget |
 | Data/ML developer | White collar | Can be hired later | Capex budget |
-| Maintenance manager | Management | Can be hired later | Capex budget |
 | Risk manager | Management | Can be hired later | Capex budget |
-| Shift supervisor | Blue collar | Can be hired later | Capex budget |
 | Consultant | Consultant | Any time | Capex budget |
+| Maintenance manager | Management | Can be hired later | Opex |
+| Shift supervisor | Blue collar | Can be hired later | Opex |
 | Operator | Blue collar | Runs the lines | Opex |
 
-The project team and consultants are paid from the capex budget. Operators are operations (opex) and count in cost per unit.
+**(locked)** Two groups of roles are paid from different places:
+
+- **Project roles** are paid from the capex budget: project manager, process engineer, automation/OT engineer, controller, data/ML developer, risk manager and consultants.
+- **Operations roles** are paid from opex and count in cost per unit: maintenance manager, shift supervisors and operators.
 
 ## Random events
 
@@ -219,6 +230,7 @@ Loading a state fails if any of these is broken:
 - Each staff member's wage class and hourly rate match their role. Consultants have hours per month, and nobody else does.
 - A machine's ATEX rating ≥ its zone's classification, and its height ≤ the building's clear height. Lab instruments are in an analysis lab.
 - Legacy and new equipment never produce on the same step in the same round.
+- A new machine in its step's legacy zone is delivered after the removal round. Every legacy line's zone exists.
 - The utility demand of operational machines ≤ installed utility capacity.
 - Nothing is ordered, hired or posted after the current round.
 - Every `Figure` has exactly one source or estimate, and every legacy number is an estimate.
@@ -236,11 +248,11 @@ Loading a state fails if any of these is broken:
 - [ ] **Seed spectrum:** size fractions and quality bounds per step, including the pellet size that fits the seed drills.
 - [ ] **Legacy operation:**
   - Today's operators per shift for each step.
+  - Which zone each legacy line occupies. All are placed in the production hall (`Z-PROD`) for now.
   - Legacy operating cost per ton (energy, maintenance) for cost per unit.
   - Whether the year-round legacy coating/packing lines may keep processing campaign-1 seed after February of year 2.
 - [ ] **Industry 4.5 evaluation:** the exact rule for when each requirement counts as met, including the list of key parameters for requirement 4.
 - [ ] **Random events:** probabilities and effects of breakdowns, delayed deliveries and sickness.
 - [ ] **Scoring:** how the three score components are weighted or combined.
 - [ ] **Depreciation:** useful lives per asset class, and whether project team costs are capitalised (depreciated) or left out of cost per unit.
-- [ ] **Cost centre of later hires:** the maintenance manager and shift supervisor are treated as project team (capex budget). Confirm, or move them to operations once production starts.
 - [ ] **Raw material cost:** the price per ton of raw seed for opex.

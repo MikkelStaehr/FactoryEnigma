@@ -116,6 +116,7 @@ def test_todo_marker() -> None:
 def test_legacy_numbers_must_be_estimates() -> None:
     with pytest.raises(ValidationError, match="legacy equipment numbers must be estimates"):
         LegacyLine(
+            zone_id="Z-PROD",
             capacity_t_per_campaign=Figure(value=3300, source="SPEC.md#campaign"),
             operators_per_shift=Figure(value=2, estimate="placeholder"),
         )
