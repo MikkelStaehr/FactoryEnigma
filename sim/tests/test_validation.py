@@ -218,7 +218,7 @@ def move_cleaner_to_new_hall(data: dict[str, Any]) -> None:
 def test_same_zone_installation_must_wait_until_after_removal(
     populated_data: dict[str, Any],
 ) -> None:
-    set_cleaning_removal(populated_data, 5)  # delivered in the removal round itself
+    set_cleaning_removal(populated_data, 5)  # installs on delivery, in the removal round
     assert_invalid(
         populated_data,
         "installed in round 5 in zone 'Z-PROD'.*installation can start in round 6",
@@ -228,6 +228,38 @@ def test_same_zone_installation_must_wait_until_after_removal(
 def test_same_zone_installation_after_removal_is_allowed(populated_data: dict[str, Any]) -> None:
     set_cleaning_removal(populated_data, 4)
     FactoryState.model_validate(populated_data)
+
+
+def test_same_zone_machine_may_wait_in_storage_until_after_removal(
+    populated_data: dict[str, Any],
+) -> None:
+    set_cleaning_removal(populated_data, 6)  # delivered in round 5, before removal
+    populated_data["machines"][0]["install_start_round"] = 7
+    state = FactoryState.model_validate(populated_data)
+    assert state.machine_status(state.machines[0], 5) is MachineStatus.IN_STORAGE
+    assert state.machine_status(state.machines[0], 9) is MachineStatus.OPERATIONAL
+
+
+def test_same_zone_install_start_in_removal_round_is_rejected(
+    populated_data: dict[str, Any],
+) -> None:
+    set_cleaning_removal(populated_data, 6)
+    populated_data["machines"][0]["install_start_round"] = 6
+    assert_invalid(
+        populated_data,
+        "installed in round 6 in zone 'Z-PROD'.*installation can start in round 7",
+    )
+
+
+def test_install_start_cannot_precede_delivery(populated_data: dict[str, Any]) -> None:
+    populated_data["machines"][0]["install_start_round"] = 4  # delivered in round 5
+    assert_invalid(populated_data, "install_start_round 4 is before delivery in round 5")
+
+
+def test_install_start_requires_an_order(populated_data: dict[str, Any]) -> None:
+    populated_data["machines"][0]["ordered_round"] = None
+    populated_data["machines"][0]["install_start_round"] = 7
+    assert_invalid(populated_data, "install_start_round requires ordered_round")
 
 
 def test_other_zone_may_commission_in_parallel(populated_data: dict[str, Any]) -> None:

@@ -24,6 +24,7 @@ STATE_KEYS = {
     "hired_round",
     "left_round",
     "ordered_round",
+    "install_start_round",
     "removal_round",
     "round",
     "in_service_round",

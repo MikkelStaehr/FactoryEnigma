@@ -59,6 +59,10 @@ def delivery_round(ordered_round: int, lead_time_months: float) -> int:
     return ordered_round + months_to_rounds(lead_time_months)
 
 
-def ready_round(ordered_round: int, lead_time_months: float, commissioning_months: float) -> int:
-    """First round in which ordered equipment can produce (SPEC.md#machines)."""
-    return ordered_round + months_to_rounds(lead_time_months + commissioning_months)
+def ready_round(install_start_round: int, commissioning_months: float) -> int:
+    """First round in which equipment can produce.
+
+    Commissioning (setup and stress test) counts from the round installation
+    starts (SPEC.md#machines).
+    """
+    return install_start_round + months_to_rounds(commissioning_months)

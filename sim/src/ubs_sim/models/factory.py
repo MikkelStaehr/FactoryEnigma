@@ -129,6 +129,17 @@ class FactoryState(SimModel):
             if spec is None:
                 continue
 
+            delivered = m.delivery_round(spec)
+            if (
+                m.install_start_round is not None
+                and delivered is not None
+                and m.install_start_round < delivered
+            ):
+                problems.append(
+                    f"machine {m.id!r}: install_start_round {m.install_start_round} is before "
+                    f"delivery in round {delivered}"
+                )
+
             if spec.category is MachineCategory.PROCESS and m.line_id is None:
                 problems.append(f"process machine {m.id!r} must be placed on a line")
             line_stage = line_stages.get(m.line_id) if m.line_id is not None else None
@@ -160,8 +171,9 @@ class FactoryState(SimModel):
         """Legacy and new equipment on a step (SPEC.md#legacy-equipment).
 
         * New equipment may not produce before the legacy line's removal round.
-        * In the legacy line's zone, installation (delivery) may only start after the
-          removal round; elsewhere it may be installed and commissioned in parallel.
+        * In the legacy line's zone, installation may only start after the removal
+          round (it may be delivered earlier and wait in storage); elsewhere it may be
+          installed and commissioned in parallel.
         """
         problems: list[str] = []
         specs = self._specs()
@@ -179,9 +191,9 @@ class FactoryState(SimModel):
                 spec = specs.get(m.spec_id)
                 if spec is None or m.line_id is None or line_stages.get(m.line_id) != step.stage:
                     continue
-                delivered = m.delivery_round(spec)
+                installed = m.install_round(spec)
                 ready = m.ready_round(spec)
-                if delivered is None or ready is None:
+                if installed is None or ready is None:
                     continue  # planned only
                 removal = legacy.removal_round
                 if removal is None:
@@ -189,9 +201,9 @@ class FactoryState(SimModel):
                         f"machine {m.id!r} is ordered for {step.stage.value}, but the legacy "
                         f"line's removal_round is not scheduled"
                     )
-                elif m.zone_id == legacy.zone_id and delivered <= removal:
+                elif m.zone_id == legacy.zone_id and installed <= removal:
                     problems.append(
-                        f"machine {m.id!r} is installed in round {delivered} in zone "
+                        f"machine {m.id!r} is installed in round {installed} in zone "
                         f"{m.zone_id!r}, where legacy {step.stage.value} stands until it is "
                         f"removed in round {removal}; installation can start in round "
                         f"{removal + 1} at the earliest"
@@ -289,11 +301,14 @@ class FactoryState(SimModel):
         r = self.current_round if round_ is None else round_
         spec = self.spec(machine.spec_id)
         delivered = machine.delivery_round(spec)
+        installed = machine.install_round(spec)
         ready = machine.ready_round(spec)
-        if delivered is None or ready is None:
+        if delivered is None or installed is None or ready is None:
             return MachineStatus.PLANNED
         if r < delivered:
             return MachineStatus.ON_ORDER
+        if r < installed:
+            return MachineStatus.IN_STORAGE
         if r < ready:
             return MachineStatus.COMMISSIONING
         return MachineStatus.OPERATIONAL

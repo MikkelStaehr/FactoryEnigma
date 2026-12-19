@@ -91,7 +91,13 @@ class MachineSpec(SimModel):
 class Machine(SimModel):
     """An installed (or planned) unit of a catalog spec.
 
-    ``ordered_round`` is None while the machine is only planned.
+    Timeline (SPEC.md#machines):
+
+    * ``ordered_round`` - None while the machine is only planned.
+    * delivery - ordered round + lead time.
+    * ``install_start_round`` - None means installation starts on delivery. If set
+      later, the machine waits in storage between delivery and installation.
+    * operational - installation start + commissioning.
     """
 
     id: Id
@@ -99,15 +105,28 @@ class Machine(SimModel):
     zone_id: Id
     line_id: Id | None = None  # None for lab instruments and other off-line equipment
     ordered_round: Round | None = None
+    install_start_round: Round | None = None
+
+    @model_validator(mode="after")
+    def _install_needs_order(self) -> Self:
+        if self.install_start_round is not None and self.ordered_round is None:
+            raise ValueError(f"machine {self.id!r}: install_start_round requires ordered_round")
+        return self
 
     def delivery_round(self, spec: MachineSpec) -> int | None:
         if self.ordered_round is None:
             return None
         return delivery_round(self.ordered_round, spec.lead_time_months.value)
 
-    def ready_round(self, spec: MachineSpec) -> int | None:
-        if self.ordered_round is None:
+    def install_round(self, spec: MachineSpec) -> int | None:
+        """Round installation starts: ``install_start_round``, or the delivery round."""
+        delivered = self.delivery_round(spec)
+        if delivered is None:
             return None
-        return ready_round(
-            self.ordered_round, spec.lead_time_months.value, spec.commissioning_months.value
-        )
+        return delivered if self.install_start_round is None else self.install_start_round
+
+    def ready_round(self, spec: MachineSpec) -> int | None:
+        install = self.install_round(spec)
+        if install is None:
+            return None
+        return ready_round(install, spec.commissioning_months.value)

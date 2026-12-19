@@ -69,7 +69,8 @@ class MachineCategory(StrEnum):
 class MachineStatus(StrEnum):
     PLANNED = "planned"  # not ordered
     ON_ORDER = "on_order"  # ordered, not delivered
-    COMMISSIONING = "commissioning"  # delivered, in setup and stress test
+    IN_STORAGE = "in_storage"  # delivered, waiting for install_start_round
+    COMMISSIONING = "commissioning"  # installed, in setup and stress test
     OPERATIONAL = "operational"
 
 

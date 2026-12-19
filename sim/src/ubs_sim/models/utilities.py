@@ -6,7 +6,7 @@ from typing import Self
 
 from pydantic import Field, model_validator
 
-from ubs_sim.calendar import ready_round
+from ubs_sim.calendar import delivery_round, ready_round
 from ubs_sim.enums import UtilityKind
 from ubs_sim.figure import Figure, NonNegativeFigure, PositiveFigure
 from ubs_sim.models.common import Id, Round, SimModel, duplicates
@@ -42,11 +42,11 @@ class UtilityUnit(SimModel):
     ordered_round: Round | None = None
 
     def ready_round(self) -> int | None:
+        """Utility units are installed on delivery, then commissioned."""
         if self.ordered_round is None:
             return None
-        return ready_round(
-            self.ordered_round, self.lead_time_months.value, self.commissioning_months.value
-        )
+        delivered = delivery_round(self.ordered_round, self.lead_time_months.value)
+        return ready_round(delivered, self.commissioning_months.value)
 
 
 class Utilities(SimModel):

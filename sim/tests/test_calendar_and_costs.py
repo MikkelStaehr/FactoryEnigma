@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Any
 
 import pytest
 
@@ -10,6 +11,7 @@ from ubs_sim import FactoryState
 from ubs_sim.calendar import (
     campaign_of,
     campaign_window,
+    delivery_round,
     months_to_rounds,
     ready_round,
     round_start_date,
@@ -48,12 +50,43 @@ def test_campaign_windows() -> None:
     assert campaign_of(38) == 3
 
 
-def test_ready_round_adds_lead_time_and_commissioning() -> None:
+def test_delivery_and_ready_rounds() -> None:
     assert RULES.commissioning_months.value == 2
-    assert ready_round(1, 4, 2) == 7
-    assert ready_round(3, 2.5, 2) == 8  # 4.5 months rounds up to 5
-    assert ready_round(3, 0.1 + 0.2, 2.7) == 6  # float noise does not add a round
+    assert delivery_round(1, 4) == 5
+    assert delivery_round(3, 2.5) == 6  # 2.5 months rounds up to 3
+    assert delivery_round(3, 0.1 + 0.2) == 4  # float noise does not add a round
+    assert ready_round(5, 2) == 7  # commissioning counts from installation start
+    assert ready_round(9, 2.5) == 12
     assert months_to_rounds(0) == 0
+
+
+def test_installation_defaults_to_delivery(populated: FactoryState) -> None:
+    machine = populated.machines[0]  # ordered round 1, lead 4, commissioning 2
+    spec = populated.spec(machine.spec_id)
+    assert machine.install_start_round is None
+    assert machine.delivery_round(spec) == 5
+    assert machine.install_round(spec) == 5
+    assert machine.ready_round(spec) == 7
+
+
+def test_machine_waits_in_storage_until_installation(populated_data: dict[str, Any]) -> None:
+    populated_data["machines"][0]["install_start_round"] = 7  # delivered in round 5
+    state = FactoryState.model_validate(populated_data)
+    machine = state.machines[0]
+    spec = state.spec(machine.spec_id)
+
+    assert machine.delivery_round(spec) == 5
+    assert machine.install_round(spec) == 7
+    assert machine.ready_round(spec) == 9  # 2 months commissioning from installation
+    assert [state.machine_status(machine, r) for r in (4, 5, 6, 7, 8, 9)] == [
+        MachineStatus.ON_ORDER,
+        MachineStatus.IN_STORAGE,
+        MachineStatus.IN_STORAGE,
+        MachineStatus.COMMISSIONING,
+        MachineStatus.COMMISSIONING,
+        MachineStatus.OPERATIONAL,
+    ]
+    assert FactoryState.from_yaml(state.to_yaml()) == state
 
 
 def test_machine_status_progression(populated: FactoryState) -> None:

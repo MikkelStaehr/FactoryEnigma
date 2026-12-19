@@ -88,7 +88,7 @@ The old equipment may run **campaign 1** as a black box, with today's capacity (
 
   | Placement | Installation and commissioning |
   |---|---|
-  | Same zone as the step's legacy line | Can start only after the removal round, so delivery must be in round `removal_round + 1` or later |
+  | Same zone as the step's legacy line | Can start only after the removal round, so `install_start_round` must be `removal_round + 1` or later. The machine may be delivered earlier and wait in storage. |
   | Elsewhere, e.g. a new area or building | May run in parallel with the legacy line. The machine still cannot produce before the removal round. |
 
   The model works at zone level. A legacy line's footprint is the zone it stands in.
@@ -98,8 +98,19 @@ The old equipment may run **campaign 1** as a black box, with today's capacity (
 ## Machines
 
 - **(locked)** A machine can run only after its **lead time + 2 months** of setup and stress test (commissioning).
-  - Ordered in round `r`, it is delivered in round `r + ceil(lead time)`.
-  - It is operational from round `r + ceil(lead time + commissioning)`.
+- Each machine moves through these steps:
+
+  | Step | Round | Status from that round |
+  |---|---|---|
+  | Order | `ordered_round` | `on_order` |
+  | Delivery | `ordered_round + ceil(lead time)` | `in_storage` (until installation starts) |
+  | Installation starts | `install_start_round`. The default is the delivery round, and it must be the delivery round or later. | `commissioning` |
+  | Operational | `install_start_round + ceil(commissioning)` | `operational` |
+
+- Commissioning counts from the installation start, not from delivery.
+- A machine waiting between delivery and installation is in storage. For now it takes no space in the simulation (see [Open points](#open-points-todo)).
+- `install_start_round` can only be set once the machine is ordered.
+- Utility units have no separate installation start: they are installed on delivery and commissioned from there.
 - A machine spec (catalog entry) holds:
   - model and manufacturer
   - capacity (t/h)
@@ -213,7 +224,7 @@ budget_eur:       {value: 30000000, source: "SPEC.md#greenfield-and-budget"}
 - Assumptions that are not numbers carry the same tag as a `basis`, for example `GerminationHold.basis`.
 - **Simulation state is not tagged**, because it is derived from tagged inputs. This covers:
   - the current round
-  - order, hire and removal rounds
+  - order, installation, hire and removal rounds
   - tons in a lot
   - measured test results
   - consultant hours
@@ -230,7 +241,8 @@ Loading a state fails if any of these is broken:
 - Each staff member's wage class and hourly rate match their role. Consultants have hours per month, and nobody else does.
 - A machine's ATEX rating ≥ its zone's classification, and its height ≤ the building's clear height. Lab instruments are in an analysis lab.
 - Legacy and new equipment never produce on the same step in the same round.
-- A new machine in its step's legacy zone is delivered after the removal round. Every legacy line's zone exists.
+- A new machine in its step's legacy zone starts installation after the removal round. Every legacy line's zone exists.
+- A machine's `install_start_round` is never before its delivery round and is only set on ordered machines.
 - The utility demand of operational machines ≤ installed utility capacity.
 - Nothing is ordered, hired or posted after the current round.
 - Every `Figure` has exactly one source or estimate, and every legacy number is an estimate.
@@ -256,3 +268,4 @@ Loading a state fails if any of these is broken:
 - [ ] **Scoring:** how the three score components are weighted or combined.
 - [ ] **Depreciation:** useful lives per asset class, and whether project team costs are capitalised (depreciated) or left out of cost per unit.
 - [ ] **Raw material cost:** the price per ton of raw seed for opex.
+- [ ] **Storage of delivered machines:** a machine waiting between delivery and `install_start_round` takes no space now. It may later need to occupy (and pay for) warehouse space.
