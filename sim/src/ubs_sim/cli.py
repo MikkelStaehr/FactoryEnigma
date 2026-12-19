@@ -34,6 +34,7 @@ def _eur(value: float | None) -> str:
 def format_table(reports: list[RoundReport]) -> str:
     header = (
         f"{'Rnd':>3} {'Month':<8} {'Cmp':>3} {'Arrived t':>9} {'Cleaned':>8} {'Pellet':>7} "
+        f"{'Lost t':>7} "
         f"{'Sold t':>7} {'Bottleneck':<10} {'Hold':>4} {'MWh':>6} {'Opex EUR':>10} "
         f"{'Capex EUR':>11} {'Budget left':>12} {'EUR/unit':>8} {'I4.5':>4} {'Ev':>3} {'Rej':>3}"
     )
@@ -46,7 +47,8 @@ def format_table(reports: list[RoundReport]) -> str:
         lines.append(
             f"{rep.round:>3} {_MONTHS[rep.month - 1]} Y{rep.year:<3} "
             f"{rep.campaign if rep.campaign else '-':>3} {rep.raw_arrived_t:>9,.0f} "
-            f"{cleaned:>8,.0f} {rep.campaign_tons_raw:>7,.0f} {rep.economics.tons_sold:>7,.0f} "
+            f"{cleaned:>8,.0f} {rep.campaign_tons_raw:>7,.0f} {rep.raw_written_off_t:>7,.0f} "
+            f"{rep.economics.tons_sold:>7,.0f} "
             f"{bottleneck:<10} {rep.lots_in_hold:>4} {rep.energy_kwh / 1000:>6,.0f} "
             f"{_eur(rep.economics.opex_eur):>10} {_eur(rep.economics.capex_eur):>11} "
             f"{_eur(rep.economics.capex_budget_remaining_eur):>12} "
@@ -57,12 +59,15 @@ def format_table(reports: list[RoundReport]) -> str:
 
 
 def format_campaigns(results: list[CampaignResult]) -> str:
-    lines = ["", "Campaign  Tons (raw, pelleted)  Units sold  Cost per unit (EUR)  I4.5 met"]
+    lines = [
+        "",
+        "Campaign  Tons (raw, pelleted)  Raw lost t  Units sold  Cost per unit (EUR)  I4.5 met",
+    ]
     for c in results:
         cpu = "-" if c.cost_per_unit_eur is None else f"{c.cost_per_unit_eur:.2f}"
         lines.append(
-            f"{c.campaign:>8}  {c.tons_raw:>20,.0f}  {c.units_sold:>10,.0f}  {cpu:>19}  "
-            f"{c.industry45_met:>8}"
+            f"{c.campaign:>8}  {c.tons_raw:>20,.0f}  {c.raw_written_off_t:>10,.0f}  "
+            f"{c.units_sold:>10,.0f}  {cpu:>19}  {c.industry45_met:>8}"
         )
     return "\n".join(lines)
 

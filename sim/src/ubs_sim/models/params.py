@@ -43,7 +43,9 @@ class ShiftPattern(SimModel):
 
 class SimParams(SimModel):
     # Raw material (SPEC.md#raw-material-arrivals)
-    raw_supply_t_per_campaign: NonNegativeFigure
+    raw_supply_t_by_campaign: dict[int, NonNegativeFigure]  # contracted in advance
+    raw_material_eur_per_t: NonNegativeFigure  # values raw seed that is written off
+    opening_stock_raw_t: NonNegativeFigure  # pelleted stock at the start (scenario lots)
     arrival_share_by_month: dict[int, ShareFigure]  # calendar month -> share of supply
     steeping_share: ShareFigure  # share of lots that need steeping
     origin_fr_share: ShareFigure  # rest is IT
@@ -87,8 +89,12 @@ class SimParams(SimModel):
         outside = sorted(months - _campaign_months())
         if outside:
             raise ValueError(f"arrival months must lie in the campaign window, got {outside}")
+        campaigns = set(range(1, int(RULES.campaigns.value) + 1))
+        if set(self.raw_supply_t_by_campaign) != campaigns:
+            raise ValueError(f"raw_supply_t_by_campaign must cover campaigns {sorted(campaigns)}")
         total = sum(f.value for f in self.arrival_share_by_month.values())
-        if self.raw_supply_t_per_campaign.value > 0 and abs(total - 1) > _SHARE_TOLERANCE:
+        supply = sum(f.value for f in self.raw_supply_t_by_campaign.values())
+        if supply > 0 and abs(total - 1) > _SHARE_TOLERANCE:
             raise ValueError(f"arrival shares must sum to 1, got {total:g}")
         if set(self.mass_yield) != LINE_STAGES:
             missing = sorted(s.value for s in LINE_STAGES - set(self.mass_yield))

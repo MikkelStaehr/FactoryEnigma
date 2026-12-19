@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from ubs_sim import FactoryState
-from ubs_sim.enums import LINE_STAGES, YEAR_ROUND_STAGES, CostCenter, FlowStage
+from ubs_sim.enums import LINE_STAGES, YEAR_ROUND_STAGES, CostCenter, FlowStage, LotStatus
 from ubs_sim.rules import CORE_TEAM, hourly_rate_dkk
 
 from .conftest import GREENFIELD_PATH
@@ -50,8 +50,24 @@ def test_factory_is_empty(greenfield: FactoryState) -> None:
     assert greenfield.machines == []
     assert greenfield.buffers == []
     assert greenfield.utilities.units == []
-    assert greenfield.lots == []
     assert all(step.lines == [] for step in greenfield.process_steps)
+
+
+def test_opening_stock_is_pelleted_seed_from_the_last_campaign(greenfield: FactoryState) -> None:
+    stock = greenfield.sim_params.opening_stock_raw_t
+    assert stock.value == 3300 and stock.is_todo
+    assert all(lot.id.startswith("STOCK-") for lot in greenfield.lots)
+    assert sum(lot.raw_t for lot in greenfield.lots) == pytest.approx(stock.value)
+    for lot in greenfield.lots:
+        assert lot.status is LotStatus.STORED and lot.stage is FlowStage.PELLETING
+        assert lot.location_id is None  # today's storage while pelleting runs on legacy
+        assert 1 <= lot.raw_t <= 35
+
+
+def test_raw_seed_is_contracted_per_campaign(greenfield: FactoryState) -> None:
+    supply = greenfield.sim_params.raw_supply_t_by_campaign
+    assert {c: f.value for c, f in supply.items()} == {1: 3300, 2: 6600, 3: 6600}
+    assert all(f.is_estimate for f in supply.values())
 
 
 def test_every_process_step_has_an_unscheduled_legacy_line(greenfield: FactoryState) -> None:
@@ -60,7 +76,7 @@ def test_every_process_step_has_an_unscheduled_legacy_line(greenfield: FactorySt
         assert step.legacy is not None
         # Campaign steps are calibrated (SPEC.md#calibration); year-round steps carry
         # today's 3,300 t over 12 months.
-        expected = 3300 if step.stage in YEAR_ROUND_STAGES else 4275
+        expected = 3300 if step.stage in YEAR_ROUND_STAGES else 4250
         assert step.legacy.capacity_t_per_campaign.value == expected
         assert step.legacy.capacity_t_per_campaign.is_estimate
         assert step.legacy.removal_round is None

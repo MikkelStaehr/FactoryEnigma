@@ -75,6 +75,7 @@ class MachineStatus(StrEnum):
     ON_ORDER = "on_order"  # ordered, not delivered
     IN_STORAGE = "in_storage"  # delivered, waiting for install_start_round
     COMMISSIONING = "commissioning"  # installed, in setup and stress test
+    WAITING_FOR_UTILITIES = "waiting_for_utilities"  # commissioned, utility capacity short
     OPERATIONAL = "operational"
 
 
@@ -132,6 +133,7 @@ class LotStatus(StrEnum):
     STORED = "stored"
     SHIPPED = "shipped"
     REJECTED = "rejected"
+    WRITTEN_OFF = "written_off"  # not pelleted before the next campaign's raw seed arrived
 
 
 class Origin(StrEnum):
@@ -179,4 +181,5 @@ class OpexCategory(StrEnum):
     MAINTENANCE = "maintenance"
     RAW_MATERIAL = "raw_material"
     STORAGE = "storage"
+    WRITE_OFF = "write_off"  # raw seed not pelleted in time
     OTHER = "other"

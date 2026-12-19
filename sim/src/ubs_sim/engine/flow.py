@@ -33,6 +33,7 @@ INF = float("inf")
 _CAPACITY_TOLERANCE_T = 1e-6
 
 AVAILABLE = (LotStatus.QUEUED, LotStatus.STORED)
+DONE = (LotStatus.SHIPPED, LotStatus.REJECTED, LotStatus.WRITTEN_OFF)
 
 PREDECESSORS: dict[FlowStage, frozenset[FlowStage]] = {
     FlowStage.CLEANING_CALIBRATION: frozenset({FlowStage.RAW_RECEIPT}),
@@ -385,7 +386,7 @@ class MonthSim:
         }
         by_buffer = {n.buffer_id: n for n in self.designed}
         for lot in self.state.lots:
-            if lot.status in (LotStatus.SHIPPED, LotStatus.REJECTED):
+            if lot.status in DONE:
                 continue
             if lot.status is LotStatus.PROCESSING:
                 if lot.location_id is not None:
@@ -548,20 +549,20 @@ class MonthSim:
             return
         _, month = year_month(self.round)
         share = self.params.arrival_share_by_month.get(month)
-        supply = self.params.raw_supply_t_per_campaign.value
+        supply = self.params.raw_supply_t_by_campaign[self.campaign].value
         if share is None or supply <= 0:
             return
         volume = supply * share.value
         rng = self._rng("arrivals")
         low, high = RULES.raw_batch_min_t.value, RULES.raw_batch_max_t.value
+        # Batches of 1-35 t that add up to exactly the month's contracted volume: each
+        # draw leaves at least one minimum batch, and the last batch takes the rest.
         sizes: list[float] = []
-        total = 0.0
-        while True:
-            size = rng.uniform(low, high)
-            if total + size > volume:
-                break
+        remaining = volume
+        while remaining > 1e-9:
+            size = remaining if remaining <= high else rng.uniform(low, min(high, remaining - low))
             sizes.append(size)
-            total += size
+            remaining -= size
         times = sorted(rng.uniform(0, self.hours) for _ in sizes)
         for i, (t, size) in enumerate(zip(times, sizes, strict=True), start=1):
             yield self.env.timeout(t - self.env.now)

@@ -125,8 +125,13 @@ def _storage_eur(state: FactoryState, month: MonthResult) -> float:
     return tons * state.sim_params.storage_eur_per_t_month.value
 
 
-def book_round(state: FactoryState, month: MonthResult, energy: EnergyResult) -> EconomicsReport:
-    """Post the round's opex and project wages to the ledger and summarise the economics."""
+def book_round(
+    state: FactoryState, month: MonthResult, energy: EnergyResult, written_off_t: float = 0.0
+) -> EconomicsReport:
+    """Post the round's opex and project wages to the ledger and summarise the economics.
+
+    ``written_off_t`` is raw seed lost this round, valued at ``raw_material_eur_per_t``.
+    """
     r = state.current_round
     p = state.sim_params
     opex = {
@@ -135,6 +140,7 @@ def book_round(state: FactoryState, month: MonthResult, energy: EnergyResult) ->
         + energy.heat_kwh * p.heat_eur_per_kwh.value,
         OpexCategory.MAINTENANCE: _maintenance_eur(state, month),
         OpexCategory.STORAGE: _storage_eur(state, month),
+        OpexCategory.WRITE_OFF: written_off_t * p.raw_material_eur_per_t.value,
     }
     opex = {k: round(v, 2) for k, v in opex.items()}
     for category, amount in opex.items():

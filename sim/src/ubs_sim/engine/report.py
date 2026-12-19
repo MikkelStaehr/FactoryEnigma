@@ -43,7 +43,15 @@ class BufferReport(ReportModel):
 
 
 class SimEvent(ReportModel):
-    kind: Literal["breakdown", "delivery_delay", "install_moved", "sickness", "no_buffer"]
+    kind: Literal[
+        "breakdown",
+        "delivery_delay",
+        "install_moved",
+        "sickness",
+        "no_buffer",
+        "waiting_for_utilities",
+        "raw_write_off",
+    ]
     at: datetime | None = None
     subject: str
     detail: str
@@ -84,6 +92,7 @@ class RoundReport(ReportModel):
 
     raw_arrived_t: float
     raw_waiting_t: float  # raw seed not yet cleaned, at the end of the round
+    raw_written_off_t: float  # raw t lost: not pelleted before this campaign's raw arrived
     campaign_tons_raw: float  # raw t that finished pelleting in the campaign window
     steps: list[StepReport]
     bottleneck: FlowStage | None
@@ -115,6 +124,7 @@ class CampaignResult(ReportModel):
 
     campaign: int
     tons_raw: float  # raw t finished in pelleting during the campaign window
+    raw_written_off_t: float  # this campaign's raw seed lost when the next one arrives
     units_sold: float  # over the campaign year (August to July, or to the end of the game)
     opex_eur: float
     depreciation_eur: float

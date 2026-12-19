@@ -121,7 +121,7 @@ How the simulator runs the black box:
   | Order | `ordered_round` | `on_order` |
   | Delivery | `ordered_round + ceil(lead time) + delay_rounds` | `in_storage` (until installation starts) |
   | Installation starts | `install_start_round`. The default is the delivery round, and it must be the delivery round or later. | `commissioning` |
-  | Operational | `install_start_round + ceil(commissioning)` | `operational` |
+  | Commissioned | `install_start_round + ceil(commissioning)` | `operational`, or `waiting_for_utilities` while utility capacity is short |
 
 - Commissioning counts from the installation start, not from delivery.
 - A machine waiting between delivery and installation is in storage. For now it takes no space in the simulation (see [Open points](#open-points-todo)).
@@ -146,7 +146,9 @@ How the simulator runs the black box:
   - A machine must fit under the building's clear height.
   - Lab instruments stand in an analysis lab zone.
   - Nothing can be installed in a new building before it is ready (ordered round + construction time).
-- **Utilities.** The utility demand of operational machines must not exceed the installed utility capacity in any round from now to the end of the game. Utilities must therefore be ordered in time for the machines they serve. Demand is the sum of rated demand, with no diversity factor.
+- **Utilities.** Missing utility capacity never blocks an order. A machine is installed and commissioned as normal. Once commissioned, it only goes into operation in a round where the utility capacity it needs (power, heat, compressed air, extraction) is ready and free. Until then its status is `waiting_for_utilities`, and the round report has a `waiting_for_utilities` event for it every round it waits.
+  - Capacity goes to machines in the order they finished commissioning (then by id). A machine gets it only if every utility it needs still has enough left.
+  - Demand is the sum of rated demand, with no diversity factor.
 
 ## Quality and analysis
 
@@ -201,12 +203,14 @@ The simulator evaluates the requirements every round from what operational machi
 
 `simulate_round(state, decisions, seed) -> (new_state, RoundReport)` simulates `state.current_round` and does not change the state it is given. A round runs in this order:
 
-1. Random delivery delays are drawn for machines due this round.
-2. The decisions are applied in order (see [Decisions](#decisions)). Rejected decisions are reported with a reason.
-3. Depreciation starts for assets that became ready.
-4. The month is simulated in SimPy, with hours as the time unit.
-5. Opex and project wages are posted, and the Industry 4.5 status is evaluated.
-6. `current_round` moves on. After round 38, `game_over` is set.
+1. If this round is the first in which the campaign's raw seed arrives, everything from earlier campaigns that has not finished pelleting is written off (see [Raw material arrivals](#raw-material-arrivals)).
+2. Random delivery delays are drawn for machines due this round.
+3. The decisions are applied in order (see [Decisions](#decisions)). Rejected decisions are reported with a reason.
+4. Depreciation starts for assets that entered service. A machine enters service when it first becomes operational.
+5. Every machine waiting for utilities is reported.
+6. The month is simulated in SimPy, with hours as the time unit.
+7. Opex (including any write-off) and project wages are posted, and the Industry 4.5 status is evaluated.
+8. `current_round` moves on. After round 38, `game_over` is set.
 
 Randomness is drawn from generators seeded with the seed, the round and the purpose (arrivals, breakdowns per line, sickness per step, delays). The same state, decisions and seed therefore always give the same result. `run_many` runs the seeds `seed, seed + 1, …` (Monte Carlo) and reports the mean, standard deviation, minimum and maximum per campaign.
 
@@ -220,10 +224,28 @@ The decisions file maps each round to a list of actions.
 
 ### Raw material arrivals
 
-- Each campaign, `raw_supply_t_per_campaign` arrives (7,000 t). It is split over the months by `arrival_share_by_month` (Aug 30 %, Sep 35 %, Oct 25 %, Nov 10 %). The supply is above the target, so capacity, not raw material, limits the new factory.
-- Batch sizes are uniform between 1 and 35 t, and arrival times are uniform over the month. Each batch becomes a lot. Whether a lot needs steeping (`steeping_share`) and its origin (`origin_fr_share`) are drawn per lot.
-- An arriving lot goes into a raw buffer with room. While cleaning runs on legacy, it can also go into today's raw storage. Otherwise it waits in the yard, which is unlimited and not our cost, and moves into raw buffers as space frees up.
-- Raw seed that is not cleaned in its campaign stays and is cleaned in a later campaign (TODO: ageing).
+- **Contracted supply.** Raw seed is contracted in advance, because sugar beet seed is biennial. The contracted volumes are in `raw_supply_t_by_campaign`, all estimates:
+
+  | Campaign | Raw seed |
+  |---|---|
+  | 1 | 3,300 t (today's volume) |
+  | 2 | 6,600 t (the target) |
+  | 3 | 6,600 t (the target) |
+
+- **Arrival months.** The supply is split over the months by `arrival_share_by_month` (Aug 30 %, Sep 35 %, Oct 25 %, Nov 10 %). Each month's contracted volume arrives in full.
+- **Batches.** Batch sizes are between 1 and 35 t: each draw is uniform but leaves room for at least one more minimum batch, and the month's last batch takes the rest. Arrival times are uniform over the month. Each batch becomes a lot. Whether a lot needs steeping (`steeping_share`) and its origin (`origin_fr_share`) are drawn per lot.
+- **Where arrivals go.** An arriving lot goes into a raw buffer with room. While cleaning runs on legacy, it can also go into today's raw storage. Otherwise it waits in the yard, which is unlimited and not our cost, and moves into raw buffers as space frees up.
+- **Write-off.** Raw seed that has not finished pelleting when the next campaign's raw seed starts to arrive is written off as lost. This covers raw, cleaned, ground and steeped lots, and lots still in pelleting.
+  - It happens at the start of that round (August of the next year).
+  - The lots get status `written_off`.
+  - Their raw tons are reported as `raw_written_off_t`.
+  - The value (raw tons × `raw_material_eur_per_t`, an estimate) is booked as opex.
+
+  Raw stock therefore never grows from campaign to campaign. Pelleted seed is finished and is never written off.
+
+### Opening stock
+
+The game starts with pelleted seed from the campaign before the game, waiting for coating. It amounts to `opening_stock_raw_t` = 3,300 t raw-equivalent (an estimate): the `STOCK-*` lots in `greenfield_start.yaml`, 100 lots of 33 raw t each, with today's mass yields applied. The stock sits in today's storage after pelleting, so coating, packing and palletizing run from round 1.
 
 ### Flow and buffers
 
@@ -338,7 +360,8 @@ Per round, the simulator posts:
 | Energy (opex) | Electricity kWh × `electricity_eur_per_kwh`, plus heat kWh × `heat_eur_per_kwh`. |
 | Maintenance (opex) | `maintenance_eur_per_year` ÷ 12 for operational machines and ready utility units. Legacy is charged per raw ton. |
 | Storage (opex) | Average tons in buffers and today's storage (not the raw yard) × `storage_eur_per_t_month`. |
-| Raw material (opex) | Not in scope yet (TODO). |
+| Write-off (opex) | Raw tons written off × `raw_material_eur_per_t`. |
+| Raw material purchases (opex) | Not in scope yet (TODO). |
 | Project wages (capex) | Project roles and consultants, every round. |
 | Depreciation (non-cash) | Straight-line from the round an asset becomes ready, over its useful life. Project wages are not depreciated (TODO). |
 
@@ -357,7 +380,7 @@ Cost per unit:
 
 **(locked)** The score has three components:
 
-1. **Cost per unit**, including depreciation: (opex + depreciation) ÷ units sold over the campaign year, from August to July. The last campaign year ends with the game in February.
+1. **Cost per unit**, including depreciation: (opex + depreciation) ÷ units sold over the campaign year, from August to July. The last campaign year ends with the game in February. A write-off counts towards the campaign whose raw seed was lost, even though it is booked in the next campaign year.
 2. **Tons per campaign**: raw-seed tons finished in pelleting inside the campaign window (see [Campaign](#campaign)).
 3. **Number of Industry 4.5 requirements met**, from 0 to 7, at the last round of the campaign window.
 
@@ -365,23 +388,33 @@ Cost per unit:
 
 The first sanity check of the simulator: **campaign 1 with legacy lines only and no decisions must give about 3,300 t (±10 %)**, like today's plant. The test is `sim/tests/test_calibration.py`, which runs seeds 1–5.
 
-How the legacy capacities were set:
+The calibration uses the current scenario: contracted supply of 3,300 t in campaign 1 and the opening stock. Since the supply equals today's volume, campaign 1 can never give more than 3,300 t. The question is therefore how much capacity today's plant needs to pellet all of its contracted seed within the window.
 
-1. With `capacity_t_per_campaign` = 3,300 t on every step, campaign 1 gave only 2,501 t (mean of seeds 1–5). Each step gets less than a full campaign of working time. Cleaning stops 45 days before the end (intake cutoff), and every lot waits 2–3 × 14 days in holds before pelleting, so pelleting starts late.
-2. A sweep of the capacity of the four campaign steps (cleaning, grinding, steeping, pelleting), with every other parameter at its `greenfield_start` value:
+**Criterion:** the legacy capacity of the four campaign steps (cleaning, grinding, steeping, pelleting) is the smallest value, in steps of 25 t, at which campaign 1 pellets at least 99 % of its contracted raw seed on average over seeds 1–10. A larger value would overstate today's capacity. That matters, because the legacy lines can keep running into campaign 2 with 6,600 t.
 
-   | Capacity (raw t per campaign of working hours) | Campaign 1, mean of seeds 1–5 |
-   |---|---|
-   | 3,300 | 2,501 t |
-   | 4,200 | 3,252 t |
-   | 4,250 | 3,275 t |
-   | 4,300 | 3,342 t |
-   | 4,500 | 3,505 t |
+Sweep, mean of seeds 1–5 (seeds 1–10 for the three values from 4,225 t), with every other parameter at its `greenfield_start` value:
 
-3. The chosen value is **4,275 t**. Over seeds 1–10 it gives a mean of 3,322 t (range 3,260–3,395 t).
-4. The year-round steps (coating, packing, palletizing) keep 3,300 t per 12 months, because they do not affect tons per campaign.
+| Capacity (raw t per campaign of working hours) | Campaign 1 pelleted | Share of 3,300 t |
+|---|---|---|
+| 3,300 | 2,513 t | 76.1 % |
+| 3,900 | 3,003 t | 91.0 % |
+| 4,100 | 3,158 t | 95.7 % |
+| 4,200 | 3,247 t | 98.4 % |
+| 4,225 | 3,255 t | 98.6 % |
+| **4,250** | **3,278 t** (range 3,209–3,300 t) | **99.3 %** |
+| 4,275 | 3,287 t | 99.6 % |
+| 4,300 | 3,300 t | 100 % |
 
-The calibrated value depends on the intake cutoff, the hold days, the arrival schedule and the shift hours. It must be redone if any of them change, or when UBS confirms what its 3,300 t measures (TODO).
+**Chosen: 4,250 t.** The value is above 3,300 t because each step gets less than a full campaign of working time:
+
+- cleaning stops 45 days before the end (the intake cutoff),
+- every lot waits 2–3 × 14 days in holds before pelleting, so pelleting starts late.
+
+About 1 % of campaign 1's raw seed is not pelleted by the end of February. It is written off when campaign 2's seed arrives.
+
+The year-round steps (coating, packing, palletizing) keep 3,300 t per 12 months. With the opening stock and a new campaign each year, that keeps about one campaign of pelleted seed in stock, which is the starting situation.
+
+The calibrated value depends on the intake cutoff, the hold days, the arrival schedule, the contracted volume and the shift hours. It must be redone if any of them change, or when UBS confirms what its 3,300 t measures (TODO).
 
 ## Data provenance
 
@@ -419,7 +452,6 @@ Loading a state fails if any of these is broken:
 - Legacy and new equipment never produce on the same step in the same round.
 - A new machine in its step's legacy zone starts installation after the removal round. Every legacy line's zone exists.
 - A machine's `install_start_round` is never before its delivery round and is only set on ordered machines.
-- The utility demand of operational machines ≤ installed utility capacity, in every round from the current round to round 38.
 - Nothing is ordered, hired or posted after the current round.
 - A lot on germination hold has an end time, and only a lot being processed has progress.
 - An intake cutoff is not longer than its campaign.
@@ -431,8 +463,8 @@ Loading a state fails if any of these is broken:
 
 - [ ] **What 3,300 t measures:** confirm that UBS's 3,300 t is raw seed finished in pelleting in the campaign window, then re-calibrate if needed.
 - [ ] **Lots per campaign:** how many lots there are per campaign, and how lots relate to the 1–35 t arrival batches (one batch = one lot for now).
-- [ ] **Raw material arrival:** the supply volume, the arrival months and the batch size distribution are estimates.
-- [ ] **Raw seed ageing:** raw seed carried over to a later campaign keeps its quality for now.
+- [ ] **Raw material arrival:** the contracted volumes (3,300 / 6,600 / 6,600 t), the arrival months and the batch size distribution are estimates.
+- [ ] **Raw material price:** `raw_material_eur_per_t` (4,000 EUR now) is a placeholder. It only values written-off seed.
 - [ ] **Other tests:** which tests besides germination exist, with their durations and transitions.
 - [ ] **Test results:** all germination tests pass for now. Add failure rates and what happens to failed lots.
 - [ ] **Faster holds:** `hold_days` can be reduced per step, but no investment does it yet.
@@ -446,7 +478,8 @@ Loading a state fails if any of these is broken:
   - Which zone each legacy line occupies. All are placed in the production hall (`Z-PROD`) for now.
   - Today's energy and maintenance per raw ton (60 kWh/t and 15 EUR/t now).
   - Whether the year-round legacy coating/packing lines may keep processing campaign-1 seed after February of year 2.
-- [ ] **Starting stock:** the game starts with no pelleted stock, so coating and packing are idle until campaign 1 delivers.
+- [ ] **Opening stock:** confirm the pelleted stock at the start of the game (3,300 t raw-equivalent now).
+- [ ] **Legacy after campaign 1:** the rules let the old equipment run campaign 1. The model lets a legacy line keep running until its removal round, including campaign 2 and 3. Decide whether removal should be forced after campaign 1.
 - [ ] **Shifts and seasonal staff:** the working hours of each shift pattern, and whether campaign crews are paid outside the months their step runs (they are not, for now).
 - [ ] **Industry 4.5 evaluation:** confirm the rule in [Industry 4.5 evaluation](#industry-45-evaluation), including the list of key parameters for requirement 4.
 - [ ] **Random events:** confirm the probabilities and durations. Add delays for utility units, buildings and buffers.
@@ -454,5 +487,5 @@ Loading a state fails if any of these is broken:
 - [ ] **Scoring:** how the three score components are weighted or combined.
 - [ ] **Depreciation:** useful lives per asset class, and whether project team costs are capitalised (depreciated) or left out of cost per unit.
 - [ ] **Payments:** orders book their full price in the order round. A payment schedule (deposit, delivery, acceptance) may follow.
-- [ ] **Raw material cost:** the price per ton of raw seed for opex.
+- [ ] **Raw material cost:** the purchase cost of raw seed is not in opex yet (only write-offs are valued).
 - [ ] **Storage of delivered machines:** a machine waiting between delivery and `install_start_round` takes no space now. It may later need to occupy (and pay for) warehouse space.

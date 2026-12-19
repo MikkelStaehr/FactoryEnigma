@@ -6,10 +6,10 @@ import random
 import statistics
 from typing import Any
 
-from ubs_sim.calendar import campaign_window, year_month
+from ubs_sim.calendar import campaign_of, campaign_window, year_month
 from ubs_sim.engine.decisions import apply_decisions
 from ubs_sim.engine.economics import book_round, round_energy
-from ubs_sim.engine.flow import MonthResult, MonthSim
+from ubs_sim.engine.flow import DONE, MonthResult, MonthSim
 from ubs_sim.engine.i45 import evaluate
 from ubs_sim.engine.report import (
     BufferReport,
@@ -21,8 +21,8 @@ from ubs_sim.engine.report import (
     Stat,
     StepReport,
 )
-from ubs_sim.enums import LINE_STAGES, FlowStage, LotStatus
-from ubs_sim.models import FactoryState
+from ubs_sim.enums import LINE_STAGES, FlowStage, LotStatus, MachineStatus, OpexCategory
+from ubs_sim.models import FactoryState, Lot
 from ubs_sim.rules import RULES, TOTAL_ROUNDS
 
 Plan = dict[int, list[Any]]  # round -> decisions
@@ -62,11 +62,75 @@ def _delivery_delays(state: FactoryState, seed: int) -> list[SimEvent]:
     return events
 
 
+def _first_arrival_round(state: FactoryState, campaign: int) -> int | None:
+    """First round of a campaign in which its contracted raw seed arrives."""
+    p = state.sim_params
+    if p.raw_supply_t_by_campaign[campaign].value <= 0:
+        return None
+    first, last = campaign_window(campaign)
+    for r in range(first, last + 1):
+        share = p.arrival_share_by_month.get(year_month(r)[1])
+        if share is not None and share.value > 0:
+            return r
+    return None
+
+
+def _finished_pelleting(lot: Lot) -> bool:
+    if lot.stage.order > FlowStage.PELLETING.order:
+        return True
+    if lot.stage is not FlowStage.PELLETING:
+        return False
+    return lot.status is not LotStatus.PROCESSING or lot.progress >= 1
+
+
+def _write_offs(state: FactoryState) -> tuple[float, list[SimEvent]]:
+    """Write off raw seed not pelleted by the time the next campaign's raw seed arrives.
+
+    Runs at the start of each campaign's first arrival round (SPEC.md#raw-material-arrivals).
+    """
+    r = state.current_round
+    campaign = campaign_of(r)
+    if campaign is None or _first_arrival_round(state, campaign) != r:
+        return 0.0, []
+    lost = [lot for lot in state.lots if lot.status not in DONE and not _finished_pelleting(lot)]
+    for lot in lost:
+        lot.status = LotStatus.WRITTEN_OFF
+        lot.location_id = None
+        lot.progress = 0.0
+        lot.available_at = None
+    tons = sum(lot.raw_t for lot in lost)
+    if not lost:
+        return 0.0, []
+    event = SimEvent(
+        kind="raw_write_off",
+        subject=f"campaign {campaign}",
+        detail=f"{len(lost)} lot(s), {tons:,.1f} raw t not pelleted before campaign "
+        f"{campaign}'s raw seed arrived",
+    )
+    return tons, [event]
+
+
+def _waiting_events(state: FactoryState) -> list[SimEvent]:
+    """One event per commissioned machine that waits for utility capacity this round."""
+    events = []
+    for machine_id, short in state.utility_shortfalls().items():
+        if short:
+            events.append(
+                SimEvent(
+                    kind="waiting_for_utilities",
+                    subject=machine_id,
+                    detail=f"commissioned but short of {', '.join(k.value for k in short)}",
+                )
+            )
+    return events
+
+
 def _asset_ready_round(state: FactoryState, ref_id: str) -> int | None:
-    specs = {s.id: s for s in state.machine_catalog}
+    """Round the referenced asset entered service (machines: first operational round)."""
     for m in state.machines:
         if m.id == ref_id:
-            return m.ready_round(specs[m.spec_id])
+            operational = state.machine_status(m) is MachineStatus.OPERATIONAL
+            return state.current_round if operational else None
     for u in state.utilities.units:
         if u.id == ref_id:
             return state.utility_unit_ready_round(u.id)
@@ -162,13 +226,15 @@ def simulate_round(
     r = state.current_round
     work = state.model_copy(deep=True)
 
-    events = _delivery_delays(work, seed)
+    written_off_t, events = _write_offs(work)
+    events += _delivery_delays(work, seed)
     work, accepted, rejected = apply_decisions(work, decisions or [])
     _set_in_service(work)
+    events += _waiting_events(work)
 
     month = MonthSim(work, seed).run()
     energy = round_energy(work, month)
-    economics = book_round(work, month, energy)
+    economics = book_round(work, month, energy, written_off_t)
     steps = _step_reports(month, dict(energy.by_stage))
     bottleneck = _bottleneck(steps)
     i45 = evaluate(work, month, bottleneck)
@@ -186,7 +252,7 @@ def simulate_round(
     raw_waiting = sum(
         lot.tons
         for lot in new_state.lots
-        if lot.stage is FlowStage.RAW_RECEIPT and lot.status is not LotStatus.SHIPPED
+        if lot.stage is FlowStage.RAW_RECEIPT and lot.status not in DONE
     )
     year, month_no = year_month(r)
     report = RoundReport(
@@ -197,6 +263,7 @@ def simulate_round(
         seed=seed,
         raw_arrived_t=month.raw_arrived_t,
         raw_waiting_t=raw_waiting,
+        raw_written_off_t=written_off_t,
         campaign_tons_raw=month.campaign_tons_raw,
         steps=steps,
         bottleneck=bottleneck,
@@ -235,6 +302,21 @@ def run(
     return state, reports
 
 
+def _write_offs_in_window(campaign: int, by_round: dict[int, RoundReport]) -> tuple[float, float]:
+    """Raw t and EUR written off during a campaign window.
+
+    These are the previous campaign's raw seed, written off when this campaign's seed
+    starts to arrive.
+    """
+    if not 1 <= campaign <= int(RULES.campaigns.value):
+        return 0.0, 0.0
+    first, last = campaign_window(campaign)
+    reps = [by_round[r] for r in range(first, last + 1) if r in by_round]
+    tons = sum(rep.raw_written_off_t for rep in reps)
+    eur = sum(rep.economics.opex_by_category.get(OpexCategory.WRITE_OFF, 0.0) for rep in reps)
+    return tons, eur
+
+
 def campaign_results(reports: list[RoundReport]) -> list[CampaignResult]:
     """Score components per campaign from a run's reports (SPEC.md#scoring)."""
     by_round = {rep.round: rep for rep in reports}
@@ -248,12 +330,17 @@ def campaign_results(reports: list[RoundReport]) -> list[CampaignResult]:
             by_round[r] for r in range(first, min(first + 11, TOTAL_ROUNDS) + 1) if r in by_round
         ]
         units = sum(rep.economics.units_sold for rep in year)
-        opex = sum(rep.economics.opex_eur for rep in year)
+        # A write-off belongs to the campaign whose raw seed was lost, not to the
+        # campaign year in which it is booked.
+        _, inherited_eur = _write_offs_in_window(campaign, by_round)
+        lost_t, lost_eur = _write_offs_in_window(campaign + 1, by_round)
+        opex = sum(rep.economics.opex_eur for rep in year) - inherited_eur + lost_eur
         depreciation = sum(rep.economics.depreciation_eur for rep in year)
         results.append(
             CampaignResult(
                 campaign=campaign,
                 tons_raw=sum(rep.campaign_tons_raw for rep in window),
+                raw_written_off_t=lost_t,
                 units_sold=units,
                 opex_eur=opex,
                 depreciation_eur=depreciation,

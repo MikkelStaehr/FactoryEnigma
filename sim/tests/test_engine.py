@@ -11,7 +11,7 @@ import pytest
 
 from ubs_sim import FactoryState
 from ubs_sim.cli import main
-from ubs_sim.engine import RoundReport, run, run_many, simulate_round
+from ubs_sim.engine import RoundReport, campaign_results, run, run_many, simulate_round
 from ubs_sim.engine.flow import LineRunner, MonthResult
 from ubs_sim.engine.i45 import evaluate
 from ubs_sim.engine.shifts import Schedule, crews, working_schedule
@@ -47,7 +47,7 @@ def raw_lot(lot_id: str, tons: float = 20.0, location: str | None = None) -> dic
 
 
 def no_supply(data: dict[str, Any]) -> dict[str, Any]:
-    data["sim_params"]["raw_supply_t_per_campaign"] = tagged(0)
+    data["sim_params"]["raw_supply_t_by_campaign"] = {c: tagged(0) for c in (1, 2, 3)}
     return data
 
 
@@ -167,7 +167,8 @@ def test_raw_material_arrives_in_batches_of_1_to_35_t(greenfield: FactoryState) 
     state, report = simulate_round(at_round(greenfield, 8), seed=4)
     arrived = [lot for lot in state.lots if lot.id.startswith("L08-")]
     assert arrived and all(1 <= lot.raw_t <= 35 for lot in arrived)
-    assert report.raw_arrived_t == pytest.approx(0.30 * 7000, abs=35)
+    # Contracted: campaign 1 = 3,300 t, August = 30 %.
+    assert report.raw_arrived_t == pytest.approx(0.30 * 3300, abs=0.1)  # lots kept to 1 kg
 
 
 def test_lot_is_held_14_days_after_each_tested_step(greenfield_data: dict[str, Any]) -> None:
@@ -413,3 +414,96 @@ def test_cli_prints_a_table_and_writes_json(tmp_path, capsys) -> None:
 def test_cli_monte_carlo(capsys) -> None:
     assert main(["run", str(GREENFIELD_PATH), "--rounds", "1", "--runs", "2"]) == 0
     assert "Monte Carlo: 2 runs" in capsys.readouterr().out
+
+
+# ------------------------------------------------------------------ utilities (soft)
+
+
+def test_machine_waits_for_utilities_and_is_reported(populated_data: dict[str, Any]) -> None:
+    populated_data["utilities"]["units"][0]["capacity"] = tagged(40)  # cleaner needs 45 kW
+    state = FactoryState.model_validate(no_supply(populated_data))
+    _, report = simulate_round(state, seed=1)
+    waiting = [e for e in report.events if e.kind == "waiting_for_utilities"]
+    assert [e.subject for e in waiting] == ["M-CLEAN-1"]
+    assert "power" in waiting[0].detail
+    assert report.step(CLEANING).equipment == "none"
+
+    unit = {
+        "id": "U-POWER-2",
+        "kind": "power",
+        "description": "Extra transformer",
+        "capacity": tagged(100),
+        "price_eur": tagged(50_000),
+        "lead_time_months": tagged(0),
+        "commissioning_months": tagged(0),
+        "useful_life_years": tagged(20),
+    }
+    decisions = [{"action": "order_utility_unit", "unit": unit}]
+    new_state, report = simulate_round(state, decisions, seed=1)
+    assert not [e for e in report.events if e.kind == "waiting_for_utilities"]
+    assert report.step(CLEANING).equipment == "new"
+    assert new_state.machine_status(new_state.machines[0], 9) is MachineStatus.OPERATIONAL
+
+
+# ------------------------------------------------------------------ raw seed and stock
+
+
+def test_unpelleted_seed_is_written_off_when_the_next_campaign_arrives(
+    greenfield_data: dict[str, Any],
+) -> None:
+    data = greenfield_data
+    data["current_round"] = 20  # August, year 2: campaign 2's raw seed starts to arrive
+    old = [
+        raw_lot("OLD-RAW", 20.0),
+        {
+            **raw_lot("OLD-HOLD", 15.0),
+            "tons": 11.475,
+            "stage": "grinding",
+            "status": "germination_hold",
+            "available_at": "2028-08-05T00:00:00",
+        },
+        {
+            **raw_lot("OLD-PELLETING", 10.0),
+            "tons": 7.65,
+            "stage": "pelleting",
+            "status": "processing",
+            "progress": 0.5,
+        },
+    ]
+    data["lots"] = [*data["lots"], *old]
+    state = FactoryState.model_validate(data)
+    new_state, report = simulate_round(state, seed=1)
+
+    for lot_id in ("OLD-RAW", "OLD-HOLD", "OLD-PELLETING"):
+        assert lot_by_id(new_state, lot_id).status is LotStatus.WRITTEN_OFF
+    assert report.raw_written_off_t == pytest.approx(45.0)
+    assert report.economics.opex_by_category[OpexCategory.WRITE_OFF] == pytest.approx(45 * 4000)
+    assert any(e.kind == "raw_write_off" for e in report.events)
+    # Pelleted stock is finished seed and is kept; this campaign's new seed arrives.
+    assert lot_by_id(new_state, "STOCK-001").status is not LotStatus.WRITTEN_OFF
+    assert report.raw_arrived_t == pytest.approx(0.30 * 6600, abs=0.1)
+
+
+def test_write_off_counts_for_the_campaign_whose_seed_was_lost(
+    greenfield_data: dict[str, Any],
+) -> None:
+    data = greenfield_data
+    data["sim_params"]["raw_supply_t_by_campaign"] = {c: tagged(6600) for c in (1, 2, 3)}
+    _, reports = run(FactoryState.model_validate(data), 20, seed=1)
+    by_round = {r.round: r for r in reports}
+    lost_t = by_round[20].raw_written_off_t
+    lost_eur = by_round[20].economics.opex_by_category[OpexCategory.WRITE_OFF]
+    assert lost_t > 2000  # legacy cannot pellet 6,600 t
+    c1, c2 = campaign_results(reports)
+    assert c1.raw_written_off_t == pytest.approx(lost_t)
+    year_1 = sum(by_round[r].economics.opex_eur for r in range(8, 20))
+    assert c1.opex_eur == pytest.approx(year_1 + lost_eur)
+    assert c2.opex_eur == pytest.approx(by_round[20].economics.opex_eur - lost_eur)
+
+
+def test_opening_stock_keeps_coating_running_from_round_1(greenfield: FactoryState) -> None:
+    _, reports = run(greenfield, 2, seed=1)
+    for stage in (FlowStage.COATING, FlowStage.PACKING, FlowStage.PALLETIZING):
+        assert reports[0].step(stage).equipment == "legacy"
+    assert reports[0].step(FlowStage.COATING).lots_processed > 0
+    assert reports[1].economics.tons_sold > 0

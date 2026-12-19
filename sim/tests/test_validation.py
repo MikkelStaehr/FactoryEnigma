@@ -286,16 +286,16 @@ def test_planned_machine_does_not_need_removal_round(populated_data: dict[str, A
 # ------------------------------------------------------------------ utilities
 
 
-def test_operational_machines_need_utility_capacity(populated_data: dict[str, Any]) -> None:
+def test_machine_without_utility_capacity_waits(populated_data: dict[str, Any]) -> None:
     populated_data["utilities"]["units"][0]["capacity"] = tagged(40)  # cleaner needs 45 kW
-    assert_invalid(populated_data, "power demand of operational machines \\(45\\) exceeds")
+    state = FactoryState.model_validate(populated_data)  # not a validation error
+    assert state.machine_status(state.machines[0]) is MachineStatus.WAITING_FOR_UTILITIES
+    assert state.utility_shortfalls() == {"M-CLEAN-1": [UtilityKind.POWER]}
 
 
-def test_utilities_must_be_ready_when_machines_become_operational(
-    populated_data: dict[str, Any],
-) -> None:
-    # Looking ahead: at round 5 the cleaner is still commissioning, but it is
-    # operational from round 7 and nothing supplies its power then.
+def test_machine_ordered_without_utilities_is_valid(populated_data: dict[str, Any]) -> None:
+    # No utilities at all: the cleaner commissions as normal (rounds 5-6) and then
+    # waits for utility capacity instead of making the state invalid.
     populated_data["utilities"]["units"] = []
     populated_data["ledger"]["capex_budget"]["entries"] = populated_data["ledger"]["capex_budget"][
         "entries"
@@ -303,7 +303,33 @@ def test_utilities_must_be_ready_when_machines_become_operational(
     populated_data["current_round"] = 5
     populated_data["ledger"]["opex"] = []
     populated_data["staff"] = [s for s in populated_data["staff"] if s["hired_round"] <= 5]
-    assert_invalid(populated_data, "power demand .* in round 7")
+    state = FactoryState.model_validate(populated_data)
+    machine = state.machines[0]
+    assert state.machine_status(machine, 6) is MachineStatus.COMMISSIONING
+    assert state.machine_status(machine, 7) is MachineStatus.WAITING_FOR_UTILITIES
+
+
+def test_utilities_go_to_the_machine_commissioned_first(populated_data: dict[str, Any]) -> None:
+    # A second cleaner, ordered one round later, does not get the 500 kW that is left
+    # after the first one if it needs more than that.
+    populated_data["machine_catalog"].append(
+        cleaner_spec(id="SPEC-BIG", power_kw=tagged(480), price_eur=tagged(100_000))
+    )
+    populated_data["process_steps"][0]["lines"].append({"id": "L-CLEAN-2"})
+    populated_data["machines"].append(
+        {
+            "id": "M-CLEAN-2",
+            "spec_id": "SPEC-BIG",
+            "zone_id": "Z-PROD",
+            "line_id": "L-CLEAN-2",
+            "ordered_round": 2,
+        }
+    )
+    state = FactoryState.model_validate(populated_data)
+    assert state.utility_shortfalls() == {
+        "M-CLEAN-1": [],
+        "M-CLEAN-2": [UtilityKind.POWER],
+    }
 
 
 def test_machine_cannot_be_installed_before_its_building(populated_data: dict[str, Any]) -> None:

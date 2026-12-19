@@ -296,10 +296,10 @@ class FactoryState(SimModel):
         ]
 
     def _check_utilities(self) -> list[str]:
-        """Utility capacity must cover every machine from the round it becomes operational.
+        """Utility units must reference real zones and not be ordered in the future.
 
-        The check looks ahead from the current round to the end of the game, so an
-        order is rejected unless the utilities it needs are ordered in time.
+        Capacity versus demand is not validated: a machine without enough utility
+        capacity waits (``waiting_for_utilities``) instead (SPEC.md#machines).
         """
         problems: list[str] = []
         zone_ids = {z.id for z in self.site.zones}
@@ -310,15 +310,6 @@ class FactoryState(SimModel):
                 )
             if unit.ordered_round is not None and unit.ordered_round > self.current_round:
                 problems.append(f"utility unit {unit.id!r} is ordered in the future")
-        short: set[UtilityKind] = set()  # report the first short round per utility
-        for r in range(self.current_round, TOTAL_ROUNDS + 1):
-            for kind, (capacity, demand) in self.utility_balance(r).items():
-                if kind not in short and demand > capacity + _TOLERANCE:
-                    short.add(kind)
-                    problems.append(
-                        f"{kind.value} demand of operational machines ({demand:g}) exceeds "
-                        f"installed capacity ({capacity:g}) in round {r}"
-                    )
         return problems
 
     def _check_budget(self) -> list[str]:
@@ -412,10 +403,38 @@ class FactoryState(SimModel):
             return MachineStatus.IN_STORAGE
         if r < ready:
             return MachineStatus.COMMISSIONING
+        if self.utility_shortfalls(r).get(machine.id):
+            return MachineStatus.WAITING_FOR_UTILITIES
         return MachineStatus.OPERATIONAL
 
+    def utility_shortfalls(self, round_: int | None = None) -> dict[str, list[UtilityKind]]:
+        """Commissioned machines and the utilities they cannot get in the round.
+
+        Machines are supplied in the order they finished commissioning (then by id),
+        each one only if every utility it needs still has capacity left. An empty
+        list means the machine is supplied and operational.
+        """
+        r = self.current_round if round_ is None else round_
+        specs = self._specs()
+        free = {kind: self.utility_capacity(kind, r) for kind in UtilityKind}
+        ready: list[tuple[int, str, MachineSpec]] = []
+        for m in self.machines:
+            spec = specs.get(m.spec_id)
+            done = m.ready_round(spec) if spec is not None else None
+            if spec is not None and done is not None and done <= r:
+                ready.append((done, m.id, spec))
+        shortfalls: dict[str, list[UtilityKind]] = {}
+        for _, machine_id, spec in sorted(ready, key=lambda t: (t[0], t[1])):
+            short = [k for k in UtilityKind if spec.utility_demand(k) > free[k] + _TOLERANCE]
+            if not short:
+                for kind in UtilityKind:
+                    free[kind] -= spec.utility_demand(kind)
+            shortfalls[machine_id] = short
+        return shortfalls
+
     def utility_demand(self, kind: UtilityKind, round_: int | None = None) -> float:
-        """Rated demand of all machines operational in the round (no diversity factor)."""
+        """Rated demand of all commissioned machines in the round (no diversity factor),
+        whether or not they get the capacity."""
         r = self.current_round if round_ is None else round_
         specs = self._specs()
         total = 0.0
