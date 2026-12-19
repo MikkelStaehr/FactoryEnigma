@@ -1,4 +1,4 @@
-"""Command line: ubs-agents run | resume | apply-answers | db init."""
+"""Command line: ubs-agents run | resume | apply-answers | diagnose-web | db init."""
 
 from __future__ import annotations
 
@@ -126,6 +126,39 @@ def apply_answers(args: argparse.Namespace) -> int:
     return 0
 
 
+def diagnose_web(args: argparse.Namespace) -> int:
+    from datetime import UTC, datetime
+
+    from ubs_agents import diagnose
+    from ubs_agents.budget import BudgetExceeded
+
+    config = AgentConfig.load(args.config)
+    model = args.model or config.models.default
+    if model not in config.web_tools.models:
+        sys.exit(f"{model} gets no web tools in the config (web_tools.models).")
+    kind = "fetch" if args.url else "search"
+    target = args.url or args.query or diagnose.DEFAULT_QUERY
+    tools = args.tool or list(diagnose.TOOLS[kind])
+    wrong = [t for t in tools if diagnose.kind_of(t) != kind]
+    if wrong:
+        sys.exit(f"{', '.join(wrong)} is not a web_{kind} tool (use --url for web_fetch).")
+    budget = BudgetGuard(args.max_usd, args.max_usd)
+    outcomes = []
+    for tool in tools:
+        try:
+            outcomes.append(diagnose.run_one(config, tool, target, args.uses, model, budget))
+        except BudgetExceeded as exc:
+            print(f"{tool}: ikke kørt ({exc})")
+    if not outcomes:
+        return 1
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    path = args.runs_dir / "_diagnostics" / f"web_{kind}_{stamp}.json"
+    diagnose.save(outcomes, target, model, path)
+    print(diagnose.comparison(outcomes, target, model, args.uses))
+    print(f"\nI alt ${budget.spent_run:.4f}. Rå værktøjsblokke: {_display(path)}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ubs-agents", description="UBS Greenfield Sim agents")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -161,6 +194,31 @@ def main(argv: list[str] | None = None) -> int:
     answers_cmd.add_argument("--runs-dir", type=Path, default=REPO_ROOT / "runs")
     answers_cmd.add_argument("--mock", action="store_true", help="mock LLM: no API calls")
 
+    diag_cmd = commands.add_parser(
+        "diagnose-web",
+        help="run the same web search (or fetch, with --url) on each tool version and "
+        "compare (real API calls)",
+    )
+    target = diag_cmd.add_mutually_exclusive_group()
+    target.add_argument("--query", help="search query (default: the Petkus datasheet search)")
+    target.add_argument("--url", help="fetch this URL with each web_fetch version instead")
+    diag_cmd.add_argument(
+        "--tool",
+        action="append",
+        choices=[
+            "web_search_20260209",
+            "web_search_20250305",
+            "web_fetch_20260209",
+            "web_fetch_20250910",
+        ],
+        help="tool version to test (repeatable; default: both versions of the kind)",
+    )
+    diag_cmd.add_argument("--uses", type=int, default=3, help="max_uses per call")
+    diag_cmd.add_argument("--model", help="default: models.default in the config")
+    diag_cmd.add_argument("--max-usd", type=float, default=0.5)
+    diag_cmd.add_argument("--config", type=Path, help="agent config YAML")
+    diag_cmd.add_argument("--runs-dir", type=Path, default=REPO_ROOT / "runs")
+
     db_cmd = commands.add_parser("db", help="database commands")
     db_cmd.add_argument("action", choices=["init"])
 
@@ -178,6 +236,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.command == "apply-answers":
         return apply_answers(args)
+    if args.command == "diagnose-web":
+        return diagnose_web(args)
 
     config = AgentConfig.load(args.config)
     if args.language:

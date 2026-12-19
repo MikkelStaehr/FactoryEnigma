@@ -36,13 +36,14 @@ def build_kwargs(request: LLMRequest, messages: list[Any], config: AgentConfig) 
                 }
             )
         if request.web_fetches > 0:
-            tools.append(
-                {
-                    "type": config.web_tools.fetch,
-                    "name": "web_fetch",
-                    "max_uses": request.web_fetches,
-                }
-            )
+            fetch: dict[str, Any] = {
+                "type": config.web_tools.fetch,
+                "name": "web_fetch",
+                "max_uses": request.web_fetches,
+            }
+            if config.web_tools.fetch_max_content_tokens:
+                fetch["max_content_tokens"] = config.web_tools.fetch_max_content_tokens
+            tools.append(fetch)
     tools.append(
         {
             "name": request.submit_tool.name,
@@ -128,6 +129,70 @@ def parse_content(content: list[Any]) -> tuple[str, list[ToolCall], list[WebResu
     return "\n".join(t for t in texts if t), calls, web
 
 
+# The raw server-tool blocks (web search, web fetch and the code that dynamic filtering
+# runs) are kept in the message record, trimmed: opaque encrypted fields are dropped and
+# long texts (fetched pages) cut, so the JSONL stays readable.
+_DROP_KEYS = {"encrypted_content", "encrypted_index", "signature"}
+_MAX_TEXT = 800
+_MAX_ITEMS = 25
+
+
+def _trim(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {k: _trim(v) for k, v in value.items() if k not in _DROP_KEYS and v is not None}
+    if isinstance(value, list):
+        kept = [_trim(v) for v in value[:_MAX_ITEMS]]
+        if len(value) > _MAX_ITEMS:
+            kept.append(f"... {len(value) - _MAX_ITEMS} more")
+        return kept
+    if isinstance(value, str) and len(value) > _MAX_TEXT:
+        return f"{value[:_MAX_TEXT]}... ({len(value)} chars)"
+    return value
+
+
+def _plain(block: Any) -> dict[str, Any]:
+    if isinstance(block, dict):
+        return block
+    dump = getattr(block, "model_dump", None)
+    return dump(mode="json") if dump else {"type": _get(block, "type")}
+
+
+def _is_server_tool_block(kind: str | None) -> bool:
+    # server_tool_use: a call the model made; *_tool_result: what the server returned
+    # (web_search_tool_result, web_fetch_tool_result, code_execution_tool_result, ...).
+    return kind == "server_tool_use" or (kind or "").endswith("_tool_result")
+
+
+def web_tool_log(content: list[Any]) -> list[dict[str, Any]]:
+    """Every server-tool call and result in a response's content, raw but trimmed."""
+    return [_trim(_plain(b)) for b in content if _is_server_tool_block(_get(b, "type"))]
+
+
+def web_errors(log: list[dict[str, Any]]) -> list[str]:
+    """One line per failed server-tool call in a ``web_tool_log``: the error code (or the
+    exit code and stderr of filtering code) and the query or URL it was for."""
+    calls = {b.get("id"): b for b in log if b.get("type") == "server_tool_use"}
+    out = []
+    for block in log:
+        kind = block.get("type") or ""
+        if not kind.endswith("_tool_result"):
+            continue
+        call = calls.get(block.get("tool_use_id")) or {}
+        name = call.get("name") or kind.removesuffix("_tool_result")
+        args = call.get("input") or {}
+        what = args.get("query") or args.get("url") or ""
+        what = f" ({what})" if what else ""
+        result = block.get("content")
+        if isinstance(result, dict) and result.get("error_code"):
+            out.append(f"{name}: {result['error_code']}{what}")
+        elif isinstance(result, dict) and result.get("return_code") not in (None, 0):
+            # The last line of a traceback says what went wrong.
+            lines = [line.strip() for line in str(result.get("stderr") or "").splitlines()]
+            last = next((line for line in reversed(lines) if line), "")[:300]
+            out.append(f"{name}: exit {result['return_code']}{what}: {last}".rstrip(": "))
+    return out
+
+
 def search_queries(content: list[Any]) -> list[str]:
     """The queries of every web_search the model ran (server tool calls)."""
     queries = []
@@ -189,4 +254,5 @@ class AnthropicLLM:
             conversation=conversation,
             api_calls=calls,
             queries=search_queries(content),
+            web_log=web_tool_log(content),
         )

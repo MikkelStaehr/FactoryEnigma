@@ -51,11 +51,16 @@ def test_request_kwargs(config: AgentConfig) -> None:
     assert kwargs["cache_control"] == {"type": "ephemeral"}
     tools = {t["name"]: t for t in kwargs["tools"]}
     assert tools["web_search"] == {
-        "type": "web_search_20260209",
+        "type": "web_search_20250305",  # basic: dynamic filtering failed in the diagnostic
         "name": "web_search",
         "max_uses": 4,
     }
-    assert tools["web_fetch"]["type"] == "web_fetch_20260209"
+    assert tools["web_fetch"] == {
+        "type": "web_fetch_20250910",
+        "name": "web_fetch",
+        "max_uses": 4,
+        "max_content_tokens": config.web_tools.fetch_max_content_tokens,
+    }
     assert tools["submit_proposals"]["input_schema"] == {"type": "object"}
     assert kwargs["tool_choice"] == {"type": "auto"}  # forced tool use is not allowed
     assert kwargs["output_config"] == {"effort": "medium"}

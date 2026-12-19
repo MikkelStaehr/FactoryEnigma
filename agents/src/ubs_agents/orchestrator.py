@@ -252,7 +252,7 @@ class Orchestrator:
         questions_path = self.questions_path(run.id)
         questions = QuestionsFile.load(questions_path)
         shares = self.config.estimate_reserve
-        brief = briefing(state, report, notebook, questions, shares)
+        brief = briefing(state, report, notebook, questions, shares, self.config.suppliers)
         caller = self._caller(run, r, budget, registry, spec_text, brief)
         agents = active_agents(state)
         team = TeamRound(caller, state, report, agents, self.config, first_round_of_run=first)

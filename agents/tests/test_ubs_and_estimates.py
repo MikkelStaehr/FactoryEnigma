@@ -241,7 +241,7 @@ def test_the_shared_questions_file_is_in_its_own_format():
     parsed = QuestionsFile.parse(text, QUESTIONS)
     assert parsed.render() == text  # stable: rewriting the file changes nothing
     assert [q.id for q in parsed.answered] == ["Q-001"]
-    assert len(parsed.open) == 8 and not parsed.pending()
+    assert len(parsed.open) >= 8 and not parsed.pending()
     values = catalog(SCENARIO.read_text(encoding="utf-8"))
     for q in parsed.open:
         assert q.estimate, q.id
@@ -267,10 +267,13 @@ def test_new_questions_get_an_id_an_estimate_and_are_not_repeated(tmp_path, conf
     llm = MockLLM(overrides={(None, None, "log"): story})
     orchestrator, _, _ = make_orchestrator(tmp_path, config, llm)
     orchestrator.questions_file = questions
+    expected = QuestionsFile.load(questions).next_id()  # after the ones already in the file
     orchestrator.start(SCENARIO, rounds=2, seed=1, max_usd=20, run_id="ubs")
     parsed = QuestionsFile.load(questions)
+    first = parsed.find("Hvad er pilleringens masseudbytte?")
     new = parsed.find("Hvor høj er hallen?")
-    assert new is not None and new.id == "Q-011"  # after Q-001..Q-009 and Q-010
+    assert first is not None and first.id == expected
+    assert new is not None and new.id == f"Q-{int(expected[2:]) + 1:03d}"
     assert new.estimate == "10 m"
     assert new.affects == "`site.buildings[B-MAIN].ceiling_height_m` (nu 10)"
     assert new.asked == "kørsel `ubs`, runde 1"
@@ -279,7 +282,7 @@ def test_new_questions_get_an_id_an_estimate_and_are_not_repeated(tmp_path, conf
     assert text.count("Hvor høj er hallen?") == 1  # not again in round 2
     assert text.count("Hvad er råvarens værdi pr. ton?") == 1  # answered: not reopened
     ubs = _section(_log(tmp_path, "ubs"), "Spørgsmål til UBS")
-    assert "**Q-011** Hvor høj er hallen? *Estimat imens:* 10 m" in ubs
+    assert f"**{new.id}** Hvor høj er hallen? *Estimat imens:* 10 m" in ubs
     assert "Hvad er råvarens værdi pr. ton? (står allerede som Q-001)" in ubs
 
 

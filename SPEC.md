@@ -350,10 +350,11 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
    - the compressed SPEC,
    - a summary of the state, including the campaign windows, intake cutoff dates, the raw material value and the reserve for estimated prices,
    - last month's report and the team notebook,
-   - the questions for UBS, with the team's estimates and UBS's answers.
+   - the questions for UBS, with the team's estimates and UBS's answers,
+   - the supplier websites for seed processing (agent config), which agents fetch directly.
 3. **Research plan (full rounds).** The project manager hands out concrete research tasks (who, what, why), based on the notebook and the data the catalog still lacks. There is a cap on tasks per round and per member.
 4. **Proposals (full rounds).** Each agent researches with web search and web fetch, up to a quota per round, and proposes decisions with rationales and figures.
-   - An agent with research tasks runs at least one web search of its own per task. For equipment data it searches for supplier datasheets and product pages, not general overviews.
+   - An agent with research tasks runs at least one web search of its own per task. For equipment data it fetches the supplier websites and searches for datasheets and product pages, not general overviews.
    - For each task it reports its own status (found, partial or nothing found), the findings, the search queries it ran for the task and the sources it used. The queries are checked against the searches the agent actually ran.
    - Partial and nothing found must say exactly what was not found and why.
    - If a report breaks these rules, the agent gets one retry. After that, the task is logged as not done.
@@ -412,9 +413,10 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
 
 ### Cost control
 
-- **Run cap.** `--max-usd` is a hard cap for the run. Before every call, its worst case (full output, every allowed search, all input written to cache) must fit in what is left. If it does not fit, the run stops cleanly: the state of the last completed round is saved, and `resume` continues from there.
+- **Run cap.** `--max-usd` is a hard cap for the run. Before every call, its worst case must fit in what is left. The worst case is priced the way the API bills a call with web tools: full output, every allowed search and fetch returning a full-size result (sizes measured in the agent config), the prompt and the results written to the cache, and every step of the server-side tool loop reading what came before. If the full quota of searches and fetches does not fit, the call gets fewer (fetches first, at least one search) and the month log notes it. If even that does not fit, the run stops cleanly: the state of the last completed round is saved, and `resume` continues from there.
 - **Round cap.** A round has its own cap. Research and discussion stop early and leave a reserve for the decision, the review and the log.
 - **Caching and accounting.** System prompts and the compressed SPEC are prompt-cached. Tokens, web searches and USD are recorded per call, agent and round.
+- **Web tools.** The basic tool versions are used (`web_search_20250305`, `web_fetch_20250910`), with a cap on the content of one fetched page. The versions with dynamic filtering failed in the diagnostic of 19-12-2026: the filtering code the model wrote crashed on both tools. The version is set in the agent config. Every call keeps the raw web tool blocks and their error codes.
 
 ### Month log
 

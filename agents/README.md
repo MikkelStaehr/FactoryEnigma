@@ -21,6 +21,10 @@ uv run --project agents ubs-agents resume <run_id> --max-usd 10
 # Show which model values UBS's answers change (nothing changes), then make exactly those changes
 uv run --project agents ubs-agents apply-answers
 uv run --project agents ubs-agents apply-answers --apply
+
+# Compare the web tool versions on one search (or one page with --url); real API calls
+uv run --project agents ubs-agents diagnose-web
+uv run --project agents ubs-agents diagnose-web --url https://www.petkus.com/
 ```
 
 Each round writes `runs/<run_id>/log/round_XX.md`. This is the month log:
@@ -49,7 +53,8 @@ When UBS answers, write the answer after `Svar fra UBS:` and run `ubs-agents app
 - models per role (`claude-sonnet-5-5` by default, `claude-haiku-5-5` for summaries)
 - effort per stage
 - USD caps per round
-- web searches per agent
+- web tools: the tool versions (`web_search_20250305` and `web_fetch_20250910`, chosen with `diagnose-web`), a cap on fetched content, and searches and fetches per agent call (6 and 6)
+- supplier websites for seed processing (`suppliers`), shown in every briefing so agents can fetch them directly
 - the controller's reserve for estimated prices (`estimate_reserve`: high 5 %, medium 15 %, low 30 %)
 - discussion length
 - notebook size
@@ -60,6 +65,7 @@ Pass your own file with `--config`.
 ## Storage
 
 - **Default:** JSON files under `runs/<run_id>/db/`, one file per table: runs, rounds, round_reports, messages, decisions, log_entries and sources. Saved states go in `runs/<run_id>/state/`.
+- A message keeps the raw web tool blocks of its call under `content.web` (searches, fetches and their results, with long texts cut) and the failures under `content.web_errors`, with error codes. Failures are also noted in the month log.
 - **Postgres (Supabase):** set `SUPABASE_DB_URL` to the connection string and run `uv run --project agents ubs-agents db init` once. After that, every run uses the database.
 
 ## Layout
@@ -71,6 +77,7 @@ Pass your own file with `--config`.
 | `estimates.py` | Estimate checks and the reserve for estimated prices |
 | `ubs_questions.py`, `scenario_values.py`, `answers.py` | The questions file, scenario values by path, and `apply-answers` |
 | `calls.py` | One agent call: budget check, call, cost, sources, validation and one retry |
+| `diagnose.py` | `diagnose-web`: one search or fetch on each web tool version, side by side |
 | `llm/` | Anthropic client (Messages API with web search and fetch), mock LLM, prices |
 | `briefing.py`, `notebook.py`, `monthlog.py`, `sources.py`, `roles.py`, `prompts/` | Briefing, notebook, month log, source registry, roles and system prompts |
 | `store/` | JSON and Postgres stores, `schema.sql` |

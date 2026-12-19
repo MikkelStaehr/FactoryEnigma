@@ -131,9 +131,9 @@ Research tasks assigned to you this round:
 Run at least one web_search of its own for every task, and search again with other words
 if the first finds nothing useful. For equipment data (capacity, power, dimensions,
 utilities, price, lead time) look for supplier datasheets and product pages, not general
-overviews: search e.g. "<supplier> <machine type> datasheet" for seed-processing
-suppliers such as Petkus, Cimbria, Westrup, Buhler or Satec, and read a promising
-datasheet with web_fetch. Report one item per task id in `research`:
+overviews: fetch the supplier websites in the briefing directly with web_fetch and follow
+their product pages, search e.g. "<supplier> <machine type> datasheet", and read a
+promising datasheet with web_fetch. Report one item per task id in `research`:
 - `status`: found (the key numbers asked for), partial (some of them) or nothing_found,
 - `findings`: what you found, with the key numbers,
 - `queries`: the web_search queries you ran for this task, exactly as you ran them,

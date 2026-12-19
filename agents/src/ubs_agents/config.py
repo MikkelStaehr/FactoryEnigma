@@ -54,12 +54,36 @@ class Limits(_Model):
 class Estimates(_Model):
     chars_per_token: float
     tokens_per_web_search: int
+    tokens_per_web_fetch: int
+    web_tool_tokens: int
+
+
+# web_search_20260209 / web_fetch_20260209 filter results with code (dynamic
+# filtering); the older versions return the results as they are.
+SearchTool = Literal["web_search_20260209", "web_search_20250305"]
+FetchTool = Literal["web_fetch_20260209", "web_fetch_20250910"]
 
 
 class WebTools(_Model):
-    search: str
-    fetch: str
+    search: SearchTool
+    fetch: FetchTool
+    fetch_max_content_tokens: int | None = None  # cap on one fetched page in the context
     models: list[str]
+
+
+class Supplier(_Model):
+    """A supplier website shown in the briefing, so agents can fetch it directly."""
+
+    name: str
+    url: str
+    offers: str  # what the supplier makes that matters here (process steps)
+
+    @field_validator("url")
+    @classmethod
+    def _https(cls, v: str) -> str:
+        if not v.startswith("https://"):
+            raise ValueError("supplier url must start with https://")
+        return v
 
 
 class ModelPrice(_Model):
@@ -87,6 +111,7 @@ class AgentConfig(_Model):
     full_round_events: list[str] = []
     # Share of an estimated price kept free in the capex budget until delivery.
     estimate_reserve: dict[Confidence, float]
+    suppliers: list[Supplier] = []
     pricing: Pricing
 
     @field_validator("estimate_reserve")

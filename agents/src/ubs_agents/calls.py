@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from ubs_agents.budget import BudgetGuard
+from ubs_agents.budget import BudgetExceeded, BudgetGuard
 from ubs_agents.config import AgentConfig
+from ubs_agents.llm.anthropic_client import web_errors
 from ubs_agents.llm.pricing import cost_usd, worst_case_usd
 from ubs_agents.llm.types import LLMClient, LLMError, LLMRequest, LLMResult, ToolSpec
 from ubs_agents.roles import Agent, common_prompt, role_prompt
@@ -129,7 +131,7 @@ class AgentCaller:
         self.call_searches = 0
         self.call_queries = []
         for attempt in (1, 2):
-            self.budget.check(worst_case_usd(request, self.config), reserve)
+            request = self._fit_web_uses(request, reserve)
             try:
                 result = self.llm.complete(request)
             except LLMError as exc:
@@ -150,11 +152,43 @@ class AgentCaller:
             )
             if errors:
                 content_record["errors"] = errors
+            if result.web_log:
+                content_record["web"] = result.web_log
+                failed = web_errors(result.web_log)
+                if failed:
+                    content_record["web_errors"] = failed
+                    shown = "; ".join(dict.fromkeys(failed))
+                    self.notes.append(
+                        f"{agent_id} {stage}: {len(failed)} web tool error(s): {shown[:400]}"
+                    )
             self._record(request, result, cost, content_record)
             if not errors or attempt == 2:
                 break
             request = request.retry([*result.conversation, followup])
         return parsed, errors
+
+    def _fit_web_uses(self, request: LLMRequest, reserve: float) -> LLMRequest:
+        """The request, with fewer web searches and fetches if the worst case of the full
+        quota does not fit in the budget (fetches first, at least one search is kept).
+        Raises ``BudgetExceeded`` if even that does not fit."""
+        fitted = request
+        while True:
+            try:
+                self.budget.check(worst_case_usd(fitted, self.config), reserve)
+                break
+            except BudgetExceeded:
+                if fitted.web_fetches > 0 and fitted.web_fetches >= fitted.web_searches - 1:
+                    fitted = replace(fitted, web_fetches=fitted.web_fetches - 1)
+                elif fitted.web_searches > 1:
+                    fitted = replace(fitted, web_searches=fitted.web_searches - 1)
+                else:
+                    raise
+        if fitted is not request:
+            self.notes.append(
+                f"{request.agent_id} {request.stage}: web tools cut to {fitted.web_searches} "
+                f"search(es) and {fitted.web_fetches} fetch(es) to fit the budget"
+            )
+        return fitted
 
     def _check(
         self,

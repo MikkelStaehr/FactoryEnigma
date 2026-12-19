@@ -17,8 +17,8 @@ effort:                             # output_config.effort per stage
 limits:
   max_usd_per_round: 2.5            # hard cap per round (the run cap is --max-usd)
   decision_reserve_usd: 0.6         # kept free in a round for decision, review and log
-  max_web_searches_per_agent: 4     # per agent per round
-  max_web_fetches_per_agent: 4
+  max_web_searches_per_agent: 6     # per agent call (each retry gets its own)
+  max_web_fetches_per_agent: 6      # per agent call
   max_research_tasks: 6             # research tasks the project manager hands out per round
   max_research_tasks_per_agent: 2
   max_exchanges: 1                  # discussion rounds led by the project manager
@@ -33,11 +33,21 @@ limits:
 
 estimates:                          # used for the worst-case cost check before each call
   chars_per_token: 3.0
-  tokens_per_web_search: 8000
+  # Sizes measured in the diagnostic calls of 19-12-2026 (basic tool versions).
+  tokens_per_web_search: 8000       # results of one search (measured: 6,600)
+  tokens_per_web_fetch: 18000       # one fetch: a page is capped (fetch_max_content_tokens),
+                                    # a PDF is not (a 7-page PDF measured 17,500)
+  web_tool_tokens: 4000             # the web tools' own definitions (search 2,900, fetch 1,100)
 
+# Tool versions. web_search_20260209 / web_fetch_20260209 filter results with code the
+# model writes (dynamic filtering); in the diagnostic of 19-12-2026 that code failed on
+# both tools (it read the results as dicts, they are a string), so the run used tokens
+# on retries. The basic versions returned the same results with no errors, at about
+# half the price. Compare again with `ubs-agents diagnose-web` (and `--url` for fetch).
 web_tools:
-  search: web_search_20260209
-  fetch: web_fetch_20260209
+  search: web_search_20250305       # or web_search_20260209 (dynamic filtering)
+  fetch: web_fetch_20250910         # or web_fetch_20260209 (dynamic filtering)
+  fetch_max_content_tokens: 15000   # cap on one fetched page in the context (not PDFs)
   models: [claude-sonnet-5-5, claude-opus-5-5]   # models that get web tools
 
 # Server-side refusal fallback (beta server-side-fallback-2026-07-01) for these models.
@@ -47,6 +57,51 @@ refusal_fallback_models: [claude-sonnet-5-5]
 # price, by the estimate's confidence, kept free in the capex budget until delivery
 # (SPEC.md#agent-team). The shares themselves are estimates.
 estimate_reserve: {high: 0.05, medium: 0.15, low: 0.30}
+
+# Supplier websites shown in every briefing, so agents can fetch them directly with
+# web_fetch and follow their product pages and datasheets. Each URL was found with one
+# web search and checked on 19-12-2026 (HTTP 200, page title names the company; PT
+# Chronos blocks curl but the API's web_fetch reads it). Starting points, not a shortlist.
+suppliers:
+  - name: PETKUS Technologie (DE)
+    url: https://www.petkus.com/
+    offers: cleaning, gravity separators, sorting, seed treatment and coating, drying, complete seed plants
+  - name: Cimbria (AGCO, DK)
+    url: https://www.cimbria.com/en/turnkey/seed-processing/
+    offers: cleaning, grading, gravity tables, optical sorting (SEA), coaters, handling, turnkey seed lines
+  - name: Westrup (DK)
+    url: https://www.westrup.com/
+    offers: pre-cleaners, fine cleaners, gravity separators, seed treaters
+  - name: Bühler (CH)
+    url: https://www.buhlergroup.com/global/en/process-technologies/Optical-Sorting/Agricultural-seed-sorting.html
+    offers: optical seed sorting (SORTEX)
+  - name: SATEC Seedcoating (DE)
+    url: https://satec-seedcoating.de/
+    offers: batch coaters for coating and pelleting, from lab to industrial scale
+  - name: Incotec (Croda, NL)
+    url: https://www.incotec.com/en-gb
+    offers: pelleting and coating technology and materials, seed enhancement and priming
+  - name: Seed Processing Holland (NL)
+    url: https://www.seedprocessing.com/productgroup/pelleting/
+    offers: pelleting pans, rotary pelleting and film coating machines, dosing units, dryers, sizing
+  - name: Germains Seed Technology (UK)
+    url: https://germains.com/
+    offers: sugar beet seed pelleting, priming and treatment (a benchmark; a processor, not a machine supplier)
+  - name: Kongskilde Industries (DK)
+    url: https://kongskilde-industries.com/grain/
+    offers: pneumatic, belt and bucket-elevator conveying, cleaners, grain handling
+  - name: PFEUFFER (DE)
+    url: https://www.pfeuffer.com/
+    offers: seed laboratory equipment, seed counters (Contador), sample dividers, moisture meters
+  - name: Videometer (DK)
+    url: https://videometer.com/
+    offers: multispectral seed imaging for quality control in the laboratory
+  - name: Premier Tech Chronos (CA)
+    url: https://www.ptchronos.com/solutions-for/seed-packaging-equipment
+    offers: seed bagging (open-mouth, form-fill-seal, big bags), palletizing, stretch wrapping
+  - name: Concetti (IT)
+    url: https://www.concetti.com/
+    offers: bagging, filling, closing and palletizing lines for seeds and cereals
 
 log_language: da                    # da or en
 always_full_rounds: [1]

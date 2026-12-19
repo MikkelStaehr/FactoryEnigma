@@ -1,12 +1,13 @@
 """What every agent sees at the start of a round: a compact view of the state, last
-month's report, the team notebook and the questions for UBS with their answers. All
-deterministic (no LLM)."""
+month's report, the team notebook, the questions for UBS with their answers and the
+supplier websites to fetch. All deterministic (no LLM)."""
 
 from __future__ import annotations
 
 from collections import Counter, defaultdict
 from datetime import timedelta
 
+from ubs_agents.config import Supplier
 from ubs_agents.estimates import open_reserves
 from ubs_agents.schemas import Notebook
 from ubs_agents.ubs_questions import QuestionsFile
@@ -263,14 +264,29 @@ def ubs_text(questions: QuestionsFile) -> str:
     return "\n".join(lines)
 
 
+def suppliers_text(suppliers: list[Supplier]) -> str:
+    lines = [
+        "## Supplier websites",
+        "Starting points for equipment data. Fetch them directly with web_fetch and follow "
+        "their product pages and datasheets (capacity, kW, utilities, dimensions); when a "
+        'datasheet is not linked, search "<supplier> <machine> datasheet pdf". Other '
+        "suppliers are fine too.",
+    ]
+    lines += [f"- {s.name}: {s.url} ({s.offers})" for s in suppliers]
+    return "\n".join(lines)
+
+
 def briefing(
     state: FactoryState,
     report: RoundReport | None,
     notebook: Notebook,
     questions: QuestionsFile | None = None,
     reserve_shares: dict[str, float] | None = None,
+    suppliers: list[Supplier] | None = None,
 ) -> str:
     parts = [state_summary(state, reserve_shares), report_summary(report), notebook_text(notebook)]
     if questions is not None:
         parts.append(ubs_text(questions))
+    if suppliers:
+        parts.append(suppliers_text(suppliers))
     return "\n\n".join(parts)
