@@ -1,0 +1,95 @@
+"""Sources the team retrieved, and the check that no source is made up.
+
+A source URL counts only if it came back from web search or web fetch during the run.
+``SPEC.md#anchor`` references are always allowed (locked game rules).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+from urllib.parse import urlsplit, urlunsplit
+
+from ubs_agents.llm.types import WebResult
+from ubs_agents.schemas import FigureClaim
+from ubs_sim.figure import iter_provenance
+
+
+def normalize(url: str) -> str:
+    parts = urlsplit(url.strip())
+    path = parts.path.rstrip("/")
+    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), path, parts.query, ""))
+
+
+def is_spec_ref(source: str) -> bool:
+    return source.startswith("SPEC.md#")
+
+
+@dataclass
+class RetrievedSource:
+    url: str
+    title: str | None
+    kind: str
+    round: int
+    agent_id: str
+
+
+@dataclass
+class SourceRegistry:
+    retrieved: dict[str, RetrievedSource] = field(default_factory=dict)
+
+    def add(self, results: list[WebResult], round_: int, agent_id: str) -> list[RetrievedSource]:
+        new = []
+        for result in results:
+            key = normalize(result.url)
+            if key not in self.retrieved:
+                source = RetrievedSource(result.url, result.title, result.kind, round_, agent_id)
+                self.retrieved[key] = source
+                new.append(source)
+        return new
+
+    def known(self, url: str) -> bool:
+        return is_spec_ref(url) or normalize(url) in self.retrieved
+
+    def title(self, url: str) -> str | None:
+        source = self.retrieved.get(normalize(url))
+        return source.title if source else None
+
+
+@dataclass
+class FigureUse:
+    """A number used in a proposal or decision, for the log."""
+
+    name: str
+    value: float
+    unit: str | None
+    source: str | None
+    estimate: str | None
+    agent_id: str
+
+
+def figures_in_decision(decision: Any, agent_id: str) -> list[FigureUse]:
+    uses = []
+    for path, p in iter_provenance(decision):
+        value = getattr(p, "value", None)
+        if value is None:
+            continue
+        uses.append(FigureUse(path, value, None, p.source, p.estimate, agent_id))
+    return uses
+
+
+def figures_in_claims(claims: list[FigureClaim], agent_id: str) -> list[FigureUse]:
+    return [
+        FigureUse(c.name, c.value, c.unit, c.source_url, c.estimate_rationale, agent_id)
+        for c in claims
+    ]
+
+
+def unknown_sources(uses: list[FigureUse], registry: SourceRegistry) -> list[str]:
+    """Problems for every figure whose source URL was never retrieved."""
+    return [
+        f"figure {u.name!r} cites {u.source!r}, which was not retrieved with web_search or "
+        "web_fetch in this run; cite a retrieved URL or give an estimate rationale instead"
+        for u in uses
+        if u.source and not registry.known(u.source)
+    ]

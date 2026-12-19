@@ -10,7 +10,7 @@ The game rules are in [SPEC.md](SPEC.md).
 |---|---|---|
 | [`sim/`](sim/) | Python 3.12 package `ubs_sim`: factory twin (Pydantic v2) and simulator (SimPy, `ubs_sim.engine`) | 1 (twin), 2 (simulator) |
 | [`data/`](data/) | Scenario files (YAML) | 1 |
-| [`agents/`](agents/) | AI agent team | 3 |
+| [`agents/`](agents/) | AI agent team on the Anthropic API (own uv project) | 3 |
 | [`web/`](web/) | Next.js + React Three Fiber front end | 4 |
 | [`SPEC.md`](SPEC.md) | All game rules | 1 |
 
@@ -20,7 +20,7 @@ The project uses [uv](https://docs.astral.sh/uv/). Run these commands from the r
 
 ```bash
 uv sync --project sim                    # install Python 3.12 + dependencies
-uv run --project sim pytest              # tests
+uv run --project sim pytest sim          # tests
 uv run --project sim ruff check sim      # lint
 uv run --project sim ruff format sim     # format
 ```
@@ -39,6 +39,14 @@ A decisions file maps rounds to actions (see [SPEC.md](SPEC.md#decisions)):
 8:
   - {action: schedule_removal, stage: cleaning_calibration, removal_round: 15}
   - {action: set_intake_cutoff, campaign: 1, days_before_end: 30}
+```
+
+To run the agent team (phase 3, see [agents/README.md](agents/README.md)):
+
+```bash
+uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 3 --seed 1 --max-usd 20 --mock  # no API calls
+uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 1 --seed 1 --max-usd 3          # real run
+uv run --project agents pytest agents
 ```
 
 To load a scenario:

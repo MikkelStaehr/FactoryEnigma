@@ -1,0 +1,307 @@
+"""Runs the team round by round: team work, simulation, log and notebook.
+
+State is saved after every completed round. A run stops cleanly when the next call
+might break the run budget; ``resume`` continues from the last completed round.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import secrets
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+from ubs_agents import monthlog
+from ubs_agents.briefing import briefing
+from ubs_agents.budget import BudgetExceeded, BudgetGuard
+from ubs_agents.calls import AgentCaller
+from ubs_agents.config import AgentConfig
+from ubs_agents.llm.types import LLMClient
+from ubs_agents.notebook import update_notebook
+from ubs_agents.roles import active_agents
+from ubs_agents.schemas import Notebook, TextSubmission
+from ubs_agents.sources import RetrievedSource, SourceRegistry, normalize
+from ubs_agents.stages import TeamRound
+from ubs_agents.store.base import Store
+from ubs_agents.store.records import RoundRecord, RoundReportRecord, RunRecord, now
+from ubs_sim import FactoryState
+from ubs_sim.engine import RoundReport, simulate_round
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SPEC_PATH = REPO_ROOT / "SPEC.md"
+
+SPEC_SYSTEM = "You compress game rules for an AI team without losing any rule or number."
+SPEC_TASK = """# Compress these game rules
+Rewrite the SPEC below as a compact reference for the team: keep every rule, number,
+deadline, constraint, formula and decision type; drop prose, rationale and history.
+Use short bullet points under the same section headings. Aim for at most 2,000 words.
+Call submit_text with the compressed SPEC.
+
+{spec}"""
+
+
+@dataclass
+class RoundSummary:
+    round: int
+    mode: str
+    decisions: int
+    rejected: int
+    cost_usd: float
+    log_path: Path
+
+
+def new_run_id(scenario: Path, seed: int) -> str:
+    stamp = datetime.now().strftime("%Y%m%d-%H%M")
+    return f"{stamp}-{scenario.stem}-s{seed}-{secrets.token_hex(2)}"
+
+
+def compressed_spec(
+    caller_factory: Callable[[], AgentCaller], cache_dir: Path, spec_path: Path = SPEC_PATH
+) -> str:
+    """The SPEC compressed once by the summarizer model, cached on disk by content hash."""
+    spec = spec_path.read_text(encoding="utf-8")
+    caller = caller_factory()
+    model = caller.config.models.summarizer
+    key = hashlib.sha256((spec + model).encode()).hexdigest()[:16]
+    cache = cache_dir / f"spec_{key}.md"
+    if cache.exists():
+        return cache.read_text(encoding="utf-8")
+    try:
+        sub, errors = caller.call(
+            agent=None,
+            stage="spec",
+            task=SPEC_TASK.format(spec=spec),
+            submission=TextSubmission,
+            tool_name="submit_text",
+            tool_description="Submit the compressed SPEC as markdown.",
+            effort=caller.config.effort.summarizer,
+            system=(SPEC_SYSTEM,),
+            include_briefing=False,
+        )
+    except BudgetExceeded as exc:
+        if exc.scope == "run":
+            raise
+        sub, errors = None, ["budget"]
+    if sub is None or errors:
+        return spec  # the full SPEC still works, it just costs more tokens
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    cache.write_text(sub.text, encoding="utf-8")
+    return sub.text
+
+
+class Orchestrator:
+    def __init__(
+        self,
+        *,
+        config: AgentConfig,
+        llm: LLMClient,
+        store: Store,
+        runs_dir: Path,
+        on_round: Callable[[RoundSummary], None] | None = None,
+    ) -> None:
+        self.config = config
+        self.llm = llm
+        self.store = store
+        self.runs_dir = Path(runs_dir)
+        self.on_round = on_round
+
+    # ------------------------------------------------------------------ entry points
+
+    def start(
+        self, scenario: Path, rounds: int, seed: int, max_usd: float, run_id: str | None = None
+    ) -> RunRecord:
+        state = FactoryState.load(scenario)
+        run = RunRecord(
+            id=run_id or new_run_id(scenario, seed),
+            scenario=str(scenario),
+            seed=seed,
+            max_usd=max_usd,
+            target_rounds=rounds,
+            start_round=state.current_round,
+            log_language=self.config.log_language,
+            config=self.config.model_dump(mode="json"),
+        )
+        self.store.save_run(run)
+        return self._play(run, state, None, Notebook())
+
+    def resume(self, run_id: str, max_usd: float | None, rounds: int | None) -> RunRecord:
+        run = self.store.get_run(run_id)
+        if run is None:
+            raise ValueError(f"unknown run {run_id!r}")
+        if max_usd is not None:
+            run.max_usd = max_usd
+        if rounds is not None:
+            run.target_rounds = rounds
+        run.status = "running"
+        run.note = None
+        last = run.last_completed_round
+        if last is None:
+            state, report, notebook = FactoryState.load(run.scenario), None, Notebook()
+        else:
+            state = self.store.load_state(run.id, last)
+            report_row = self.store.get_report(run.id, last)
+            round_row = self.store.get_round(run.id, last)
+            report = RoundReport.model_validate(report_row.report) if report_row else None
+            notebook = Notebook.model_validate(round_row.notebook) if round_row else Notebook()
+        return self._play(run, state, report, notebook)
+
+    # ------------------------------------------------------------------ the loop
+
+    def _play(
+        self,
+        run: RunRecord,
+        state: FactoryState,
+        report: RoundReport | None,
+        notebook: Notebook,
+    ) -> RunRecord:
+        budget = BudgetGuard(run.max_usd, self.config.limits.max_usd_per_round, run.spent_usd)
+        registry = SourceRegistry()
+        for row in self.store.list_sources(run.id):  # earlier rounds' sources stay citable
+            registry.retrieved.setdefault(
+                normalize(row.url),
+                RetrievedSource(row.url, row.title, row.kind, row.round, row.agent_id),
+            )
+        last_round = run.start_round + run.target_rounds - 1
+        first_round = state.current_round
+        try:
+            budget.start_round()
+            spec_caller = self._caller(run, state.current_round, budget, registry, "", "")
+            spec_text = compressed_spec(lambda: spec_caller, self.runs_dir / "_cache")
+            self.store.add_messages(spec_caller.records)
+            while not state.game_over and state.current_round <= last_round:
+                played = state.current_round
+                state, report, notebook = self._round(
+                    run,
+                    state,
+                    report,
+                    notebook,
+                    budget,
+                    registry,
+                    spec_text,
+                    first=played == first_round,
+                )
+                run.last_completed_round = played
+                run.spent_usd = budget.spent_run
+                run.updated_at = now()
+                self.store.save_run(run)
+            run.status = "completed"
+        except BudgetExceeded as exc:
+            run.status = "budget_exhausted"
+            run.note = str(exc)
+        except Exception as exc:
+            run.status = "failed"
+            run.note = f"{type(exc).__name__}: {exc}"
+            raise
+        finally:
+            run.spent_usd = budget.spent_run
+            run.updated_at = now()
+            self.store.save_run(run)
+        return run
+
+    def _caller(
+        self,
+        run: RunRecord,
+        round_: int,
+        budget: BudgetGuard,
+        registry: SourceRegistry,
+        spec_text: str,
+        brief: str,
+    ) -> AgentCaller:
+        return AgentCaller(
+            run_id=run.id,
+            round_=round_,
+            config=self.config,
+            llm=self.llm,
+            budget=budget,
+            registry=registry,
+            spec_text=spec_text,
+            briefing=brief,
+        )
+
+    def _round(
+        self,
+        run: RunRecord,
+        state: FactoryState,
+        report: RoundReport | None,
+        notebook: Notebook,
+        budget: BudgetGuard,
+        registry: SourceRegistry,
+        spec_text: str,
+        first: bool,
+    ) -> tuple[FactoryState, RoundReport, Notebook]:
+        r = state.current_round
+        started = now()
+        budget.start_round()
+        caller = self._caller(
+            run, r, budget, registry, spec_text, briefing(state, report, notebook)
+        )
+        agents = active_agents(state)
+        team = TeamRound(caller, state, report, agents, self.config, first_round_of_run=first)
+        try:
+            work = team.run()
+        finally:  # what was spent is recorded even if the round is aborted
+            self.store.add_messages(caller.records)
+            caller.records = []
+
+        new_state, new_report = simulate_round(state, work.decisions, seed=run.seed)
+
+        story = monthlog.narrative(caller, work, run.log_language)
+        new_notebook = update_notebook(caller, notebook, work, new_report)
+        self.store.add_messages(caller.records)
+        messages = self.store.list_messages(run.id, r)
+
+        markdown, entries, decisions, sources = monthlog.render(
+            run_id=run.id,
+            round_=r,
+            language=run.log_language,
+            work=work,
+            report=new_report,
+            state_before=state,
+            story=story,
+            messages=messages,
+            registry=registry,
+            new_sources=caller.new_sources,
+        )
+        log_dir = self.runs_dir / run.id / "log"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        log_path = log_dir / f"round_{r:02d}.md"
+        log_path.write_text(markdown, encoding="utf-8")
+
+        cost = sum(m.cost_usd for m in messages)
+        self.store.save_round(
+            RoundRecord(
+                run_id=run.id,
+                round=r,
+                mode=work.mode,
+                mode_reason=work.mode_reason,
+                cost_usd=cost,
+                input_tokens=sum(
+                    m.input_tokens + m.cache_read_tokens + m.cache_write_tokens for m in messages
+                ),
+                output_tokens=sum(m.output_tokens for m in messages),
+                web_search_requests=sum(m.web_search_requests for m in messages),
+                notebook=new_notebook.model_dump(),
+                started_at=started,
+            )
+        )
+        self.store.save_state(run.id, r, new_state)
+        self.store.save_report(
+            RoundReportRecord(run_id=run.id, round=r, report=new_report.model_dump(mode="json"))
+        )
+        self.store.add_decisions(decisions)
+        self.store.add_log_entries(entries)
+        self.store.add_sources(sources)
+        if self.on_round:
+            self.on_round(
+                RoundSummary(
+                    r,
+                    work.mode,
+                    len(work.final),
+                    len(work.rejected) + len(new_report.rejected_decisions),
+                    cost,
+                    log_path,
+                )
+            )
+        return new_state, new_report, new_notebook

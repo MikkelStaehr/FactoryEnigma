@@ -1,0 +1,219 @@
+"""What every agent sees at the start of a round: a compact view of the state,
+last month's report and the team notebook. All deterministic (no LLM)."""
+
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+
+from ubs_agents.schemas import Notebook
+from ubs_sim import FactoryState
+from ubs_sim.calendar import campaign_of, campaign_window, year_month
+from ubs_sim.engine import RoundReport
+from ubs_sim.enums import CostCenter, FlowStage, LotStatus
+from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, TOTAL_ROUNDS
+
+MONTHS = "January February March April May June July August September October November December"
+
+
+def month_name(round_: int) -> str:
+    return MONTHS.split()[year_month(round_)[1] - 1]
+
+
+def _eur(value: float) -> str:
+    return f"EUR {value:,.0f}"
+
+
+def state_summary(state: FactoryState) -> str:
+    r = state.current_round
+    year, _ = year_month(r)
+    campaign = campaign_of(r)
+    lines = [
+        f"## State at the start of round {r} ({month_name(r)}, year {year}) of {TOTAL_ROUNDS}",
+    ]
+    if campaign:
+        first, last = campaign_window(campaign)
+        lines.append(f"Campaign {campaign} is running (rounds {first}-{last}).")
+    else:
+        upcoming = [c for c in (1, 2, 3) if campaign_window(c)[0] > r]
+        if upcoming:
+            lines.append(
+                f"No campaign now; campaign {upcoming[0]} starts in round "
+                f"{campaign_window(upcoming[0])[0]}."
+            )
+    lines.append(f"Legacy removal deadline: round {LEGACY_REMOVAL_DEADLINE}.")
+
+    budget = state.ledger.capex_budget
+    committed = state.committed_capex_eur()
+    lines += [
+        "",
+        "### Budget",
+        f"- Capex budget {_eur(budget.budget_eur.value)}, booked {_eur(budget.spent_eur)}, "
+        f"committed {_eur(committed)} (incl. project wages to round {TOTAL_ROUNDS}: "
+        f"{_eur(state.committed_wages_eur())}).",
+        f"- Free to commit now: {_eur(budget.budget_eur.value - committed)}.",
+    ]
+
+    lines += ["", "### Staff (agents are the non-operator staff)"]
+    for s in state.staff:
+        if not s.employed_in(r):
+            continue
+        extra = f", {s.hours_per_month:g} h/month, {s.specialty}" if s.hours_per_month else ""
+        center = "capex" if s.cost_center is CostCenter.PROJECT else "opex"
+        lines.append(f"- {s.id}: {s.role.value} ({center}{extra})")
+
+    specs = {s.id: s for s in state.machine_catalog}
+    lines += ["", "### Process steps"]
+    for step in state.process_steps:
+        legacy = step.legacy
+        if legacy is None:
+            legacy_text = "no legacy"
+        elif legacy.removal_round is None:
+            legacy_text = "legacy running, removal not scheduled"
+        elif legacy.removal_round <= r:
+            legacy_text = f"legacy removed in round {legacy.removal_round}"
+        else:
+            legacy_text = f"legacy until round {legacy.removal_round} (zone {legacy.zone_id})"
+        lines.append(f"- {step.stage.value}: {legacy_text}; lines: {len(step.lines)}")
+        for line in step.lines:
+            on_line = [m for m in state.machines if m.line_id == line.id]
+            parts = []
+            for m in on_line:
+                spec = specs.get(m.spec_id)
+                status = state.machine_status(m).value if spec else "unknown spec"
+                ready = m.ready_round(spec) if spec else None
+                parts.append(f"{m.id} [{m.spec_id}, {status}, ready round {ready}]")
+            lines.append(f"  - {line.id}: {', '.join(parts) or 'no machines'}")
+    off_line = [m for m in state.machines if m.line_id is None]
+    if off_line:
+        lines.append(
+            "- off-line machines: "
+            + ", ".join(f"{m.id} [{m.spec_id}, {state.machine_status(m).value}]" for m in off_line)
+        )
+
+    if state.machine_catalog:
+        lines += ["", "### Machine catalog"]
+        for spec in state.machine_catalog:
+            cap = f"{spec.capacity_t_per_h.value:g} t/h" if spec.capacity_t_per_h else "-"
+            lines.append(
+                f"- {spec.id}: {spec.manufacturer} {spec.model}, {spec.category.value}, "
+                f"{spec.stage.value if spec.stage else '-'}, {cap}, "
+                f"{_eur(spec.price_eur.value)}, lead {spec.lead_time_months.value:g} months"
+            )
+
+    lines += ["", "### Site"]
+    for b in state.site.buildings:
+        area = sum(z.area_m2.value for z in state.site.zones if z.building_id == b.id)
+        ready = b.ready_round()
+        lines.append(
+            f"- {b.id} ({'existing' if b.existing else f'new, ready round {ready}'}): "
+            f"{b.footprint_m2:,.0f} m2, clear height {b.ceiling_height_m.value:g} m, "
+            f"zoned {area:,.0f} m2"
+        )
+    for z in state.site.zones:
+        lines.append(
+            f"  - zone {z.id}: {z.kind.value}, {z.area_m2.value:,.0f} m2, ATEX {z.atex_zone.value}"
+        )
+    free_plot = state.site.plot.area_m2 - sum(b.footprint_m2 for b in state.site.buildings)
+    lines.append(f"- free plot area: {free_plot:,.0f} m2")
+
+    if state.buffers:
+        lines += ["", "### Buffers"]
+        for b in state.buffers:
+            route = f"{b.from_stage.value if b.from_stage else '*'} -> "
+            route += b.to_stage.value if b.to_stage else "*"
+            lines.append(
+                f"- {b.id}: {b.kind.value}, {b.capacity_t.value:g} t, {route}, zone {b.zone_id}, "
+                f"ready round {state.buffer_ready_round(b)}"
+            )
+
+    lines += ["", "### Utilities (capacity / demand of commissioned machines, now)"]
+    for kind, (capacity, demand) in state.utility_balance().items():
+        lines.append(f"- {kind.value}: {capacity:g} / {demand:g}")
+    for unit in state.utilities.units:
+        lines.append(
+            f"  - {unit.id}: {unit.kind.value} {unit.capacity.value:g}, ready round "
+            f"{state.utility_unit_ready_round(unit.id)}"
+        )
+    waiting = [mid for mid, short in state.utility_shortfalls().items() if short]
+    if waiting:
+        lines.append(f"- waiting for utilities: {', '.join(waiting)}")
+
+    tons: dict[str, float] = defaultdict(float)
+    for lot in state.lots:
+        if lot.status in (LotStatus.SHIPPED, LotStatus.WRITTEN_OFF, LotStatus.REJECTED):
+            continue
+        if lot.stage is FlowStage.RAW_RECEIPT:
+            tons["raw seed waiting"] += lot.raw_t
+        elif lot.stage.order < FlowStage.PELLETING.order or lot.status is LotStatus.PROCESSING:
+            tons[f"in process ({lot.stage.value})"] += lot.raw_t
+        else:
+            tons["pelleted stock and later"] += lot.raw_t
+    lines += ["", "### Seed (raw-equivalent tons)"]
+    lines += [f"- {k}: {v:,.0f} t" for k, v in sorted(tons.items())] or ["- none"]
+    supply = state.sim_params.raw_supply_t_by_campaign
+    lines.append(
+        "- contracted raw seed: "
+        + ", ".join(f"campaign {c}: {f.value:,.0f} t" for c, f in sorted(supply.items()))
+    )
+    cutoffs = {c.campaign: c.days_before_end for c in state.intake_cutoffs}
+    lines.append(
+        f"- intake cutoff (days before campaign end): default "
+        f"{state.sim_params.intake_cutoff_days.value:g}, set {cutoffs or 'none'}"
+    )
+    return "\n".join(lines)
+
+
+def report_summary(report: RoundReport | None) -> str:
+    if report is None:
+        return "## Last month\nNo round has been simulated yet."
+    e = report.economics
+    lines = [
+        f"## Last month: round {report.round} ({month_name(report.round)}, year {report.year})",
+        f"- Raw seed finished in pelleting (campaign measure): {report.campaign_tons_raw:,.0f} t; "
+        f"raw arrived {report.raw_arrived_t:,.0f} t; raw waiting {report.raw_waiting_t:,.0f} t; "
+        f"written off {report.raw_written_off_t:,.0f} t.",
+        f"- Sold {e.tons_sold:,.0f} t ({e.units_sold:,.0f} units); cost per unit "
+        f"{'-' if e.cost_per_unit_eur is None else f'EUR {e.cost_per_unit_eur:.2f}'}.",
+        f"- Opex {_eur(e.opex_eur)}, capex {_eur(e.capex_eur)}, depreciation "
+        f"{_eur(e.depreciation_eur)}, budget left {_eur(e.capex_budget_remaining_eur)}.",
+        f"- Bottleneck: {report.bottleneck.value if report.bottleneck else 'none'}; "
+        f"lots in germination hold: {report.lots_in_hold}; blocked hours: "
+        f"{report.blocking_hours:,.0f}.",
+        f"- Industry 4.5 met: {report.industry45_met}/7.",
+    ]
+    running = [s for s in report.steps if s.scheduled_hours > 0]
+    if running:
+        lines.append(
+            "- Steps: "
+            + "; ".join(
+                f"{s.stage.value} {s.equipment} {s.utilization:.0%} util, {s.raw_t_out:,.0f} t"
+                for s in running
+            )
+        )
+    kinds = Counter(ev.kind for ev in report.events)
+    if kinds:
+        lines.append("- Events: " + ", ".join(f"{k} x{n}" for k, n in kinds.items()))
+        for ev in report.events:
+            if ev.kind != "breakdown":
+                lines.append(f"  - {ev.kind} {ev.subject}: {ev.detail}")
+    for d in report.rejected_decisions:
+        lines.append(f"- Rejected by the simulator: {d.action}: {d.detail}")
+    return "\n".join(lines)
+
+
+def notebook_text(notebook: Notebook) -> str:
+    sections = [
+        ("Plan", notebook.plan),
+        ("Open questions", notebook.open_questions),
+        ("Assumptions", notebook.assumptions),
+        ("Earlier decisions", notebook.decisions),
+    ]
+    lines = ["## Team notebook"]
+    for title, items in sections:
+        lines.append(f"### {title}")
+        lines += [f"- {item}" for item in items] or ["- (empty)"]
+    return "\n".join(lines)
+
+
+def briefing(state: FactoryState, report: RoundReport | None, notebook: Notebook) -> str:
+    return "\n\n".join([state_summary(state), report_summary(report), notebook_text(notebook)])

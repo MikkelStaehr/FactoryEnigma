@@ -262,6 +262,7 @@ class Hire(_Decision):
     role: StaffRole
     name: str | None = None
     hours_per_month: float | None = Field(default=None, gt=0)
+    specialty: str | None = None  # a consultant's area of expertise
 
     def apply(self, data: dict[str, Any], state: FactoryState) -> str:
         if self.role is StaffRole.OPERATOR:
@@ -276,9 +277,11 @@ class Hire(_Decision):
                 "hourly_rate_dkk": hourly_rate_dkk(wage_class),
                 "hired_round": state.current_round,
                 "hours_per_month": self.hours_per_month,
+                "specialty": self.specialty,
             }
         )
-        return f"{self.staff_id} hired as {self.role.value}"
+        detail = f" ({self.specialty})" if self.specialty else ""
+        return f"{self.staff_id} hired as {self.role.value}{detail}"
 
 
 class Fire(_Decision):

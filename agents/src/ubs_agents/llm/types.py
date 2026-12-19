@@ -1,0 +1,89 @@
+"""Provider-neutral request/response types for agent calls.
+
+Every agent call has one "submit" tool: the agent researches (optionally with the
+web tools) and ends by calling the submit tool with its structured answer.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+from typing import Any, Literal, Protocol
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    name: str
+    description: str
+    input_schema: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class LLMRequest:
+    round: int
+    agent_id: str  # staff id, or a pseudo id such as "summarizer"
+    role: str
+    stage: str
+    model: str
+    max_tokens: int
+    system: tuple[str, ...]  # cached system blocks, most stable first
+    messages: tuple[Any, ...]  # API-shaped messages (may hold SDK content objects)
+    submit_tool: ToolSpec
+    effort: str | None = None
+    web_searches: int = 0  # max_uses for web search; 0 = no web tools
+    web_fetches: int = 0
+    attempt: int = 1
+    meta: dict[str, Any] = field(default_factory=dict)  # extra context for mocks
+
+    def retry(self, messages: list[Any]) -> LLMRequest:
+        return replace(self, messages=tuple(messages), attempt=self.attempt + 1)
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    id: str
+    name: str
+    input: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class WebResult:
+    url: str
+    title: str | None
+    kind: Literal["search", "fetch", "citation"]
+
+
+@dataclass
+class Usage:
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_write_5m_tokens: int = 0
+    cache_write_1h_tokens: int = 0
+    cache_read_tokens: int = 0
+    web_search_requests: int = 0
+    web_fetch_requests: int = 0
+
+    def __add__(self, other: Usage) -> Usage:
+        return Usage(*(getattr(self, f) + getattr(other, f) for f in self.__dataclass_fields__))
+
+
+@dataclass
+class LLMResult:
+    text: str
+    tool_calls: list[ToolCall]
+    web_results: list[WebResult]
+    usage: Usage
+    stop_reason: str
+    model: str
+    conversation: list[Any]  # request messages + the final assistant turn
+    api_calls: int = 1
+
+    def submission(self, tool_name: str) -> ToolCall | None:
+        return next((c for c in self.tool_calls if c.name == tool_name), None)
+
+
+class LLMError(RuntimeError):
+    """A provider call failed after the client's own retries."""
+
+
+class LLMClient(Protocol):
+    def complete(self, request: LLMRequest) -> LLMResult: ...

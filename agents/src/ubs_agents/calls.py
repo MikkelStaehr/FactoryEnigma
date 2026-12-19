@@ -1,0 +1,211 @@
+"""One agent call: budget check, the call, cost, sources, validation and one retry."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any, TypeVar
+
+from pydantic import BaseModel, ValidationError
+
+from ubs_agents.budget import BudgetGuard
+from ubs_agents.config import AgentConfig
+from ubs_agents.llm.pricing import cost_usd, worst_case_usd
+from ubs_agents.llm.types import LLMClient, LLMError, LLMRequest, LLMResult, ToolSpec
+from ubs_agents.roles import Agent, common_prompt, role_prompt
+from ubs_agents.schemas import tool_schema
+from ubs_agents.sources import RetrievedSource, SourceRegistry
+from ubs_agents.store.records import MessageRecord
+
+S = TypeVar("S", bound=BaseModel)
+
+SUMMARIZER = "summarizer"
+
+
+def validation_messages(exc: ValidationError) -> list[str]:
+    out = []
+    for error in exc.errors():
+        loc = ".".join(str(p) for p in error["loc"])
+        msg = str(error["msg"]).removeprefix("Value error, ")
+        out.append(f"{loc}: {msg}" if loc else msg)
+    return out[:20]
+
+
+class AgentCaller:
+    """Makes the calls of one round and keeps their message records."""
+
+    def __init__(
+        self,
+        *,
+        run_id: str,
+        round_: int,
+        config: AgentConfig,
+        llm: LLMClient,
+        budget: BudgetGuard,
+        registry: SourceRegistry,
+        spec_text: str,
+        briefing: str,
+    ) -> None:
+        self.run_id = run_id
+        self.round = round_
+        self.config = config
+        self.llm = llm
+        self.budget = budget
+        self.registry = registry
+        self.spec_text = spec_text
+        self.briefing = briefing
+        self.records: list[MessageRecord] = []
+        self.new_sources: list[RetrievedSource] = []
+        self.notes: list[str] = []
+
+    def team_system(self) -> str:
+        return f"{common_prompt()}\n\n# SPEC (compressed)\n\n{self.spec_text}"
+
+    def max_tokens_for(self, agent: Agent) -> int:
+        cap = self.config.limits.agent_max_tokens
+        if agent.hours_per_month:  # consultants: output scales with paid hours
+            per_hour = self.config.limits.consultant_tokens_per_hour
+            cap = min(cap, max(2000, int(agent.hours_per_month * per_hour)))
+        return cap
+
+    def call(
+        self,
+        *,
+        agent: Agent | None,
+        stage: str,
+        task: str,
+        submission: type[S],
+        tool_name: str,
+        tool_description: str,
+        effort: str | None,
+        web: bool = False,
+        reserve: float = 0.0,
+        meta: dict[str, Any] | None = None,
+        validate: Callable[[S], list[str]] | None = None,
+        system: tuple[str, ...] | None = None,
+        include_briefing: bool = True,
+    ) -> tuple[S | None, list[str]]:
+        """Run the call; on a schema or validation error retry once with the errors.
+
+        Returns the parsed submission (possibly still with errors after the retry)
+        and the remaining errors. Raises ``BudgetExceeded`` before a call that might
+        not fit in the budget.
+        """
+        if agent is None:
+            model = self.config.models.summarizer
+            max_tokens = self.config.limits.summarizer_max_tokens
+            agent_id, role = SUMMARIZER, SUMMARIZER
+        else:
+            model = self.config.model_for(agent.role)
+            max_tokens = self.max_tokens_for(agent)
+            agent_id, role = agent.staff_id, agent.role.value
+        if system is None:
+            system = (self.team_system(), role_prompt(agent) if agent else "")
+        web_ok = web and model in self.config.web_tools.models
+        content = [{"type": "text", "text": self.briefing}] if include_briefing else []
+        content.append({"type": "text", "text": task})
+        request = LLMRequest(
+            round=self.round,
+            agent_id=agent_id,
+            role=role,
+            stage=stage,
+            model=model,
+            max_tokens=max_tokens,
+            system=system,
+            messages=({"role": "user", "content": content},),
+            submit_tool=ToolSpec(tool_name, tool_description, tool_schema(submission)),
+            effort=effort,
+            web_searches=self.config.limits.max_web_searches_per_agent if web_ok else 0,
+            web_fetches=self.config.limits.max_web_fetches_per_agent if web_ok else 0,
+            meta=meta or {},
+        )
+        errors: list[str] = []
+        parsed: S | None = None
+        for attempt in (1, 2):
+            self.budget.check(worst_case_usd(request, self.config), reserve)
+            try:
+                result = self.llm.complete(request)
+            except LLMError as exc:
+                self._record(request, None, 0.0, {"error": str(exc)})
+                self.notes.append(f"{agent_id} {stage}: call failed ({exc})")
+                return None, [str(exc)]
+            # A refusal fallback may have served the call with another model.
+            served = result.model if result.model in self.config.pricing.models else request.model
+            cost = cost_usd(result.usage, served, self.config)
+            self.budget.charge(cost)
+            self.new_sources += self.registry.add(result.web_results, self.round, agent_id)
+            parsed, errors, followup = self._check(result, submission, tool_name, validate)
+            content_record: dict[str, Any] = {"task": task if attempt == 1 else "(retry)"}
+            content_record["submission"] = (
+                parsed.model_dump(mode="json") if parsed is not None else result.text[:4000]
+            )
+            if errors:
+                content_record["errors"] = errors
+            self._record(request, result, cost, content_record)
+            if not errors or attempt == 2:
+                break
+            request = request.retry([*result.conversation, followup])
+        return parsed, errors
+
+    def _check(
+        self,
+        result: LLMResult,
+        submission: type[S],
+        tool_name: str,
+        validate: Callable[[S], list[str]] | None,
+    ) -> tuple[S | None, list[str], dict[str, Any]]:
+        call = result.submission(tool_name)
+        if call is None:
+            message = (
+                f"You did not call {tool_name} (stop reason: {result.stop_reason}). "
+                f"Call {tool_name} exactly once with your complete answer."
+            )
+            return None, [message], {"role": "user", "content": message}
+        parsed: S | None = None
+        try:
+            parsed = submission.model_validate(call.input)
+            errors = validate(parsed) if validate else []
+        except ValidationError as exc:
+            errors = validation_messages(exc)
+        feedback = (
+            "Your submission was rejected:\n- "
+            + "\n- ".join(errors)
+            + f"\nFix these and call {tool_name} again with the complete corrected answer."
+        )
+        followup = {
+            "role": "user",
+            "content": [
+                {
+                    "type": "tool_result",
+                    "tool_use_id": call.id,
+                    "is_error": True,
+                    "content": feedback,
+                }
+            ],
+        }
+        return parsed, errors, followup
+
+    def _record(
+        self, request: LLMRequest, result: LLMResult | None, cost: float, content: dict[str, Any]
+    ) -> None:
+        usage = result.usage if result else None
+        self.records.append(
+            MessageRecord(
+                run_id=self.run_id,
+                round=self.round,
+                stage=request.stage,
+                agent_id=request.agent_id,
+                role=request.role,
+                attempt=request.attempt,
+                model=request.model,
+                content=content,
+                input_tokens=usage.input_tokens if usage else 0,
+                output_tokens=usage.output_tokens if usage else 0,
+                cache_write_tokens=(
+                    usage.cache_write_5m_tokens + usage.cache_write_1h_tokens if usage else 0
+                ),
+                cache_read_tokens=usage.cache_read_tokens if usage else 0,
+                web_search_requests=usage.web_search_requests if usage else 0,
+                web_fetch_requests=usage.web_fetch_requests if usage else 0,
+                cost_usd=cost,
+            )
+        )

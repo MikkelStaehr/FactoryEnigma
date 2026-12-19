@@ -585,3 +585,17 @@ def test_unpelleted_seed_is_written_off_when_the_game_ends(greenfield: FactorySt
     assert campaign_3.campaign == 3
     assert campaign_3.raw_written_off_t == pytest.approx(30.0)
     assert campaign_3.opex_eur == pytest.approx(report.economics.opex_eur)
+
+
+def test_consultant_is_hired_with_a_specialty(greenfield: FactoryState) -> None:
+    hire = {
+        "action": "hire",
+        "staff_id": "S-CONS-PEL",
+        "role": "consultant",
+        "hours_per_month": 20,
+        "specialty": "pelleting and drying equipment",
+    }
+    new_state, report = simulate_round(greenfield, [hire])
+    consultant = next(s for s in new_state.staff if s.id == "S-CONS-PEL")
+    assert consultant.specialty == "pelleting and drying equipment"
+    assert "pelleting" in report.accepted_decisions[0].detail

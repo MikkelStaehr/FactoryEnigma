@@ -20,3 +20,6 @@ node_modules/
 # Local env
 .env
 .env.*
+
+# Agent runs (logs, local JSON database, saved states)
+runs/

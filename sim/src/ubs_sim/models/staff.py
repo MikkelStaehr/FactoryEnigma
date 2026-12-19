@@ -27,6 +27,7 @@ class StaffMember(SimModel):
     hired_round: Round
     left_round: Round | None = None
     hours_per_month: float | None = Field(default=None, gt=0)
+    specialty: str | None = None  # what a consultant is hired for (agents use it)
 
     @model_validator(mode="after")
     def _check_terms(self) -> Self:

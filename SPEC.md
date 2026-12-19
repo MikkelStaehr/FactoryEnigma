@@ -323,6 +323,56 @@ Decisions are the agents' actions. Each is applied to a copy of the state, and t
 | `hire` | Hires a named role or a consultant (with hours per month). Operators cannot be hired one by one. |
 | `fire` | The person leaves after the current round. Notice rules are a TODO. |
 
+## Agent team
+
+The team that plays the game (phase 3, `agents/`). Every number and rule above applies to it. Agents work in English, and the month log is written in Danish by default (configurable).
+
+### Who takes part
+
+- Every staff member employed in the round is an agent with its own system prompt (responsibilities, expertise and what to be sceptical of). Operators are shift crews, not agents. Roles that are not employed take no part.
+- Consultants are temporary agents with a specialty (`Hire.specialty`). Their paid hours (`hours_per_month`) are booked by the simulator and cap their output tokens.
+- **The project manager makes the final decision.**
+- **The controller must approve every decision that costs money:** `order_machine`, `add_buffer`, `add_building`, `order_utility_unit` and `hire`. Unapproved spending is removed and logged. Without a controller, nothing that costs money passes.
+
+### A round
+
+1. **Triage.** A full round has research, proposals and discussion. A light round has the project manager alone, with no research. The first round of a run, configured rounds and rounds after certain events or rejected decisions are always full. Otherwise the project manager chooses, using the summarizer model.
+2. **Briefing.** Every agent gets the compressed SPEC, a summary of the state, last month's report and the team notebook.
+3. **Proposals (full rounds).** Each agent researches with web search and web fetch, up to a quota per round, and proposes decisions with rationales and figures.
+4. **Discussion (full rounds).** The project manager challenges proposals over up to N exchanges. A risk manager, if employed, first challenges the largest proposals.
+5. **Decision.** The project manager submits the decision list.
+   - It is validated against the simulator's schema and rules, by applying it to a copy of the state.
+   - Errors are sent back for one retry.
+   - Decisions that are still invalid are dropped and logged.
+6. **Review.** The controller approves or rejects each decision that costs money.
+7. **Simulation.** `simulate_round` plays the month with the approved list.
+8. **Log and notebook.** The month log is written, and the shared notebook (plan, open questions, assumptions, earlier decisions) is updated and trimmed to its token limit.
+
+### Sources
+
+- A figure's source must be a URL retrieved with web search or web fetch in the run, or `SPEC.md#<section>`. Anything else must be an estimate with a rationale.
+- A proposal citing a source that was never retrieved is sent back once. If it still cites one, all of that agent's proposals for the round are dropped.
+
+### Cost control
+
+- **Run cap.** `--max-usd` is a hard cap for the run. Before every call, its worst case (full output, every allowed search, all input written to cache) must fit in what is left. If it does not fit, the run stops cleanly: the state of the last completed round is saved, and `resume` continues from there.
+- **Round cap.** A round has its own cap. Research and discussion stop early and leave a reserve for the decision, the review and the log.
+- **Caching and accounting.** System prompts and the compressed SPEC are prompt-cached. Tokens, web searches and USD are recorded per call, agent and round.
+
+### Month log
+
+There is one log per round, stored in the database and as `runs/<run_id>/log/round_XX.md`. It has these sections:
+
+- decisions, and who proposed them
+- rejected decisions (by the project manager, controller, validation or simulator) with reasons
+- open questions
+- disagreements: who argued what, who won and why
+- sources, and what they were used for
+- estimates, with their rationale
+- staff changes and consultant hours
+- a summary of the round report
+- costs per agent
+
 ## Staff and wages
 
 **(locked)** Wages include pension and supplements. Rates assume **1,924 hours per year** and **7.46 DKK per EUR**.
@@ -503,4 +553,5 @@ Loading a state fails if any of these is broken:
 - [ ] **Depreciation:** useful lives per asset class, and whether project team costs are capitalised (depreciated) or left out of cost per unit.
 - [ ] **Payments:** orders book their full price in the order round. A payment schedule (deposit, delivery, acceptance) may follow.
 - [ ] **Raw material cost:** the purchase cost of raw seed is not in opex yet (only write-offs are valued).
+- [ ] **Agent team:** confirm the triage rule for light rounds, the size of the discussion, and whether the project manager may revise the list after the controller's review (today the rejected items are simply removed).
 - [ ] **Storage of delivered machines:** a machine waiting between delivery and `install_start_round` takes no space now. It may later need to occupy (and pay for) warehouse space.

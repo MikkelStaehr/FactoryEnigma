@@ -1,0 +1,96 @@
+"""Agent-team configuration, loaded from YAML (default: the packaged config.yaml)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict
+
+from ubs_sim.enums import StaffRole
+
+DEFAULT_CONFIG = Path(__file__).with_name("config.yaml")
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class ModelsConfig(_Model):
+    default: str
+    summarizer: str
+    roles: dict[StaffRole, str] = {}
+
+
+class EffortConfig(_Model):
+    proposals: str
+    discussion: str
+    decision: str
+    review: str
+    summarizer: str
+
+
+class Limits(_Model):
+    max_usd_per_round: float
+    decision_reserve_usd: float
+    max_web_searches_per_agent: int
+    max_web_fetches_per_agent: int
+    max_exchanges: int
+    risk_challenges: int
+    notebook_max_tokens: int
+    consultant_tokens_per_hour: int
+    max_continuations: int
+    agent_max_tokens: int
+    summarizer_max_tokens: int
+
+
+class Estimates(_Model):
+    chars_per_token: float
+    tokens_per_web_search: int
+
+
+class WebTools(_Model):
+    search: str
+    fetch: str
+    models: list[str]
+
+
+class ModelPrice(_Model):
+    input: float
+    output: float
+    cache_read: float
+
+
+class Pricing(_Model):
+    models: dict[str, ModelPrice]
+    cache_write_multiplier_5m: float
+    cache_write_multiplier_1h: float
+    web_search_per_1000: float
+
+
+class AgentConfig(_Model):
+    models: ModelsConfig
+    effort: EffortConfig
+    limits: Limits
+    estimates: Estimates
+    web_tools: WebTools
+    refusal_fallback_models: list[str] = []
+    log_language: Literal["da", "en"] = "da"
+    always_full_rounds: list[int] = []
+    full_round_events: list[str] = []
+    pricing: Pricing
+
+    @classmethod
+    def load(cls, path: str | Path | None = None) -> AgentConfig:
+        data = yaml.safe_load(Path(path or DEFAULT_CONFIG).read_text(encoding="utf-8"))
+        return cls.model_validate(data)
+
+    def model_for(self, role: StaffRole) -> str:
+        return self.models.roles.get(role, self.models.default)
+
+    def price(self, model: str) -> ModelPrice:
+        try:
+            return self.pricing.models[model]
+        except KeyError as exc:
+            raise ValueError(f"no price configured for model {model!r}") from exc

@@ -1,0 +1,178 @@
+"""Anthropic Messages API client for agent calls.
+
+A manual loop: one request, resumed on ``pause_turn`` (long server-tool turns), until
+the model calls the submit tool or ends its turn. Server tools (web search, web
+fetch) run on Anthropic's side; the submit tool is the only client tool.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import anthropic
+
+from ubs_agents.config import AgentConfig
+from ubs_agents.llm.types import LLMError, LLMRequest, LLMResult, ToolCall, Usage, WebResult
+
+FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
+def _get(obj: Any, key: str, default: Any = None) -> Any:
+    if isinstance(obj, dict):
+        return obj.get(key, default)
+    return getattr(obj, key, default)
+
+
+def build_kwargs(request: LLMRequest, messages: list[Any], config: AgentConfig) -> dict[str, Any]:
+    """Request parameters for ``messages.create`` (pure; unit-tested without network)."""
+    tools: list[dict[str, Any]] = []
+    if request.model in config.web_tools.models:
+        if request.web_searches > 0:
+            tools.append(
+                {
+                    "type": config.web_tools.search,
+                    "name": "web_search",
+                    "max_uses": request.web_searches,
+                }
+            )
+        if request.web_fetches > 0:
+            tools.append(
+                {
+                    "type": config.web_tools.fetch,
+                    "name": "web_fetch",
+                    "max_uses": request.web_fetches,
+                }
+            )
+    tools.append(
+        {
+            "name": request.submit_tool.name,
+            "description": request.submit_tool.description,
+            "input_schema": request.submit_tool.input_schema,
+        }
+    )
+    # Stable prefix first: system blocks cached for an hour (tools render before them
+    # and are cached with them); the automatic breakpoint covers retries in a call.
+    system = [
+        {"type": "text", "text": text, "cache_control": {"type": "ephemeral", "ttl": "1h"}}
+        for text in request.system[:2]
+        if text  # the API rejects empty text blocks
+    ]
+    kwargs: dict[str, Any] = {
+        "model": request.model,
+        "max_tokens": request.max_tokens,
+        "system": system,
+        "messages": messages,
+        "tools": tools,
+        "tool_choice": {"type": "auto"},
+        "cache_control": {"type": "ephemeral"},
+    }
+    if request.effort:
+        kwargs["output_config"] = {"effort": request.effort}
+    if request.model in config.refusal_fallback_models:
+        kwargs["betas"] = [FALLBACK_BETA]
+        kwargs["fallbacks"] = "default"
+    return kwargs
+
+
+def usage_from(raw: Any) -> Usage:
+    creation = _get(raw, "cache_creation")
+    if creation is not None:
+        write_5m = _get(creation, "ephemeral_5m_input_tokens") or 0
+        write_1h = _get(creation, "ephemeral_1h_input_tokens") or 0
+    else:  # no breakdown: price every cache write at the 1-hour rate (conservative)
+        write_5m, write_1h = 0, _get(raw, "cache_creation_input_tokens") or 0
+    server = _get(raw, "server_tool_use")
+    return Usage(
+        input_tokens=_get(raw, "input_tokens") or 0,
+        output_tokens=_get(raw, "output_tokens") or 0,
+        cache_write_5m_tokens=write_5m,
+        cache_write_1h_tokens=write_1h,
+        cache_read_tokens=_get(raw, "cache_read_input_tokens") or 0,
+        web_search_requests=(_get(server, "web_search_requests") or 0) if server else 0,
+        web_fetch_requests=(_get(server, "web_fetch_requests") or 0) if server else 0,
+    )
+
+
+def parse_content(content: list[Any]) -> tuple[str, list[ToolCall], list[WebResult]]:
+    """Text, client tool calls and every web result URL in a response's content."""
+    texts: list[str] = []
+    calls: list[ToolCall] = []
+    web: list[WebResult] = []
+    for block in content:
+        kind = _get(block, "type")
+        if kind == "text":
+            texts.append(_get(block, "text") or "")
+            for citation in _get(block, "citations") or []:
+                url = _get(citation, "url")
+                if url:
+                    web.append(WebResult(url=url, title=_get(citation, "title"), kind="citation"))
+        elif kind == "tool_use":
+            calls.append(
+                ToolCall(
+                    id=_get(block, "id"), name=_get(block, "name"), input=_get(block, "input") or {}
+                )
+            )
+        elif kind == "web_search_tool_result":
+            results = _get(block, "content")
+            if isinstance(results, list):  # an error is a single object, not a list
+                for item in results:
+                    url = _get(item, "url")
+                    if url:
+                        web.append(WebResult(url=url, title=_get(item, "title"), kind="search"))
+        elif kind == "web_fetch_tool_result":
+            result = _get(block, "content")
+            url = _get(result, "url")
+            if url:
+                document = _get(result, "content")
+                web.append(WebResult(url=url, title=_get(document, "title"), kind="fetch"))
+    return "\n".join(t for t in texts if t), calls, web
+
+
+class AnthropicLLM:
+    def __init__(self, config: AgentConfig, client: anthropic.Anthropic | None = None) -> None:
+        self.config = config
+        self.client = client or anthropic.Anthropic(max_retries=4, timeout=600.0)
+
+    def _create(self, kwargs: dict[str, Any]) -> Any:
+        try:
+            if "betas" in kwargs:
+                return self.client.beta.messages.create(**kwargs)
+            return self.client.messages.create(**kwargs)
+        except anthropic.BadRequestError as exc:
+            raise LLMError(f"bad request: {exc.message}") from exc
+        except anthropic.AuthenticationError as exc:
+            raise LLMError("authentication failed: check ANTHROPIC_API_KEY") from exc
+        except anthropic.RateLimitError as exc:
+            raise LLMError(f"rate limited after retries: {exc.message}") from exc
+        except anthropic.APIStatusError as exc:
+            raise LLMError(f"API error {exc.status_code}: {exc.message}") from exc
+        except anthropic.APIConnectionError as exc:
+            raise LLMError(f"connection error: {exc}") from exc
+
+    def complete(self, request: LLMRequest) -> LLMResult:
+        messages = list(request.messages)
+        usage = Usage()
+        content: list[Any] = []
+        calls = 0
+        response: Any = None
+        for _ in range(1 + self.config.limits.max_continuations):
+            response = self._create(build_kwargs(request, messages, self.config))
+            calls += 1
+            usage = usage + usage_from(response.usage)
+            content.extend(response.content)
+            if response.stop_reason != "pause_turn":
+                break
+            # Resume the paused server-tool turn: send it back as is, no new user turn.
+            messages = [*messages, {"role": "assistant", "content": response.content}]
+        text, tool_calls, web = parse_content(content)
+        conversation = [*messages, {"role": "assistant", "content": response.content}]
+        return LLMResult(
+            text=text,
+            tool_calls=tool_calls,
+            web_results=web,
+            usage=usage,
+            stop_reason=response.stop_reason,
+            model=response.model,
+            conversation=conversation,
+            api_calls=calls,
+        )

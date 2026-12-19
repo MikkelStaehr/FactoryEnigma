@@ -1,0 +1,57 @@
+# UBS Greenfield Sim - agent team configuration (phase 3).
+# Override with `ubs-agents run ... --config my.yaml` (a full file in this shape).
+
+models:
+  default: claude-sonnet-5-5        # every role unless overridden below
+  summarizer: claude-haiku-5-5      # triage, SPEC compression, month log, notebook
+  roles: {}                         # e.g. {controller: claude-sonnet-5-5}
+
+effort:                             # output_config.effort per stage
+  proposals: medium
+  discussion: low
+  decision: high
+  review: medium
+  summarizer: low
+
+limits:
+  max_usd_per_round: 2.5            # hard cap per round (the run cap is --max-usd)
+  decision_reserve_usd: 0.6         # kept free in a round for decision, review and log
+  max_web_searches_per_agent: 4     # per agent per round
+  max_web_fetches_per_agent: 4
+  max_exchanges: 1                  # discussion rounds led by the project manager
+  risk_challenges: 3                # largest proposals the risk manager must challenge
+  notebook_max_tokens: 2500
+  consultant_tokens_per_hour: 1500  # output-token cap per paid consultant hour
+  max_continuations: 3              # pause_turn resumes per call
+  agent_max_tokens: 16000
+  summarizer_max_tokens: 8000
+
+estimates:                          # used for the worst-case cost check before each call
+  chars_per_token: 3.0
+  tokens_per_web_search: 8000
+
+web_tools:
+  search: web_search_20260209
+  fetch: web_fetch_20260209
+  models: [claude-sonnet-5-5, claude-opus-5-5]   # models that get web tools
+
+# Server-side refusal fallback (beta server-side-fallback-2026-07-01) for these models.
+refusal_fallback_models: [claude-sonnet-5-5]
+
+log_language: da                    # da or en
+always_full_rounds: [1]
+full_round_events:                  # last round's events that force a full round
+  - no_buffer
+  - waiting_for_utilities
+  - delivery_delay
+  - forced_legacy_removal
+  - raw_write_off
+
+pricing:                            # USD per million tokens (Anthropic list prices)
+  models:
+    claude-sonnet-5-5: {input: 2.00, output: 10.00, cache_read: 0.20}
+    claude-opus-5-5: {input: 4.00, output: 20.00, cache_read: 0.20}
+    claude-haiku-5-5: {input: 0.10, output: 0.50, cache_read: 0.01}
+  cache_write_multiplier_5m: 1.25
+  cache_write_multiplier_1h: 2.0
+  web_search_per_1000: 10.00
