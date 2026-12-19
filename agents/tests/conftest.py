@@ -19,7 +19,9 @@ SCENARIO = REPO_ROOT / "data" / "greenfield_start.yaml"
 DA_HEADINGS = [
     "## Beslutninger",
     "## Afviste beslutninger",
+    "## Research",
     "## Undringer og åbne spørgsmål",
+    "## Spørgsmål til UBS",
     "## Uenigheder",
     "## Kilder",
     "## Estimater",

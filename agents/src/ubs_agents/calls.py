@@ -56,6 +56,7 @@ class AgentCaller:
         self.records: list[MessageRecord] = []
         self.new_sources: list[RetrievedSource] = []
         self.notes: list[str] = []
+        self.call_searches = 0  # web searches made so far in the current call (all attempts)
 
     def team_system(self) -> str:
         return f"{common_prompt()}\n\n# SPEC (compressed)\n\n{self.spec_text}"
@@ -83,6 +84,7 @@ class AgentCaller:
         validate: Callable[[S], list[str]] | None = None,
         system: tuple[str, ...] | None = None,
         include_briefing: bool = True,
+        max_tokens: int | None = None,
     ) -> tuple[S | None, list[str]]:
         """Run the call; on a schema or validation error retry once with the errors.
 
@@ -90,6 +92,7 @@ class AgentCaller:
         and the remaining errors. Raises ``BudgetExceeded`` before a call that might
         not fit in the budget.
         """
+        override = max_tokens
         if agent is None:
             model = self.config.models.summarizer
             max_tokens = self.config.limits.summarizer_max_tokens
@@ -98,6 +101,8 @@ class AgentCaller:
             model = self.config.model_for(agent.role)
             max_tokens = self.max_tokens_for(agent)
             agent_id, role = agent.staff_id, agent.role.value
+        if override is not None:
+            max_tokens = override
         if system is None:
             system = (self.team_system(), role_prompt(agent) if agent else "")
         web_ok = web and model in self.config.web_tools.models
@@ -120,6 +125,7 @@ class AgentCaller:
         )
         errors: list[str] = []
         parsed: S | None = None
+        self.call_searches = 0
         for attempt in (1, 2):
             self.budget.check(worst_case_usd(request, self.config), reserve)
             try:
@@ -133,6 +139,7 @@ class AgentCaller:
             cost = cost_usd(result.usage, served, self.config)
             self.budget.charge(cost)
             self.new_sources += self.registry.add(result.web_results, self.round, agent_id)
+            self.call_searches += result.usage.web_search_requests
             parsed, errors, followup = self._check(result, submission, tool_name, validate)
             content_record: dict[str, Any] = {"task": task if attempt == 1 else "(retry)"}
             content_record["submission"] = (
@@ -154,6 +161,13 @@ class AgentCaller:
         validate: Callable[[S], list[str]] | None,
     ) -> tuple[S | None, list[str], dict[str, Any]]:
         call = result.submission(tool_name)
+        if result.stop_reason == "max_tokens":
+            message = (
+                "Your answer was cut off at the output limit before it was complete. "
+                f"Call {tool_name} again with a shorter, complete answer."
+            )
+            if call is None:
+                return None, [message], {"role": "user", "content": message}
         if call is None:
             message = (
                 f"You did not call {tool_name} (stop reason: {result.stop_reason}). "

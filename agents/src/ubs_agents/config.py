@@ -24,6 +24,7 @@ class ModelsConfig(_Model):
 
 
 class EffortConfig(_Model):
+    research_plan: str
     proposals: str
     discussion: str
     decision: str
@@ -36,6 +37,8 @@ class Limits(_Model):
     decision_reserve_usd: float
     max_web_searches_per_agent: int
     max_web_fetches_per_agent: int
+    max_research_tasks: int
+    max_research_tasks_per_agent: int
     max_exchanges: int
     risk_challenges: int
     notebook_max_tokens: int
@@ -43,6 +46,8 @@ class Limits(_Model):
     max_continuations: int
     agent_max_tokens: int
     summarizer_max_tokens: int
+    spec_max_tokens: int
+    log_max_questions: int
 
 
 class Estimates(_Model):

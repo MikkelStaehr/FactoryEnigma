@@ -1,14 +1,20 @@
 """The month log: what the team decided and why, one markdown file per round.
 
-Decisions, rejections, sources, estimates, staff, the report and costs come straight
-from structured data. Only the questions, disagreements and summary are written by
-the summarizer model, in the log language.
+1. ``gather`` collects the round's material from structured data, with fixed indexes.
+2. ``narrative`` has the summarizer model write the free-text parts in the log
+   language: the open questions (at most N, prioritized, no duplicates, none the SPEC
+   or the briefing answers), the questions for UBS, disagreements, a summary, and
+   translations of rationales, reasons, estimates and research results.
+3. ``render`` builds the markdown and the database rows. Decisions, sources, numbers,
+   staff, the report and costs always come from the material, never from the model.
 """
 
 from __future__ import annotations
 
 import json
+import re
 from collections import defaultdict
+from dataclasses import dataclass, field
 from typing import Any
 
 from ubs_agents.budget import BudgetExceeded
@@ -30,7 +36,9 @@ from ubs_sim.enums import StaffRole
 SECTIONS = (
     "decisions",
     "rejected",
+    "research",
     "questions",
+    "ubs_questions",
     "disagreements",
     "sources",
     "estimates",
@@ -48,7 +56,9 @@ LABELS: dict[str, dict[str, str]] = {
         "summary": "Kort fortalt",
         "decisions": "Beslutninger",
         "rejected": "Afviste beslutninger",
+        "research": "Research",
         "questions": "Undringer og åbne spørgsmål",
+        "ubs_questions": "Spørgsmål til UBS",
         "disagreements": "Uenigheder",
         "sources": "Kilder",
         "estimates": "Estimater",
@@ -61,6 +71,10 @@ LABELS: dict[str, dict[str, str]] = {
         "col_why": "Begrundelse",
         "col_rejected_by": "Afvist af",
         "col_reason": "Begrundelse",
+        "col_task": "Opgave",
+        "col_what": "Hvad",
+        "col_status": "Status",
+        "col_result": "Resultat",
         "col_url": "Kilde",
         "col_used_for": "Brugt til",
         "col_agent": "Agent",
@@ -76,6 +90,11 @@ LABELS: dict[str, dict[str, str]] = {
         "by_controller": "controller",
         "by_validation": "validering",
         "by_simulator": "simulator",
+        "st_done": "fundet",
+        "st_nothing_found": "intet fundet",
+        "st_not_done": "ikke udført",
+        "no_research": "Ingen research-opgaver i runden.",
+        "ubs_added": "Nye spørgsmål tilføjet til questions_for_ubs.md: {n}.",
         "hired": "Ansat",
         "fired": "Fratrådt",
         "consultant_hours": "Konsulenttimer",
@@ -97,7 +116,9 @@ LABELS: dict[str, dict[str, str]] = {
         "summary": "In short",
         "decisions": "Decisions",
         "rejected": "Rejected decisions",
+        "research": "Research",
         "questions": "Open questions",
+        "ubs_questions": "Questions for UBS",
         "disagreements": "Disagreements",
         "sources": "Sources",
         "estimates": "Estimates",
@@ -110,6 +131,10 @@ LABELS: dict[str, dict[str, str]] = {
         "col_why": "Rationale",
         "col_rejected_by": "Rejected by",
         "col_reason": "Reason",
+        "col_task": "Task",
+        "col_what": "What",
+        "col_status": "Status",
+        "col_result": "Result",
         "col_url": "Source",
         "col_used_for": "Used for",
         "col_agent": "Agent",
@@ -125,6 +150,11 @@ LABELS: dict[str, dict[str, str]] = {
         "by_controller": "controller",
         "by_validation": "validation",
         "by_simulator": "simulator",
+        "st_done": "found",
+        "st_nothing_found": "nothing found",
+        "st_not_done": "not done",
+        "no_research": "No research tasks this round.",
+        "ubs_added": "New questions added to questions_for_ubs.md: {n}.",
         "hired": "Hired",
         "fired": "Left",
         "consultant_hours": "Consultant hours",
@@ -145,25 +175,6 @@ MONTHS = {
     "en": "January February March April May June July August September October November December",
 }
 
-LOG_SYSTEM = "You write the monthly log of a factory project team for its management."
-
-LOG_TASK = """# Write the log's narrative for round {round}, in {language}
-Open questions and concerns raised this round (JSON):
-{questions}
-
-Discussion and disagreements (JSON):
-{disagreements}
-
-Decisions and rejections (JSON):
-{decisions}
-
-Write in {language}:
-- `questions`: the questions and wonderings the team could not answer, one per item.
-- `disagreements`: one item per real disagreement: who meant what, who won and why.
-- `summary`: three to five sentences on what the team did this month and why.
-{glossary}
-Do not invent anything that is not in the material. Call submit_log."""
-
 LANGUAGE_NAMES = {"da": "Danish", "en": "English"}
 
 GLOSSARY = {
@@ -176,6 +187,34 @@ GLOSSARY = {
     ),
     "en": "",
 }
+
+LOG_SYSTEM = "You write the monthly log of a factory project team for its management."
+
+LOG_TASK = """# Write the month log's written parts for round {round}, in {language}
+{glossary}
+The material is JSON below, after the SPEC and the briefing the team had.
+- `questions`: at most {max_questions} of the team's open questions, most important first.
+  Merge duplicates and near-duplicates into one. Leave out every question the SPEC or the
+  briefing already answers.
+- `ubs_questions`: the questions only UBS (the plant's owner) can answer: facts about
+  today's plant, contracts, products, measurements, prices. Phrase each one for UBS. Leave
+  out questions the SPEC already answers. They may also appear in `questions`.
+- `disagreements`: one item per real disagreement: who meant what, who won and why.
+- `decision_rationales`, `rejection_reasons`, `estimate_rationales`: translate each item's
+  text, keeping its index; be concise.
+- `research`: for each task id, translate what, why and the result (findings, or why
+  nothing was found); be concise.
+- `summary`: three to five sentences on what the team did this month and why.
+Do not invent anything that is not in the material. Call submit_log.
+
+# SPEC (compressed)
+{spec}
+
+# Briefing
+{briefing}
+
+# Material (JSON)
+{material}"""
 
 
 def _cell(text: Any) -> str:
@@ -192,18 +231,151 @@ def _table(headers: list[str], rows: list[list[Any]]) -> str:
     return "\n".join(lines)
 
 
-def _decision_text(item_decision: Any) -> str:
-    return json.dumps(dump_decision(item_decision), ensure_ascii=False)
+def _norm(text: str) -> str:
+    return re.sub(r"\W+", " ", text.lower()).strip()
 
 
-def narrative(caller: AgentCaller, work: RoundWork, language: str) -> LogNarrative:
-    """The written parts of the log, or a plain version if the call is not possible."""
+def dedupe(items: list[str]) -> list[str]:
+    seen: set[str] = set()
+    out = []
+    for item in items:
+        key = _norm(item)
+        if key and key not in seen:
+            seen.add(key)
+            out.append(item)
+    return out
+
+
+# ---------------------------------------------------------------------- material
+
+
+@dataclass
+class Material:
+    decisions: list[dict[str, Any]] = field(default_factory=list)
+    rejections: list[dict[str, Any]] = field(default_factory=list)
+    estimates: list[dict[str, Any]] = field(default_factory=list)
+    sources: list[dict[str, Any]] = field(default_factory=list)
+    research: list[dict[str, Any]] = field(default_factory=list)
+    questions: list[str] = field(default_factory=list)
+    disagreements: list[dict[str, Any]] = field(default_factory=list)
+    discussion: list[dict[str, Any]] = field(default_factory=list)
+
+    def for_model(self) -> dict[str, Any]:
+        """What the summarizer needs: the texts to translate and prioritize."""
+        return {
+            "decisions": [
+                {"index": d["index"], "decision": d["text"], "text": d["rationale"]}
+                for d in self.decisions
+            ],
+            "rejections": [
+                {"index": r["index"], "by": r["by"], "text": r["reason"]} for r in self.rejections
+            ],
+            "estimates": [
+                {"index": e["index"], "figure": e["name"], "text": e["rationale"]}
+                for e in self.estimates
+            ],
+            "research": [
+                {
+                    "task_id": r["task_id"],
+                    "what": r["what"],
+                    "why": r["why"],
+                    "status": r["status"],
+                    "findings": r["findings"],
+                    "nothing_found_reason": r["reason"],
+                }
+                for r in self.research
+            ],
+            "questions": self.questions,
+            "disagreements": self.disagreements,
+            "discussion": self.discussion,
+        }
+
+
+def gather(work: RoundWork, report: RoundReport) -> Material:
+    m = Material()
+    accepted = {d.index: d.detail for d in report.accepted_decisions}
+    sim_rejected = {d.index: d.detail for d in report.rejected_decisions}
+    for i, item in enumerate(work.final):
+        if i in sim_rejected:
+            continue
+        m.decisions.append(
+            {
+                "index": len(m.decisions),
+                "text": accepted.get(i) or json.dumps(dump_decision(item.decision)),
+                "proposed_by": ", ".join(item.proposed_by),
+                "rationale": item.rationale,
+                "seq": i,
+            }
+        )
+    for r in work.rejected:
+        m.rejections.append(
+            {
+                "index": len(m.rejections),
+                "by": r.by,
+                "action": r.action or "-",
+                "proposed_by": ", ".join(r.proposed_by),
+                "reason": r.reason,
+            }
+        )
+    for i, detail in sim_rejected.items():
+        if i < len(work.final):
+            item = work.final[i]
+            m.rejections.append(
+                {
+                    "index": len(m.rejections),
+                    "by": "simulator",
+                    "action": item.decision.action,
+                    "proposed_by": ", ".join(item.proposed_by),
+                    "reason": detail,
+                }
+            )
+    seen_estimates: set[tuple[str, str]] = set()
+    seen_sources: dict[tuple[str, str], dict[str, Any]] = {}
+    for f in work.figures:
+        if f.source:
+            if f.source.startswith("http"):  # SPEC.md# references are rules, not sources
+                seen_sources.setdefault(
+                    (f.source, f.name), {"url": f.source, "used_for": f.name, "agent": f.agent_id}
+                )
+        elif f.estimate and (f.name, f.estimate) not in seen_estimates:
+            seen_estimates.add((f.name, f.estimate))
+            unit = f" {f.unit}" if f.unit else ""
+            m.estimates.append(
+                {
+                    "index": len(m.estimates),
+                    "name": f.name,
+                    "value": f"{f.value:g}{unit}",
+                    "rationale": f.estimate,
+                    "agent": f.agent_id,
+                }
+            )
+    for o in work.research:
+        result = o.result
+        for url in result.sources if result and o.status == "done" else []:
+            seen_sources.setdefault(
+                (url, o.task.id),
+                {"url": url, "used_for": f"research {o.task.id}", "agent": o.task.agent},
+            )
+        m.research.append(
+            {
+                "task_id": o.task.id,
+                "agent": o.task.agent,
+                "what": o.task.what,
+                "why": o.task.why,
+                "status": o.status,
+                "findings": result.findings if result else "",
+                "reason": (result.nothing_found_reason if result else None) or o.note,
+                "sources": result.sources if result and o.status == "done" else [],
+                "searches": o.searches,
+            }
+        )
+    m.sources = list(seen_sources.values())
     sub = work.submission
-    questions = [f"{a}: {q}" for a, q in work.questions]
-    questions += [f"{a} (concern): {c}" for a, c in work.concerns]
-    questions += [f"project manager: {q}" for q in (sub.open_questions if sub else [])]
-    disagreements = [d.model_dump() for d in sub.disagreements] if sub else []
-    discussion = [
+    raw_questions = [q for _, q in work.questions] + [c for _, c in work.concerns]
+    raw_questions += sub.open_questions if sub else []
+    m.questions = dedupe(raw_questions)
+    m.disagreements = [d.model_dump() for d in sub.disagreements] if sub else []
+    m.discussion = [
         {
             "kind": e.kind,
             "from": e.from_agent,
@@ -214,50 +386,93 @@ def narrative(caller: AgentCaller, work: RoundWork, language: str) -> LogNarrati
         }
         for e in work.discussion
     ]
-    decisions = {
-        "decided": [_decision_text(i.decision) for i in work.final],
-        "rejected": [{"by": r.by, "action": r.action, "reason": r.reason} for r in work.rejected],
-    }
-    if not (questions or disagreements or discussion or work.final or work.rejected):
-        return LogNarrative(summary="")
+    return m
+
+
+# ---------------------------------------------------------------------- narrative
+
+
+def _fallback(material: Material, max_questions: int) -> LogNarrative:
+    """Untranslated, straight from the material (no model available)."""
+    return LogNarrative(
+        questions=material.questions[:max_questions],
+        disagreements=[
+            DisagreementText(
+                topic=d["topic"], text=f"{d['outcome']} ({d.get('winner') or '-'}: {d['why']})"
+            )
+            for d in material.disagreements
+        ],
+    )
+
+
+def narrative(
+    caller: AgentCaller, material: Material, language: str, max_questions: int
+) -> LogNarrative:
+    payload = material.for_model()
+    if not any(payload.values()):
+        return LogNarrative()
+    task_ids = {r["task_id"] for r in material.research}
+
+    def check(story: LogNarrative) -> list[str]:
+        problems = []
+        if len(story.questions) > max_questions:
+            problems.append(f"give at most {max_questions} questions, most important first")
+        for name, items, size in (
+            ("decision_rationales", story.decision_rationales, len(material.decisions)),
+            ("rejection_reasons", story.rejection_reasons, len(material.rejections)),
+            ("estimate_rationales", story.estimate_rationales, len(material.estimates)),
+        ):
+            bad = [i.index for i in items if not 0 <= i.index < size]
+            if bad:
+                problems.append(f"{name}: unknown indexes {bad}")
+        unknown = sorted({r.task_id for r in story.research} - task_ids)
+        if unknown:
+            problems.append(f"research: unknown task ids {unknown}")
+        return problems
+
     try:
-        result, errors = caller.call(
+        story, errors = caller.call(
             agent=None,
             stage="log",
             task=LOG_TASK.format(
                 round=caller.round,
                 language=LANGUAGE_NAMES[language],
                 glossary=GLOSSARY[language],
-                questions=json.dumps(questions, ensure_ascii=False),
-                disagreements=json.dumps(
-                    {"disagreements": disagreements, "discussion": discussion},
-                    ensure_ascii=False,
-                ),
-                decisions=json.dumps(decisions, ensure_ascii=False),
+                max_questions=max_questions,
+                spec=caller.spec_text,
+                briefing=caller.briefing,
+                material=json.dumps(payload, ensure_ascii=False),
             ),
             submission=LogNarrative,
             tool_name="submit_log",
-            tool_description="Submit the log narrative.",
+            tool_description="Submit the log's written parts.",
             effort=caller.config.effort.summarizer,
             system=(LOG_SYSTEM,),
             include_briefing=False,
-            meta={"questions": questions, "disagreements": disagreements},
+            meta={"material": payload, "max_questions": max_questions},
+            validate=check,
         )
     except BudgetExceeded:
-        result, errors = None, ["budget"]
-    if result is not None and not errors:
-        return result
-    return LogNarrative(  # untranslated fallback, straight from the material
-        questions=questions,
-        disagreements=[
-            DisagreementText(
-                topic=d["topic"],
-                text=f"{d['outcome']} ({d.get('winner') or '-'}: {d['why']})",
-            )
-            for d in disagreements
-        ],
-        summary="",
-    )
+        story, errors = None, ["budget"]
+    if story is None:
+        return _fallback(material, max_questions)
+    if errors:  # keep what is usable; the caps below hold whatever the model sent
+        story.decision_rationales = [
+            i for i in story.decision_rationales if 0 <= i.index < len(material.decisions)
+        ]
+        story.rejection_reasons = [
+            i for i in story.rejection_reasons if 0 <= i.index < len(material.rejections)
+        ]
+        story.estimate_rationales = [
+            i for i in story.estimate_rationales if 0 <= i.index < len(material.estimates)
+        ]
+        story.research = [r for r in story.research if r.task_id in task_ids]
+    story.questions = dedupe(story.questions)[:max_questions]
+    story.ubs_questions = dedupe(story.ubs_questions)
+    return story
+
+
+# ---------------------------------------------------------------------- render
 
 
 def render(
@@ -266,105 +481,118 @@ def render(
     round_: int,
     language: str,
     work: RoundWork,
+    material: Material,
     report: RoundReport,
     state_before: FactoryState,
     story: LogNarrative,
     messages: list[MessageRecord],
     registry: SourceRegistry,
     new_sources: list[RetrievedSource],
+    ubs_added: int,
 ) -> tuple[str, list[LogEntryRecord], list[DecisionRecord], list[SourceRecord]]:
     """Markdown for the round, plus the rows for log_entries, decisions and sources."""
     t = LABELS[language]
     year, month = year_month(round_)
     cost = sum(m.cost_usd for m in messages)
-    accepted = {d.index: d.detail for d in report.accepted_decisions}
-    sim_rejected = {d.index: d.detail for d in report.rejected_decisions}
+    why = {i.index: i.text for i in story.decision_rationales}
+    reason = {i.index: i.text for i in story.rejection_reasons}
+    est = {i.index: i.text for i in story.estimate_rationales}
+    research_text = {r.task_id: r for r in story.research}
     sections: dict[str, str] = {}
 
-    # Decisions
     rows = [
-        [
-            i + 1,
-            accepted.get(i) or _decision_text(item.decision),
-            ", ".join(item.proposed_by),
-            item.rationale,
-        ]
-        for i, item in enumerate(work.final)
-        if i not in sim_rejected
+        [d["index"] + 1, d["text"], d["proposed_by"], why.get(d["index"], d["rationale"])]
+        for d in material.decisions
     ]
     sections["decisions"] = (
         _table(["#", t["col_decision"], t["col_by"], t["col_why"]], rows) if rows else t["none"]
     )
 
-    # Rejected (project manager, controller, validation, simulator)
-    rejected_rows = [
-        [t[f"by_{r.by}"], r.action or "-", ", ".join(r.proposed_by), r.reason]
-        for r in work.rejected
-    ]
-    rejected_rows += [
-        [
-            t["by_simulator"],
-            work.final[i].decision.action,
-            ", ".join(work.final[i].proposed_by),
-            detail,
-        ]
-        for i, detail in sim_rejected.items()
-        if i < len(work.final)
+    rows = [
+        [t[f"by_{r['by']}"], r["action"], r["proposed_by"], reason.get(r["index"], r["reason"])]
+        for r in material.rejections
     ]
     sections["rejected"] = (
-        _table(
-            [t["col_rejected_by"], t["col_decision"], t["col_by"], t["col_reason"]], rejected_rows
-        )
-        if rejected_rows
+        _table([t["col_rejected_by"], t["col_decision"], t["col_by"], t["col_reason"]], rows)
+        if rows
         else t["none"]
     )
 
+    rows = []
+    for r in material.research:
+        text = research_text.get(r["task_id"])
+        result = text.result if text else (r["findings"] or r["reason"] or "-")
+        links = ", ".join(f"[{registry.title(u) or u}]({u})" for u in r["sources"]) or "-"
+        rows.append(
+            [
+                r["task_id"],
+                r["agent"],
+                text.what if text else r["what"],
+                text.why if text else r["why"],
+                t[f"st_{r['status']}"],
+                result,
+                links,
+            ]
+        )
+    sections["research"] = (
+        _table(
+            [
+                t["col_task"],
+                t["col_agent"],
+                t["col_what"],
+                t["col_why"],
+                t["col_status"],
+                t["col_result"],
+                t["col_url"],
+            ],
+            rows,
+        )
+        if rows
+        else t["no_research"]
+    )
+
     sections["questions"] = "\n".join(f"- {q}" for q in story.questions) or t["none"]
+    sections["ubs_questions"] = (
+        ("\n".join(f"- {q}" for q in story.ubs_questions) or t["none"])
+        + "\n\n"
+        + t["ubs_added"].format(n=ubs_added)
+    )
     sections["disagreements"] = (
         "\n".join(f"- **{d.topic}**: {d.text}" for d in story.disagreements) or t["none"]
     )
 
-    # Sources and estimates (deduplicated)
-    cited: dict[tuple[str, str], list[str]] = {}
-    estimates: dict[tuple[str, str], list[Any]] = {}
-    for f in work.figures:
-        if f.source:
-            if f.source.startswith("http"):  # SPEC.md# references are game rules, not sources
-                cited.setdefault((f.source, f.name), [f.source, f.name, f.agent_id])
-        elif f.estimate:
-            unit = f" {f.unit}" if f.unit else ""
-            estimates.setdefault(
-                (f.name, f.estimate), [f.name, f"{f.value:g}{unit}", f.estimate, f.agent_id]
-            )
-    source_rows = [
-        [f"[{registry.title(url) or url}]({url})" if url.startswith("http") else url, used, agent]
-        for url, used, agent in cited.values()
+    rows = [
+        [f"[{registry.title(s['url']) or s['url']}]({s['url']})", s["used_for"], s["agent"]]
+        for s in material.sources
     ]
     sections["sources"] = (
-        (_table([t["col_url"], t["col_used_for"], t["col_agent"]], source_rows) + "\n\n")
-        if source_rows
-        else ""
+        (_table([t["col_url"], t["col_used_for"], t["col_agent"]], rows) + "\n\n") if rows else ""
     ) + t["retrieved"].format(n=len(new_sources))
+
+    rows = [
+        [e["name"], e["value"], est.get(e["index"], e["rationale"]), e["agent"]]
+        for e in material.estimates
+    ]
     sections["estimates"] = (
-        _table(
-            [t["col_figure"], t["col_value"], t["col_why"], t["col_agent"]],
-            list(estimates.values()),
-        )
-        if estimates
+        _table([t["col_figure"], t["col_value"], t["col_why"], t["col_agent"]], rows)
+        if rows
         else t["none"]
     )
 
-    # Staff: hires, departures and consultant hours
     staff_lines = []
-    for i, item in enumerate(work.final):
-        if i in sim_rejected:
-            continue
-        d = item.decision
-        if d.action == "hire":
-            extra = f", {d.hours_per_month:g} h/md, {d.specialty}" if d.hours_per_month else ""
-            staff_lines.append(f"- {t['hired']}: {d.staff_id} ({d.role.value}{extra})")
-        elif d.action == "fire":
-            staff_lines.append(f"- {t['fired']}: {d.staff_id}")
+    for d in material.decisions:
+        decision = work.final[d["seq"]].decision
+        if decision.action == "hire":
+            extra = (
+                f", {decision.hours_per_month:g} h/md, {decision.specialty}"
+                if decision.hours_per_month
+                else ""
+            )
+            staff_lines.append(
+                f"- {t['hired']}: {decision.staff_id} ({decision.role.value}{extra})"
+            )
+        elif decision.action == "fire":
+            staff_lines.append(f"- {t['fired']}: {decision.staff_id}")
     for s in state_before.staff:
         if s.role is StaffRole.CONSULTANT and s.employed_in(round_):
             staff_lines.append(
@@ -373,9 +601,8 @@ def render(
             )
     sections["staff"] = "\n".join(staff_lines) or t["none"]
 
-    # Report summary
     e = report.economics
-    events = defaultdict(int)
+    events: dict[str, int] = defaultdict(int)
     for ev in report.events:
         events[ev.kind] += 1
     cpu = "-" if e.cost_per_unit_eur is None else f"EUR {e.cost_per_unit_eur:.2f}"
@@ -405,21 +632,20 @@ def render(
         )
     )
 
-    # Costs per agent
     per_agent: dict[str, list[float]] = defaultdict(lambda: [0, 0, 0, 0, 0.0])
-    for m in messages:
-        row = per_agent[m.agent_id]
+    for msg in messages:
+        row = per_agent[msg.agent_id]
         row[0] += 1
-        row[1] += m.input_tokens + m.cache_read_tokens + m.cache_write_tokens
-        row[2] += m.output_tokens
-        row[3] += m.web_search_requests
-        row[4] += m.cost_usd
-    cost_rows = [
+        row[1] += msg.input_tokens + msg.cache_read_tokens + msg.cache_write_tokens
+        row[2] += msg.output_tokens
+        row[3] += msg.web_search_requests
+        row[4] += msg.cost_usd
+    rows = [
         [agent, int(r[0]), f"{int(r[1]):,}", f"{int(r[2]):,}", int(r[3]), f"{r[4]:.3f}"]
         for agent, r in per_agent.items()
     ]
     totals = [sum(r[k] for r in per_agent.values()) for k in range(5)]
-    cost_rows.append(
+    rows.append(
         [
             t["total"],
             int(totals[0]),
@@ -438,10 +664,9 @@ def render(
             t["col_searches"],
             t["col_usd"],
         ],
-        cost_rows,
+        rows,
     )
 
-    # Markdown
     month_name = MONTHS[language].split()[month - 1]
     parts = [
         f"# {t['title'].format(round=round_, month=month_name, year=year)}",
@@ -472,6 +697,7 @@ def render(
             )
         )
 
+    sim_rejected = {d.index: d.detail for d in report.rejected_decisions}
     decisions = [
         DecisionRecord(
             run_id=run_id,
@@ -500,8 +726,8 @@ def render(
     ]
 
     used_for: dict[str, list[str]] = defaultdict(list)
-    for url, name in cited:
-        used_for[url].append(name)
+    for s in material.sources:
+        used_for[s["url"]].append(s["used_for"])
     sources = [
         SourceRecord(
             run_id=run_id,

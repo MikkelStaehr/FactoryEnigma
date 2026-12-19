@@ -26,6 +26,7 @@ from ubs_agents.sources import RetrievedSource, SourceRegistry, normalize
 from ubs_agents.stages import TeamRound
 from ubs_agents.store.base import Store
 from ubs_agents.store.records import RoundRecord, RoundReportRecord, RunRecord, now
+from ubs_agents.ubs_questions import add_open_questions
 from ubs_sim import FactoryState
 from ubs_sim.engine import RoundReport, simulate_round
 
@@ -36,7 +37,7 @@ SPEC_SYSTEM = "You compress game rules for an AI team without losing any rule or
 SPEC_TASK = """# Compress these game rules
 Rewrite the SPEC below as a compact reference for the team: keep every rule, number,
 deadline, constraint, formula and decision type; drop prose, rationale and history.
-Use short bullet points under the same section headings. Aim for at most 2,000 words.
+Use terse bullet points under the same section headings. Stay under 1,200 words.
 Call submit_text with the compressed SPEC.
 
 {spec}"""
@@ -80,6 +81,7 @@ def compressed_spec(
             effort=caller.config.effort.summarizer,
             system=(SPEC_SYSTEM,),
             include_briefing=False,
+            max_tokens=caller.config.limits.spec_max_tokens,
         )
     except BudgetExceeded as exc:
         if exc.scope == "run":
@@ -101,12 +103,15 @@ class Orchestrator:
         store: Store,
         runs_dir: Path,
         on_round: Callable[[RoundSummary], None] | None = None,
+        questions_file: Path | None = None,
     ) -> None:
         self.config = config
         self.llm = llm
         self.store = store
         self.runs_dir = Path(runs_dir)
         self.on_round = on_round
+        # The running questions_for_ubs.md; None keeps a copy per run (mock runs, tests).
+        self.questions_file = questions_file
 
     # ------------------------------------------------------------------ entry points
 
@@ -248,22 +253,31 @@ class Orchestrator:
 
         new_state, new_report = simulate_round(state, work.decisions, seed=run.seed)
 
-        story = monthlog.narrative(caller, work, run.log_language)
+        material = monthlog.gather(work, new_report)
+        story = monthlog.narrative(
+            caller, material, run.log_language, self.config.limits.log_max_questions
+        )
         new_notebook = update_notebook(caller, notebook, work, new_report)
         self.store.add_messages(caller.records)
         messages = self.store.list_messages(run.id, r)
 
+        questions_file = self.questions_file or self.runs_dir / run.id / "questions_for_ubs.md"
+        added = add_open_questions(
+            questions_file, [(q, "team") for q in story.ubs_questions], r, run.id
+        )
         markdown, entries, decisions, sources = monthlog.render(
             run_id=run.id,
             round_=r,
             language=run.log_language,
             work=work,
+            material=material,
             report=new_report,
             state_before=state,
             story=story,
             messages=messages,
             registry=registry,
             new_sources=caller.new_sources,
+            ubs_added=len(added),
         )
         log_dir = self.runs_dir / run.id / "log"
         log_dir.mkdir(parents=True, exist_ok=True)

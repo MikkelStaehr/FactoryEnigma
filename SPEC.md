@@ -346,16 +346,20 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
 ### A round
 
 1. **Triage.** A full round has research, proposals and discussion. A light round has the project manager alone, with no research. The first round of a run, configured rounds and rounds after certain events or rejected decisions are always full. Otherwise the project manager chooses, using the summarizer model.
-2. **Briefing.** Every agent gets the compressed SPEC, a summary of the state, last month's report and the team notebook.
-3. **Proposals (full rounds).** Each agent researches with web search and web fetch, up to a quota per round, and proposes decisions with rationales and figures.
-4. **Discussion (full rounds).** The project manager challenges proposals over up to N exchanges. A risk manager, if employed, first challenges the largest proposals.
-5. **Decision.** The project manager submits the decision list.
+2. **Briefing.** Every agent gets the compressed SPEC, a summary of the state (including the campaign windows, intake cutoff dates and the raw material value), last month's report and the team notebook.
+3. **Research plan (full rounds).** The project manager hands out concrete research tasks (who, what, why), based on the notebook and the data the catalog still lacks. There is a cap on tasks per round and per member.
+4. **Proposals (full rounds).** Each agent researches with web search and web fetch, up to a quota per round, and proposes decisions with rationales and figures.
+   - An agent with a research task must use web search at least once.
+   - For each task it reports either the sources it found or exactly why nothing usable was found.
+   - If it does not, it gets one retry. After that, the task is logged as not done.
+5. **Discussion (full rounds).** The project manager challenges proposals over up to N exchanges, but never their own proposals. A risk manager, if employed, first challenges the largest proposals.
+6. **Decision.** The project manager submits the decision list.
    - It is validated against the simulator's schema and rules, by applying it to a copy of the state.
    - Errors are sent back for one retry.
    - Decisions that are still invalid are dropped and logged.
-6. **Review.** The controller approves or rejects each decision that costs money.
-7. **Simulation.** `simulate_round` plays the month with the approved list.
-8. **Log and notebook.** The month log is written, and the shared notebook (plan, open questions, assumptions, earlier decisions) is updated and trimmed to its token limit.
+7. **Review.** The controller approves or rejects each decision that costs money.
+8. **Simulation.** `simulate_round` plays the month with the approved list.
+9. **Log and notebook.** The month log is written, and the shared notebook (plan, open questions, assumptions, earlier decisions) is updated and trimmed to its token limit.
 
 ### Sources
 
@@ -374,13 +378,17 @@ There is one log per round, stored in the database and as `runs/<run_id>/log/rou
 
 - decisions, and who proposed them
 - rejected decisions (by the project manager, controller, validation or simulator) with reasons
-- open questions
+- research: each task (who, what, why), its status (found, nothing found, not done), the result and the sources
+- open questions: at most 8, most important first, with duplicates merged and nothing the SPEC or the briefing already answers
+- questions for UBS: questions only UBS can answer. They are also added to the running `questions_for_ubs.md` (open table, with round and run), unless the file already has them, open or answered.
 - disagreements: who argued what, who won and why
 - sources, and what they were used for
 - estimates, with their rationale
 - staff changes and consultant hours
 - a summary of the round report
 - costs per agent
+
+Decisions, sources, numbers, staff, the report and costs come straight from structured data. The summarizer model writes the free texts in the log language: the summary, the open questions, the questions for UBS, the disagreements, and translations of rationales, rejection reasons, estimate rationales and research results.
 
 ## Staff and wages
 

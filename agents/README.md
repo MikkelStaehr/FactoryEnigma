@@ -19,7 +19,20 @@ uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 1 --s
 uv run --project agents ubs-agents resume <run_id> --max-usd 10
 ```
 
-Each round writes `runs/<run_id>/log/round_XX.md`. This is the month log: decisions and who proposed them, rejections, open questions, disagreements, sources, estimates, staff and costs. The log language is set with `log_language` (`da` by default) or `--language`.
+Each round writes `runs/<run_id>/log/round_XX.md`. This is the month log:
+
+- decisions and who proposed them
+- rejections
+- research tasks and their results
+- open questions (at most 8)
+- questions for UBS
+- disagreements
+- sources and estimates
+- staff and costs
+
+The log language is set with `log_language` (`da` by default) or `--language`.
+
+Questions for UBS from real runs are added to the repo's running [`questions_for_ubs.md`](../questions_for_ubs.md). Mock runs keep their own copy in `runs/<run_id>/`.
 
 ## Configuration
 

@@ -186,8 +186,10 @@ class MockLLM:
         overrides: dict[tuple[int | None, str | None, str], Override] | None = None,
         output_tokens: int = 400,
         chars_per_token: float = 4.0,
+        no_search: set[str] | None = None,  # agents that never use web search
     ) -> None:
         self.overrides = overrides or {}
+        self.no_search = no_search or set()
         self.output_tokens = output_tokens
         self.chars_per_token = chars_per_token
         self.requests: list[LLMRequest] = []
@@ -203,7 +205,7 @@ class MockLLM:
         )
         web = (
             [WebResult(MOCK_URL, "Mock cleaner datasheet", "search")]
-            if request.web_searches
+            if request.web_searches and request.agent_id not in self.no_search
             else []
         )
         chars = sum(len(s) for s in request.system) + len(repr(request.messages))
@@ -249,10 +251,42 @@ class MockLLM:
             return {"mode": "full", "reason": "Mock: build phase decisions pending."}
         return {"mode": "light", "reason": "Mock: no campaign, nothing pending."}
 
+    def _default_research_plan(self, request: LLMRequest) -> dict[str, Any]:
+        agents = request.meta.get("agents", [])
+        wanted = [
+            ("S-PE", "Capacity, price and lead time of seed cleaning/calibration lines"),
+            ("S-OT", "Lead time and price of a 300 kW transformer"),
+        ]
+        return {
+            "tasks": [
+                {
+                    "id": f"R{i}",
+                    "agent": agent,
+                    "what": what,
+                    "why": "Mock: needed before ordering.",
+                }
+                for i, (agent, what) in enumerate(wanted, start=1)
+                if agent in agents
+            ]
+        }
+
     def _default_proposals(self, request: LLMRequest) -> dict[str, Any]:
         proposals = MOCK_PLAN.get(request.round, {}).get(request.agent_id, [])
         questions = ["Mock: what do farmers' drills accept as pellet size?"] if proposals else []
-        return {"proposals": proposals, "questions": questions, "concerns": []}
+        research = [
+            {
+                "task_id": task["id"],
+                "findings": "Mock: 4 t/h, EUR 850,000, 4 months.",
+                "sources": [MOCK_URL],
+            }
+            for task in request.meta.get("tasks", [])
+        ]
+        return {
+            "research": research,
+            "proposals": proposals,
+            "questions": questions,
+            "concerns": [],
+        }
 
     def _default_discussion(self, request: LLMRequest) -> dict[str, Any]:
         refs: list[str] = request.meta.get("proposal_refs", [])
@@ -336,14 +370,35 @@ class MockLLM:
         }
 
     def _default_log(self, request: LLMRequest) -> dict[str, Any]:
-        questions = request.meta.get("questions", [])
-        disagreements = request.meta.get("disagreements", [])
+        material = request.meta.get("material", {})
+        questions = material.get("questions", [])
+        cap = request.meta.get("max_questions", 8)
+
+        def translated(key: str) -> list[dict[str, Any]]:
+            return [
+                {"index": i["index"], "text": f"(da) {i['text']}"} for i in material.get(key, [])
+            ]
+
         return {
-            "questions": [f"(mock) {q}" for q in questions],
+            "questions": [f"(da) {q}" for q in questions][:cap],
+            "ubs_questions": [f"(da) {q}" for q in questions if "drill" in q][:1],
             "disagreements": [
-                {"topic": d["topic"], "text": f"(mock) {d['outcome']}"} for d in disagreements
+                {"topic": d["topic"], "text": f"(da) {d['outcome']}"}
+                for d in material.get("disagreements", [])
             ],
-            "summary": f"(mock) Runde {request.round} er afsluttet.",
+            "summary": f"(da) Runde {request.round} er afsluttet.",
+            "decision_rationales": translated("decisions"),
+            "rejection_reasons": translated("rejections"),
+            "estimate_rationales": translated("estimates"),
+            "research": [
+                {
+                    "task_id": r["task_id"],
+                    "what": f"(da) {r['what']}",
+                    "why": f"(da) {r['why']}",
+                    "result": f"(da) {r['findings'] or r['nothing_found_reason'] or '-'}",
+                }
+                for r in material.get("research", [])
+            ],
         }
 
     def _default_notebook(self, request: LLMRequest) -> dict[str, Any]:

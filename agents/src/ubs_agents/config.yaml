@@ -7,6 +7,7 @@ models:
   roles: {}                         # e.g. {controller: claude-sonnet-5-5}
 
 effort:                             # output_config.effort per stage
+  research_plan: medium
   proposals: medium
   discussion: low
   decision: high
@@ -18,6 +19,8 @@ limits:
   decision_reserve_usd: 0.6         # kept free in a round for decision, review and log
   max_web_searches_per_agent: 4     # per agent per round
   max_web_fetches_per_agent: 4
+  max_research_tasks: 6             # research tasks the project manager hands out per round
+  max_research_tasks_per_agent: 2
   max_exchanges: 1                  # discussion rounds led by the project manager
   risk_challenges: 3                # largest proposals the risk manager must challenge
   notebook_max_tokens: 2500
@@ -25,6 +28,8 @@ limits:
   max_continuations: 3              # pause_turn resumes per call
   agent_max_tokens: 16000
   summarizer_max_tokens: 8000
+  spec_max_tokens: 16000            # the one-off SPEC compression
+  log_max_questions: 8              # open questions shown in the month log
 
 estimates:                          # used for the worst-case cost check before each call
   chars_per_token: 3.0

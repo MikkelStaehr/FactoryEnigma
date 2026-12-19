@@ -22,6 +22,9 @@ from ubs_agents.schemas import (
     Proposal,
     ProposalsSubmission,
     RepliesSubmission,
+    ResearchPlanSubmission,
+    ResearchResult,
+    ResearchTask,
     ReviewSubmission,
     TriageSubmission,
 )
@@ -33,7 +36,7 @@ from ubs_agents.sources import (
 )
 from ubs_sim import FactoryState
 from ubs_sim.engine import RoundReport, apply_decisions
-from ubs_sim.enums import StaffRole
+from ubs_sim.enums import LINE_STAGES, MachineCategory, StaffRole, UtilityKind, ZoneKind
 from ubs_sim.rules import ROLE_WAGE_CLASS, TOTAL_ROUNDS, hourly_rate_eur, monthly_hours
 
 SPENDING_ACTIONS = {"order_machine", "add_buffer", "add_building", "order_utility_unit", "hire"}
@@ -61,6 +64,15 @@ class RejectedItem:
 
 
 @dataclass
+class ResearchOutcome:
+    task: ResearchTask
+    status: Literal["done", "nothing_found", "not_done"]
+    result: ResearchResult | None = None
+    searches: int = 0
+    note: str = ""
+
+
+@dataclass
 class RoundWork:
     mode: Literal["full", "light"] = "light"
     mode_reason: str = ""
@@ -73,6 +85,7 @@ class RoundWork:
     rejected: list[RejectedItem] = field(default_factory=list)
     figures: list[FigureUse] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    research: list[ResearchOutcome] = field(default_factory=list)
 
     @property
     def decisions(self) -> list[Any]:
@@ -96,9 +109,27 @@ Choose full only when decisions with real consequences are due now: ordering lon
 equipment, legacy removal timing, hires, buffers or utilities for coming campaigns, or
 reacting to problems in last month's report. Otherwise choose light. Call submit_triage."""
 
+RESEARCH_PLAN_TASK = """# Your task: plan this round's research
+Data the team is missing (from the catalog and the state):
+{gaps}
+The notebook's open questions are in the briefing above.
+Hand out up to {max_tasks} concrete research tasks, at most {per_agent} per member, to
+the member whose area it is (any staff id: {agents}). For each: who, exactly what to find
+(e.g. "capacity, price, lead time and power of seed cleaning/calibration lines for 2-4
+t/h") and why: which decision it unblocks now. Prefer tasks that let the team order the
+long-lead items in time for campaign 2. Call submit_research_plan."""
+
+RESEARCH_DUTY = """
+Research tasks assigned to you this round:
+{tasks}
+You must use web_search at least once before you submit. Report one item per task id in
+`research`: what you found with the key numbers (`findings`) and the URLs you used
+(`sources`, retrieved this round), or exactly why nothing usable was found
+(`nothing_found_reason`)."""
+
 PROPOSALS_TASK = """# Your task: proposals for round {round}
 Propose the decisions this round that fall within your responsibility. You may use up to
-{searches} web searches and {fetches} web fetches; search only for what changes a decision.
+{searches} web searches and {fetches} web fetches.{duty}
 - Give each proposal an id (P1, P2, ...), its decisions in the order they must be applied,
   a short rationale, every number you rely on in `figures`, and `est_cost_eur` (capex it
   commits, 0 if none).
@@ -178,10 +209,12 @@ class TeamRound:
         self.controller = find(agents, StaffRole.CONTROLLER)
         self.risk = find(agents, StaffRole.RISK_MANAGER)
         self.reserve = config.limits.decision_reserve_usd
+        self.pm_id = self.pm.staff_id if self.pm else ""
 
     def run(self) -> RoundWork:
         self.work.mode, self.work.mode_reason = self.triage()
         if self.work.mode == "full":
+            self.plan_research()
             self.proposals()
             self.discuss()
         items = self.decide()
@@ -226,11 +259,146 @@ class TeamRound:
             return "light", "triage failed"
         return sub.mode, sub.reason
 
+    # ------------------------------------------------------------------ research plan
+
+    def research_gaps(self) -> list[str]:
+        """What the catalog and the state do not cover yet."""
+        state = self.state
+        gaps = []
+        stages = {s.stage for s in state.machine_catalog if s.stage is not None}
+        gaps += [
+            f"no machine spec in the catalog for {stage.value}"
+            for stage in sorted(LINE_STAGES - stages, key=lambda s: s.order)
+        ]
+        kinds = {u.kind for u in state.utilities.units}
+        gaps += [
+            f"no {kind.value} supply unit ordered" for kind in UtilityKind if kind not in kinds
+        ]
+        if not any(z.kind is ZoneKind.ANALYSIS_LAB for z in state.site.zones):
+            gaps.append("no analysis lab zone (CT, spectral) designed")
+        categories = {s.category for s in state.machine_catalog}
+        if MachineCategory.SAMPLING not in categories:
+            gaps.append("no sampling equipment with sample division in the catalog")
+        if not state.buffers:
+            gaps.append("no buffers for germination holds")
+        return gaps
+
+    def plan_research(self) -> None:
+        if self.pm is None:
+            return
+        limits = self.config.limits
+        known = {a.staff_id for a in self.agents}
+
+        def check(sub: ResearchPlanSubmission) -> list[str]:
+            problems = []
+            if len(sub.tasks) > limits.max_research_tasks:
+                problems.append(f"at most {limits.max_research_tasks} tasks")
+            per_agent: dict[str, int] = {}
+            for t in sub.tasks:
+                if t.agent not in known:
+                    problems.append(f"{t.agent!r} is not a team member")
+                per_agent[t.agent] = per_agent.get(t.agent, 0) + 1
+            problems += [
+                f"{a} has {n} tasks; at most {limits.max_research_tasks_per_agent} per member"
+                for a, n in per_agent.items()
+                if n > limits.max_research_tasks_per_agent
+            ]
+            ids = [t.id for t in sub.tasks]
+            if len(set(ids)) != len(ids):
+                problems.append("task ids must be unique")
+            return problems
+
+        gaps = self.research_gaps()
+        try:
+            sub, errors = self.caller.call(
+                agent=self.pm,
+                stage="research_plan",
+                task=RESEARCH_PLAN_TASK.format(
+                    gaps="\n".join(f"- {g}" for g in gaps) or "- (nothing obvious)",
+                    max_tasks=limits.max_research_tasks,
+                    per_agent=limits.max_research_tasks_per_agent,
+                    agents=", ".join(sorted(known)),
+                ),
+                submission=ResearchPlanSubmission,
+                tool_name="submit_research_plan",
+                tool_description="Submit the research tasks for this round.",
+                effort=self.config.effort.research_plan,
+                reserve=self.reserve,
+                meta={"gaps": gaps, "agents": sorted(known)},
+                validate=check,
+            )
+        except BudgetExceeded as exc:
+            if exc.scope == "run":
+                raise
+            self.work.notes.append("no research plan: round budget reserved for the decision")
+            return
+        if sub is None or errors:
+            self.work.notes.append("the research plan failed; no tasks this round")
+            return
+        self.work.research = [ResearchOutcome(task=t, status="not_done") for t in sub.tasks]
+
+    def _tasks_for(self, agent: Agent) -> list[ResearchOutcome]:
+        return [o for o in self.work.research if o.task.agent == agent.staff_id]
+
+    def _check_research(self, sub: ProposalsSubmission, agent: Agent) -> list[str]:
+        tasks = self._tasks_for(agent)
+        if not tasks:
+            return []
+        problems = []
+        if self.caller.call_searches < 1:
+            problems.append(
+                "you have research tasks: use web_search at least once before you submit"
+            )
+        results = {r.task_id: r for r in sub.research}
+        for outcome in tasks:
+            result = results.get(outcome.task.id)
+            if result is None:
+                problems.append(f"no research result for task {outcome.task.id}")
+            elif not result.sources and not (result.nothing_found_reason or "").strip():
+                problems.append(
+                    f"task {outcome.task.id}: give sources or exactly why nothing was found"
+                )
+            for url in result.sources if result else []:
+                if not self.caller.registry.known(url):
+                    problems.append(
+                        f"task {outcome.task.id}: {url!r} was not retrieved with web_search or "
+                        "web_fetch in this run"
+                    )
+        return problems
+
+    def _record_research(self, agent: Agent, sub: ProposalsSubmission | None) -> None:
+        results = {r.task_id: r for r in sub.research} if sub else {}
+        for outcome in self._tasks_for(agent):
+            outcome.searches = self.caller.call_searches
+            result = results.get(outcome.task.id)
+            known = result is not None and all(
+                self.caller.registry.known(u) for u in result.sources
+            )
+            if result is None:
+                outcome.note = "no result submitted"
+            elif result.sources and known:
+                outcome.status, outcome.result = "done", result
+            elif (result.nothing_found_reason or "").strip() and outcome.searches > 0:
+                outcome.status, outcome.result = "nothing_found", result
+            else:
+                outcome.result = result
+                outcome.note = "no search made" if outcome.searches == 0 else "sources not usable"
+
     # ------------------------------------------------------------------ proposals
 
     def proposals(self) -> None:
         limits = self.config.limits
         for agent in self.agents:
+            tasks = self._tasks_for(agent)
+            duty = (
+                RESEARCH_DUTY.format(
+                    tasks="\n".join(
+                        f"- [{o.task.id}] {o.task.what} (why: {o.task.why})" for o in tasks
+                    )
+                )
+                if tasks
+                else ""
+            )
             try:
                 sub, errors = self.caller.call(
                     agent=agent,
@@ -239,6 +407,7 @@ class TeamRound:
                         round=self.state.current_round,
                         searches=limits.max_web_searches_per_agent,
                         fetches=limits.max_web_fetches_per_agent,
+                        duty=duty,
                     ),
                     submission=ProposalsSubmission,
                     tool_name="submit_proposals",
@@ -246,7 +415,10 @@ class TeamRound:
                     effort=self.config.effort.proposals,
                     web=True,
                     reserve=self.reserve,
-                    validate=lambda s, a=agent: self._check_sources(s, a),
+                    validate=lambda s, a=agent: (
+                        self._check_sources(s, a) + self._check_research(s, a)
+                    ),
+                    meta={"tasks": [o.task.model_dump() for o in tasks]},
                 )
             except BudgetExceeded as exc:
                 if exc.scope == "run":
@@ -256,13 +428,18 @@ class TeamRound:
                     "the decision"
                 )
                 return
+            self._record_research(agent, sub)
             if sub is None:
                 continue
-            if errors:  # still citing sources it never retrieved: none of it is used
+            invented = self._check_sources(sub, agent)
+            if invented:  # still citing sources it never retrieved: none of it is used
                 self.work.notes.append(
-                    f"proposals from {agent.staff_id} dropped after the retry: {'; '.join(errors)}"
+                    f"proposals from {agent.staff_id} dropped after the retry: "
+                    f"{'; '.join(invented)}"
                 )
                 continue
+            if errors:
+                self.work.notes.append(f"{agent.staff_id}: {'; '.join(errors)}")
             for proposal in sub.proposals:
                 ref = f"{agent.staff_id}/{proposal.id}"
                 while ref in self.work.proposals:
@@ -362,6 +539,11 @@ class TeamRound:
                     problems.append(f"{c.to_agent!r} is not a team member")
                 if c.proposal_ref not in self.work.proposals:
                     problems.append(f"{c.proposal_ref!r} is not a proposal ref")
+                if self.pm_id in (c.to_agent, agent_of(c.proposal_ref)):
+                    problems.append(
+                        f"{c.proposal_ref}: you cannot challenge your own proposal; challenge "
+                        "other members' proposals"
+                    )
             return problems
 
         sub, errors = self.caller.call(
@@ -378,7 +560,12 @@ class TeamRound:
             tool_description="Submit your challenges, or done=true.",
             effort=self.config.effort.discussion,
             reserve=self.reserve,
-            meta={"exchange": exchange, "proposal_refs": list(self.work.proposals)},
+            meta={
+                "exchange": exchange,
+                "proposal_refs": [
+                    ref for ref in self.work.proposals if agent_of(ref) != self.pm_id
+                ],
+            },
             validate=check,
         )
         if sub is None or errors or sub.done or not sub.challenges:

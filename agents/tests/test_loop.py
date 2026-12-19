@@ -283,3 +283,114 @@ def test_danish_log_uses_ubs_terms(tmp_path, config) -> None:
     orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="terms")
     [log_request] = [r for r in llm.requests if r.stage == "log"]
     assert "rensning/kalibrering" in log_request.messages[0]["content"][-1]["text"]
+
+
+# ------------------------------------------------------------------ research tasks
+
+
+def test_project_manager_hands_out_research_tasks(tmp_path, config: AgentConfig) -> None:
+    orchestrator, _store, llm = make_orchestrator(tmp_path, config)
+    orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="research")
+    [plan] = [r for r in llm.requests if r.stage == "research_plan"]
+    assert plan.agent_id == "S-PM"
+    assert "no machine spec in the catalog for cleaning_calibration" in plan.meta["gaps"]
+    pe = next(r for r in llm.requests if r.stage == "proposals" and r.agent_id == "S-PE")
+    assert "Research tasks assigned to you" in pe.messages[0]["content"][-1]["text"]
+    log = (tmp_path / "runs" / "research" / "log" / "round_01.md").read_text()
+    research = log.split("## Research")[1].split("## ")[0]
+    assert "| R1 | S-PE |" in research and "| fundet |" in research
+    assert MOCK_URL in research
+
+
+def test_a_task_without_a_search_is_retried_then_marked_not_done(tmp_path, config) -> None:
+    def no_sources(request: LLMRequest) -> dict[str, Any]:
+        return {
+            "research": [
+                {"task_id": t["id"], "findings": "From memory."} for t in request.meta["tasks"]
+            ],
+            "proposals": [],
+        }
+
+    llm = MockLLM(overrides={(1, "S-PE", "proposals"): no_sources}, no_search={"S-PE"})
+    orchestrator, _, _ = make_orchestrator(tmp_path, config, llm)
+    orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="nosearch")
+    retry = [r for r in llm.requests if r.agent_id == "S-PE" and r.attempt == 2]
+    feedback = retry[0].messages[-1]["content"][0]["content"]
+    assert "use web_search at least once" in feedback
+    log = (tmp_path / "runs" / "nosearch" / "log" / "round_01.md").read_text()
+    assert "| R1 | S-PE |" in log and "| ikke udført |" in log
+
+
+def test_project_manager_cannot_challenge_own_proposal(tmp_path, config) -> None:
+    own = {"challenges": [{"to_agent": "S-PM", "proposal_ref": "S-PM/P1", "question": "?"}]}
+    other = {"challenges": [{"to_agent": "S-PE", "proposal_ref": "S-PE/P1", "question": "?"}]}
+    llm = MockLLM(overrides={(1, "S-PM", "discussion"): [own, other]})
+    orchestrator, _, _ = make_orchestrator(tmp_path, config, llm)
+    orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="self")
+    retry = [r for r in llm.requests if r.stage == "discussion" and r.attempt == 2]
+    assert "cannot challenge your own proposal" in retry[0].messages[-1]["content"][0]["content"]
+    replies = [r for r in llm.requests if r.stage == "replies"]
+    assert [r.agent_id for r in replies] == ["S-PE"]
+
+
+# ------------------------------------------------------------------ month log content
+
+
+def test_log_questions_are_capped_deduplicated_and_translated(tmp_path, config) -> None:
+    many = [f"Question {i}?" for i in range(10)] + ["question 1?", "QUESTION 2?"]
+
+    def story(request: LLMRequest) -> dict[str, Any]:
+        material = request.meta["material"]
+        return {
+            "questions": many,
+            "ubs_questions": ["Hvad måler UBS' 3.300 t?", "hvad måler ubs' 3.300 t?"],
+            "decision_rationales": [
+                {"index": d["index"], "text": "Oversat begrundelse."} for d in material["decisions"]
+            ],
+            "estimate_rationales": [
+                {"index": e["index"], "text": "Oversat estimat."} for e in material["estimates"]
+            ],
+        }
+
+    llm = MockLLM(overrides={(1, None, "log"): story})
+    orchestrator, _, _ = make_orchestrator(tmp_path, config, llm)
+    orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="cap")
+    log = (tmp_path / "runs" / "cap" / "log" / "round_01.md").read_text()
+    questions = log.split("## Undringer og åbne spørgsmål")[1].split("## ")[0]
+    lines = [line for line in questions.splitlines() if line.startswith("- ")]
+    assert len(lines) == 8 and len({line.lower() for line in lines}) == 8
+    retry = [r for r in llm.requests if r.stage == "log" and r.attempt == 2]
+    assert "at most 8 questions" in retry[0].messages[-1]["content"][0]["content"]
+    assert "Oversat begrundelse." in log.split("## Beslutninger")[1].split("## ")[0]
+    assert "Oversat estimat." in log.split("## Estimater")[1]
+    ubs = log.split("## Spørgsmål til UBS")[1].split("## ")[0]
+    assert ubs.count("3.300 t") == 1
+    assert "Nye spørgsmål tilføjet til questions_for_ubs.md: 1." in ubs
+
+
+def test_ubs_questions_are_kept_in_a_running_file(tmp_path, config) -> None:
+    questions = tmp_path / "questions_for_ubs.md"
+    questions.write_text(
+        "# Spørgsmål til UBS\n\n## Åbne\n\nIngen er registreret her endnu.\n\n## Besvaret\n\n"
+        "| Spørgsmål | Svar | Kilde | Dato | I SPEC |\n|---|---|---|---|---|\n"
+        "| Hvad er råvarens værdi pr. ton? | 1.000.000 DKK/t | UBS | 2026-12-19 | x |\n",
+        encoding="utf-8",
+    )
+    asked = {"ubs_questions": ["Hvad er råvarens værdi pr. ton?", "Hvor høj er hallen?"]}
+    llm = MockLLM(overrides={(None, None, "log"): asked})
+    orchestrator, _, _ = make_orchestrator(tmp_path, config, llm)
+    orchestrator.questions_file = questions
+    orchestrator.start(SCENARIO, rounds=2, seed=1, max_usd=20, run_id="ubs")
+    text = questions.read_text(encoding="utf-8")
+    assert "Ingen er registreret her endnu." not in text
+    assert text.count("Hvor høj er hallen?") == 1  # added once, not again in round 2
+    assert text.count("Hvad er råvarens værdi pr. ton?") == 1  # answered: not reopened
+    assert "| Hvor høj er hallen? | team | 1 | `ubs` |" in text
+
+
+def test_spec_compression_has_room_and_a_short_target(tmp_path, config) -> None:
+    orchestrator, _, llm = make_orchestrator(tmp_path, config)
+    orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="spec")
+    [spec] = [r for r in llm.requests if r.stage == "spec"]
+    assert spec.max_tokens == config.limits.spec_max_tokens == 16000
+    assert "Stay under 1,200 words" in spec.messages[0]["content"][-1]["text"]

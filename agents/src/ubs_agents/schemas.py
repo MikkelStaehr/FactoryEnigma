@@ -54,7 +54,34 @@ class Proposal(BaseModel):
     )
 
 
+class ResearchTask(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: str = Field(description="Short id, e.g. 'R1'")
+    agent: str = Field(description="Staff id of the member who researches it")
+    what: str = Field(description="Exactly what to find out")
+    why: str = Field(description="Which decision it unblocks")
+
+
+class ResearchPlanSubmission(Submission):
+    tasks: list[ResearchTask] = []
+
+
+class ResearchResult(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    task_id: str
+    findings: str = Field(description="What you found, with the key numbers")
+    sources: list[str] = Field(default=[], description="URLs retrieved this round")
+    nothing_found_reason: str | None = Field(
+        default=None, description="Exactly why nothing usable was found, if so"
+    )
+
+
 class ProposalsSubmission(Submission):
+    research: list[ResearchResult] = Field(
+        default=[], description="One result per research task assigned to you"
+    )
     proposals: list[Proposal] = []
     questions: list[str] = Field(default=[], description="Questions you could not answer")
     concerns: list[str] = []
@@ -162,12 +189,33 @@ class DisagreementText(BaseModel):
     text: str = Field(description="Who meant what, who won and why")
 
 
+class IndexedText(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    index: int
+    text: str
+
+
+class ResearchText(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    task_id: str
+    what: str
+    why: str
+    result: str
+
+
 class LogNarrative(Submission):
     """The month log's written parts, in the log language."""
 
-    questions: list[str] = []
+    questions: list[str] = Field(default=[], description="At most 8, most important first")
+    ubs_questions: list[str] = Field(default=[], description="Questions only UBS can answer")
     disagreements: list[DisagreementText] = []
     summary: str = ""
+    decision_rationales: list[IndexedText] = []
+    rejection_reasons: list[IndexedText] = []
+    estimate_rationales: list[IndexedText] = []
+    research: list[ResearchText] = []
 
 
 def tool_schema(model: type[BaseModel]) -> dict[str, Any]:
