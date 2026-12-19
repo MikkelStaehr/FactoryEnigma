@@ -6,6 +6,10 @@ Every number that describes the real world, or an assumption about it, is a
 * ``source``   - an http(s) URL, or ``SPEC.md#<anchor>`` for locked game rules, or
 * ``estimate`` - a written rationale.
 
+An estimate may also say how sure it is (``confidence``: low, medium or high) and, for a
+number, the ``interval`` it lies in. The agent team sets them on its own estimates
+(SPEC.md#agent-team).
+
 Estimates that are known placeholders contain the marker ``TODO`` in their
 rationale, so they can be listed and replaced later (see SPEC.md#data-provenance).
 
@@ -18,7 +22,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Iterator
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
     AfterValidator,
@@ -33,6 +37,8 @@ from pydantic import (
 SOURCE_PATTERN = re.compile(r"^(https?://\S+|SPEC\.md#[a-z0-9-]+)$")
 TODO_MARKER = "TODO"
 
+Confidence = Literal["low", "medium", "high"]
+
 
 class Provenance(BaseModel):
     """Where a number (or an assumption) comes from: a source or an estimate."""
@@ -41,11 +47,14 @@ class Provenance(BaseModel):
 
     source: str | None = None
     estimate: str | None = None
+    confidence: Confidence | None = None  # how sure an estimate is; estimates only
 
     @model_validator(mode="after")
     def _exactly_one_basis(self) -> Self:
         if (self.source is None) == (self.estimate is None):
             raise ValueError("exactly one of 'source' (URL) or 'estimate' (rationale) must be set")
+        if self.confidence is not None and self.estimate is None:
+            raise ValueError("'confidence' belongs to an estimate, not to a sourced number")
         if self.source is not None and not SOURCE_PATTERN.match(self.source):
             raise ValueError(
                 f"source must be an http(s) URL or 'SPEC.md#<anchor>', got {self.source!r}"
@@ -75,6 +84,7 @@ class Figure(Provenance):
     """A number with provenance."""
 
     value: int | float
+    interval: list[float] | None = None  # [low, high] around an estimate; estimates only
 
     @field_validator("value", mode="before")
     @classmethod
@@ -89,6 +99,19 @@ class Figure(Provenance):
         if not math.isfinite(v):
             raise ValueError("value must be finite")
         return v
+
+    @model_validator(mode="after")
+    def _check_interval(self) -> Self:
+        if self.interval is None:
+            return self
+        if self.estimate is None:
+            raise ValueError("'interval' belongs to an estimate, not to a sourced number")
+        if len(self.interval) != 2 or not all(math.isfinite(x) for x in self.interval):
+            raise ValueError("interval must be two finite numbers [low, high]")
+        low, high = self.interval
+        if not low <= self.value <= high:
+            raise ValueError(f"interval [{low:g}, {high:g}] must contain the value {self.value:g}")
+        return self
 
 
 def _positive(f: Figure) -> Figure:

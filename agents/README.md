@@ -17,22 +17,30 @@ uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 1 --s
 
 # Continue a run that stopped on its budget, with a new total cap
 uv run --project agents ubs-agents resume <run_id> --max-usd 10
+
+# Show which model values UBS's answers change (nothing changes), then make exactly those changes
+uv run --project agents ubs-agents apply-answers
+uv run --project agents ubs-agents apply-answers --apply
 ```
 
 Each round writes `runs/<run_id>/log/round_XX.md`. This is the month log:
 
 - decisions and who proposed them
 - rejections
-- research tasks and their results
+- research tasks: status (found, partial, nothing found, not done), result, search queries and sources
 - open questions (at most 8)
-- questions for UBS
+- the team's new questions for UBS, with their id and estimate
 - disagreements
-- sources and estimates
-- staff and costs
+- sources, and estimates with interval and confidence
+- staff, the reserve for estimated prices, and costs
 
 The log language is set with `log_language` (`da` by default) or `--language`.
 
-Questions for UBS from real runs are added to the repo's running [`questions_for_ubs.md`](../questions_for_ubs.md). Mock runs keep their own copy in `runs/<run_id>/`.
+## Questions for UBS
+
+Real runs share [`data/questions_for_ubs.md`](../data/questions_for_ubs.md). Each question has an id, where it was first asked, the team's estimate meanwhile, the model values it affects, and an empty "Svar fra UBS" field. Every briefing lists them, so the team works with its estimates and uses UBS's answers. Mock runs keep their own copy in `runs/<run_id>/`.
+
+When UBS answers, write the answer after `Svar fra UBS:` and run `ubs-agents apply-answers`. It shows the scenario values the answers change (the summarizer model reads the answers and quotes the words each value comes from). Nothing changes until you run it again with `--apply`. Then the scenario values change, SPEC.md gets a row under "Answers from UBS", and the question moves to "Besvaret". Real runs warn when an answer has not been applied yet.
 
 ## Configuration
 
@@ -42,6 +50,7 @@ Questions for UBS from real runs are added to the repo's running [`questions_for
 - effort per stage
 - USD caps per round
 - web searches per agent
+- the controller's reserve for estimated prices (`estimate_reserve`: high 5 %, medium 15 %, low 30 %)
 - discussion length
 - notebook size
 - prices
@@ -58,7 +67,9 @@ Pass your own file with `--config`.
 | Module | Contents |
 |---|---|
 | `orchestrator.py` | The run loop: team work, simulation, log, notebook, budget stop and resume |
-| `stages.py` | Triage, proposals, discussion, decision and the controller's review |
+| `stages.py` | Triage, research plan, proposals, discussion, decision and the controller's review |
+| `estimates.py` | Estimate checks and the reserve for estimated prices |
+| `ubs_questions.py`, `scenario_values.py`, `answers.py` | The questions file, scenario values by path, and `apply-answers` |
 | `calls.py` | One agent call: budget check, call, cost, sources, validation and one retry |
 | `llm/` | Anthropic client (Messages API with web search and fetch), mock LLM, prices |
 | `briefing.py`, `notebook.py`, `monthlog.py`, `sources.py`, `roles.py`, `prompts/` | Briefing, notebook, month log, source registry, roles and system prompts |

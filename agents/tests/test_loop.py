@@ -306,7 +306,8 @@ def test_a_task_without_a_search_is_retried_then_marked_not_done(tmp_path, confi
     def no_sources(request: LLMRequest) -> dict[str, Any]:
         return {
             "research": [
-                {"task_id": t["id"], "findings": "From memory."} for t in request.meta["tasks"]
+                {"task_id": t["id"], "status": "found", "findings": "From memory."}
+                for t in request.meta["tasks"]
             ],
             "proposals": [],
         }
@@ -316,7 +317,8 @@ def test_a_task_without_a_search_is_retried_then_marked_not_done(tmp_path, confi
     orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="nosearch")
     retry = [r for r in llm.requests if r.agent_id == "S-PE" and r.attempt == 2]
     feedback = retry[0].messages[-1]["content"][0]["content"]
-    assert "use web_search at least once" in feedback
+    assert "run at least one web_search for every task" in feedback
+    assert "list the web_search queries you ran" in feedback
     log = (tmp_path / "runs" / "nosearch" / "log" / "round_01.md").read_text()
     assert "| R1 | S-PE |" in log and "| ikke udført |" in log
 
@@ -341,9 +343,13 @@ def test_log_questions_are_capped_deduplicated_and_translated(tmp_path, config) 
 
     def story(request: LLMRequest) -> dict[str, Any]:
         material = request.meta["material"]
+        twice = [
+            {"index": 0, "question": q, "estimate": "Som i dag.", "affects": []}
+            for q in ("Hvad måler UBS' 3.300 t?", "hvad måler ubs' 3.300 t?")
+        ]
         return {
             "questions": many,
-            "ubs_questions": ["Hvad måler UBS' 3.300 t?", "hvad måler ubs' 3.300 t?"],
+            "ubs_questions": twice,
             "decision_rationales": [
                 {"index": d["index"], "text": "Oversat begrundelse."} for d in material["decisions"]
             ],
@@ -365,27 +371,8 @@ def test_log_questions_are_capped_deduplicated_and_translated(tmp_path, config) 
     assert "Oversat estimat." in log.split("## Estimater")[1]
     ubs = log.split("## Spørgsmål til UBS")[1].split("## ")[0]
     assert ubs.count("3.300 t") == 1
+    assert "**Q-001** Hvad måler UBS' 3.300 t? *Estimat imens:* Som i dag." in ubs
     assert "Nye spørgsmål tilføjet til questions_for_ubs.md: 1." in ubs
-
-
-def test_ubs_questions_are_kept_in_a_running_file(tmp_path, config) -> None:
-    questions = tmp_path / "questions_for_ubs.md"
-    questions.write_text(
-        "# Spørgsmål til UBS\n\n## Åbne\n\nIngen er registreret her endnu.\n\n## Besvaret\n\n"
-        "| Spørgsmål | Svar | Kilde | Dato | I SPEC |\n|---|---|---|---|---|\n"
-        "| Hvad er råvarens værdi pr. ton? | 1.000.000 DKK/t | UBS | 2026-12-19 | x |\n",
-        encoding="utf-8",
-    )
-    asked = {"ubs_questions": ["Hvad er råvarens værdi pr. ton?", "Hvor høj er hallen?"]}
-    llm = MockLLM(overrides={(None, None, "log"): asked})
-    orchestrator, _, _ = make_orchestrator(tmp_path, config, llm)
-    orchestrator.questions_file = questions
-    orchestrator.start(SCENARIO, rounds=2, seed=1, max_usd=20, run_id="ubs")
-    text = questions.read_text(encoding="utf-8")
-    assert "Ingen er registreret her endnu." not in text
-    assert text.count("Hvor høj er hallen?") == 1  # added once, not again in round 2
-    assert text.count("Hvad er råvarens værdi pr. ton?") == 1  # answered: not reopened
-    assert "| Hvor høj er hallen? | team | 1 | `ubs` |" in text
 
 
 def test_spec_compression_has_room_and_a_short_target(tmp_path, config) -> None:

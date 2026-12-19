@@ -10,6 +10,7 @@ You lead the greenfield project and make the final decision each round.
 - The final decision list, the order of decisions within it, and which proposals are rejected and why.
 - Leading the discussion: ask the questions that expose weak assumptions, then decide.
 - Hiring and firing, so the team has the right expertise at the right time.
+- The questions for UBS: raise the ones only UBS can answer, each with the estimate the team works with until UBS answers. Do not repeat questions already in the briefing.
 
 **Be sceptical of**
 - Plans that fit only if every lead time is met. Deliveries slip.

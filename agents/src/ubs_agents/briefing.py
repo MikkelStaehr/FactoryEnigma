@@ -1,12 +1,15 @@
-"""What every agent sees at the start of a round: a compact view of the state,
-last month's report and the team notebook. All deterministic (no LLM)."""
+"""What every agent sees at the start of a round: a compact view of the state, last
+month's report, the team notebook and the questions for UBS with their answers. All
+deterministic (no LLM)."""
 
 from __future__ import annotations
 
 from collections import Counter, defaultdict
 from datetime import timedelta
 
+from ubs_agents.estimates import open_reserves
 from ubs_agents.schemas import Notebook
+from ubs_agents.ubs_questions import QuestionsFile
 from ubs_sim import FactoryState
 from ubs_sim.calendar import campaign_of, campaign_window, year_month
 from ubs_sim.engine import RoundReport
@@ -25,7 +28,7 @@ def _eur(value: float) -> str:
     return f"EUR {value:,.0f}"
 
 
-def state_summary(state: FactoryState) -> str:
+def state_summary(state: FactoryState, reserve_shares: dict[str, float] | None = None) -> str:
     r = state.current_round
     year, _ = year_month(r)
     campaign = campaign_of(r)
@@ -71,6 +74,14 @@ def state_summary(state: FactoryState) -> str:
         f"{_eur(state.committed_wages_eur())}).",
         f"- Free to commit now: {_eur(budget.budget_eur.value - committed)}.",
     ]
+    if reserve_shares:
+        held = sum(x.reserve_eur for x in open_reserves(state, reserve_shares))
+        shares = ", ".join(f"{k} +{v:.0%}" for k, v in reserve_shares.items())
+        lines.append(
+            f"- Reserve for undelivered equipment bought at estimated prices: {_eur(held)} "
+            f"({shares} of the estimated price). Free after the reserve: "
+            f"{_eur(budget.budget_eur.value - committed - held)}."
+        )
 
     lines += ["", "### Staff (agents are the non-operator staff)"]
     for s in state.staff:
@@ -234,5 +245,32 @@ def notebook_text(notebook: Notebook) -> str:
     return "\n".join(lines)
 
 
-def briefing(state: FactoryState, report: RoundReport | None, notebook: Notebook) -> str:
-    return "\n\n".join([state_summary(state), report_summary(report), notebook_text(notebook)])
+def ubs_text(questions: QuestionsFile) -> str:
+    """Answers from UBS replace the team's estimates; open questions are not asked again."""
+    lines = ["## Questions for UBS (data/questions_for_ubs.md, in Danish)"]
+    answered = [q for q in questions.all if q.answered]
+    if answered:
+        lines.append("### Answers from UBS: use these instead of any estimate")
+        for q in answered:
+            note = "" if q.applied else " (not applied to the model values yet)"
+            lines.append(f"- {q.id}: {q.text} -> {q.answer}{note}")
+    waiting = [q for q in questions.open if not q.answered]
+    if waiting:
+        lines.append("### Asked, no answer yet: work with the team's estimate, do not ask again")
+        lines += [f"- {q.id}: {q.text} Team estimate: {q.estimate}" for q in waiting]
+    if len(lines) == 1:
+        lines.append("- (none yet)")
+    return "\n".join(lines)
+
+
+def briefing(
+    state: FactoryState,
+    report: RoundReport | None,
+    notebook: Notebook,
+    questions: QuestionsFile | None = None,
+    reserve_shares: dict[str, float] | None = None,
+) -> str:
+    parts = [state_summary(state, reserve_shares), report_summary(report), notebook_text(notebook)]
+    if questions is not None:
+        parts.append(ubs_text(questions))
+    return "\n\n".join(parts)

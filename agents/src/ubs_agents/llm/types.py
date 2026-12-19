@@ -76,6 +76,7 @@ class LLMResult:
     model: str
     conversation: list[Any]  # request messages + the final assistant turn
     api_calls: int = 1
+    queries: list[str] = field(default_factory=list)  # web_search queries the model ran
 
     def submission(self, tool_name: str) -> ToolCall | None:
         return next((c for c in self.tool_calls if c.name == tool_name), None)

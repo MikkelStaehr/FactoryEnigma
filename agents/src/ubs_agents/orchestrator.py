@@ -18,20 +18,23 @@ from ubs_agents.briefing import briefing
 from ubs_agents.budget import BudgetExceeded, BudgetGuard
 from ubs_agents.calls import AgentCaller
 from ubs_agents.config import AgentConfig
+from ubs_agents.estimates import free_budget_eur, open_reserves
 from ubs_agents.llm.types import LLMClient
 from ubs_agents.notebook import update_notebook
 from ubs_agents.roles import active_agents
+from ubs_agents.scenario_values import ScenarioValue, catalog, format_number
 from ubs_agents.schemas import Notebook, TextSubmission
 from ubs_agents.sources import RetrievedSource, SourceRegistry, normalize
 from ubs_agents.stages import TeamRound
 from ubs_agents.store.base import Store
 from ubs_agents.store.records import RoundRecord, RoundReportRecord, RunRecord, now
-from ubs_agents.ubs_questions import add_open_questions
+from ubs_agents.ubs_questions import QuestionsFile
 from ubs_sim import FactoryState
 from ubs_sim.engine import RoundReport, simulate_round
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SPEC_PATH = REPO_ROOT / "SPEC.md"
+QUESTIONS_PATH = REPO_ROOT / "data" / "questions_for_ubs.md"
 
 SPEC_SYSTEM = "You compress game rules for an AI team without losing any rule or number."
 SPEC_TASK = """# Compress these game rules
@@ -110,8 +113,11 @@ class Orchestrator:
         self.store = store
         self.runs_dir = Path(runs_dir)
         self.on_round = on_round
-        # The running questions_for_ubs.md; None keeps a copy per run (mock runs, tests).
+        # The shared data/questions_for_ubs.md; None keeps a copy per run (mock runs, tests).
         self.questions_file = questions_file
+
+    def questions_path(self, run_id: str) -> Path:
+        return self.questions_file or self.runs_dir / run_id / "questions_for_ubs.md"
 
     # ------------------------------------------------------------------ entry points
 
@@ -171,6 +177,7 @@ class Orchestrator:
             )
         last_round = run.start_round + run.target_rounds - 1
         first_round = state.current_round
+        values = catalog(Path(run.scenario).read_text(encoding="utf-8"))
         try:
             budget.start_round()
             spec_caller = self._caller(run, state.current_round, budget, registry, "", "")
@@ -186,6 +193,7 @@ class Orchestrator:
                     budget,
                     registry,
                     spec_text,
+                    values,
                     first=played == first_round,
                 )
                 run.last_completed_round = played
@@ -235,14 +243,17 @@ class Orchestrator:
         budget: BudgetGuard,
         registry: SourceRegistry,
         spec_text: str,
+        values: dict[str, ScenarioValue],
         first: bool,
     ) -> tuple[FactoryState, RoundReport, Notebook]:
         r = state.current_round
         started = now()
         budget.start_round()
-        caller = self._caller(
-            run, r, budget, registry, spec_text, briefing(state, report, notebook)
-        )
+        questions_path = self.questions_path(run.id)
+        questions = QuestionsFile.load(questions_path)
+        shares = self.config.estimate_reserve
+        brief = briefing(state, report, notebook, questions, shares)
+        caller = self._caller(run, r, budget, registry, spec_text, brief)
         agents = active_agents(state)
         team = TeamRound(caller, state, report, agents, self.config, first_round_of_run=first)
         try:
@@ -255,16 +266,31 @@ class Orchestrator:
 
         material = monthlog.gather(work, new_report)
         story = monthlog.narrative(
-            caller, material, run.log_language, self.config.limits.log_max_questions
+            caller,
+            material,
+            run.log_language,
+            self.config.limits.log_max_questions,
+            existing=[q.text for q in questions.all],
+            values=values,
         )
         new_notebook = update_notebook(caller, notebook, work, new_report)
         self.store.add_messages(caller.records)
         messages = self.store.list_messages(run.id, r)
 
-        questions_file = self.questions_file or self.runs_dir / run.id / "questions_for_ubs.md"
-        added = add_open_questions(
-            questions_file, [(q, "team") for q in story.ubs_questions], r, run.id
-        )
+        ubs = []
+        for item in story.ubs_questions:
+            affects = ", ".join(
+                f"`{p}` (nu {format_number(values[p].value)})" for p in item.affects
+            )
+            new = questions.add(item.question, item.estimate, affects, run.id, r)
+            ubs.append((item, new or questions.find(item.question), new is not None))
+        if any(new for _, _, new in ubs):
+            questions.save()
+        try:
+            ubs_file = str(questions_path.resolve().relative_to(REPO_ROOT))
+        except ValueError:
+            ubs_file = questions_path.name
+        held = sum(x.reserve_eur for x in open_reserves(new_state, shares))
         markdown, entries, decisions, sources = monthlog.render(
             run_id=run.id,
             round_=r,
@@ -277,7 +303,9 @@ class Orchestrator:
             messages=messages,
             registry=registry,
             new_sources=caller.new_sources,
-            ubs_added=len(added),
+            ubs=ubs,
+            ubs_file=ubs_file,
+            reserve=(held, free_budget_eur(new_state)),
         )
         log_dir = self.runs_dir / run.id / "log"
         log_dir.mkdir(parents=True, exist_ok=True)

@@ -47,8 +47,8 @@ def untagged_numbers(node: Any, path: str = "") -> Iterator[str]:
         is_figure = "value" in node and ("source" in node or "estimate" in node)
         for key, value in node.items():
             child = f"{path}.{key}" if path else str(key)
-            if isinstance(value, bool):
-                continue
+            if isinstance(value, bool) or (is_figure and key == "interval"):
+                continue  # an estimate's interval belongs to its Figure
             if isinstance(value, int | float):
                 if not ((key == "value" and is_figure) or key in STATE_KEYS):
                     yield child
@@ -87,6 +87,11 @@ def spec_anchors() -> set[str]:
         {"value": True, "estimate": "booleans are not numbers"},
         {"value": float("nan"), "estimate": "not finite"},
         {"value": 1, "estimate": "x", "unit": "kg"},  # unknown field
+        {"value": 1, "source": "https://example.com", "confidence": "high"},
+        {"value": 1, "source": "https://example.com", "interval": [0, 2]},
+        {"value": 1, "estimate": "x", "confidence": "certain"},
+        {"value": 5, "estimate": "x", "interval": [1, 4]},  # value outside
+        {"value": 1, "estimate": "x", "interval": [0, 1, 2]},
     ],
 )
 def test_invalid_figures_are_rejected(data: dict[str, Any]) -> None:
@@ -100,6 +105,12 @@ def test_invalid_figures_are_rejected(data: dict[str, Any]) -> None:
         {"value": 2.5, "source": "https://www.example.com/datasheet.pdf"},
         {"value": 2, "source": "SPEC.md#lines-and-coupling"},
         {"value": 0.85, "estimate": "Typical OEE for a well-run seed line"},
+        {
+            "value": 900_000,
+            "estimate": "Comparable cleaning lines, order of magnitude EUR 1M",
+            "confidence": "low",
+            "interval": [600_000, 1_300_000],
+        },
     ],
 )
 def test_valid_figures(data: dict[str, Any]) -> None:
@@ -111,6 +122,8 @@ def test_figure_serialises_compactly() -> None:
     assert figure.model_dump(mode="json") == {"value": 3300, "estimate": "Rationale"}
     assert list(figure.model_dump()) == ["value", "estimate"]
     assert isinstance(Figure.model_validate({"value": 3300, "estimate": "r"}).value, int)
+    full = Figure(value=2, estimate="r", confidence="medium", interval=[1, 3])
+    assert list(full.model_dump(mode="json")) == ["value", "estimate", "confidence", "interval"]
 
 
 def test_todo_marker() -> None:

@@ -6,9 +6,10 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 from ubs_sim.enums import StaffRole
+from ubs_sim.figure import Confidence
 
 DEFAULT_CONFIG = Path(__file__).with_name("config.yaml")
 
@@ -84,7 +85,19 @@ class AgentConfig(_Model):
     log_language: Literal["da", "en"] = "da"
     always_full_rounds: list[int] = []
     full_round_events: list[str] = []
+    # Share of an estimated price kept free in the capex budget until delivery.
+    estimate_reserve: dict[Confidence, float]
     pricing: Pricing
+
+    @field_validator("estimate_reserve")
+    @classmethod
+    def _every_confidence(cls, v: dict[str, float]) -> dict[str, float]:
+        missing = {"low", "medium", "high"} - set(v)
+        if missing:
+            raise ValueError(f"estimate_reserve needs a share for {sorted(missing)}")
+        if any(not 0 <= share < 1 for share in v.values()):
+            raise ValueError("estimate_reserve shares must be in [0, 1)")
+        return v
 
     @classmethod
     def load(cls, path: str | Path | None = None) -> AgentConfig:

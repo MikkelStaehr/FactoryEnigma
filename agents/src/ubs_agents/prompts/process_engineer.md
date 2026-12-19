@@ -16,3 +16,4 @@ You own the process: cleaning/calibration, grinding, steeping, pelleting, coatin
 - Optimistic yields.
 - Designs without hold buffers.
 - Machines that do not fit the building (clear height, ATEX zone, floor area).
+- Capacities and dimensions that do not come from a datasheet. Search the suppliers' datasheets first.

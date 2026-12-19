@@ -66,6 +66,8 @@ class FigureUse:
     source: str | None
     estimate: str | None
     agent_id: str
+    interval: list[float] | None = None
+    confidence: str | None = None
 
 
 def figures_in_decision(decision: Any, agent_id: str) -> list[FigureUse]:
@@ -74,13 +76,33 @@ def figures_in_decision(decision: Any, agent_id: str) -> list[FigureUse]:
         value = getattr(p, "value", None)
         if value is None:
             continue
-        uses.append(FigureUse(path, value, None, p.source, p.estimate, agent_id))
+        uses.append(
+            FigureUse(
+                path,
+                value,
+                None,
+                p.source,
+                p.estimate,
+                agent_id,
+                getattr(p, "interval", None),
+                p.confidence,
+            )
+        )
     return uses
 
 
 def figures_in_claims(claims: list[FigureClaim], agent_id: str) -> list[FigureUse]:
     return [
-        FigureUse(c.name, c.value, c.unit, c.source_url, c.estimate_rationale, agent_id)
+        FigureUse(
+            c.name,
+            c.value,
+            c.unit,
+            c.source_url,
+            c.estimate_rationale,
+            agent_id,
+            c.interval,
+            c.confidence,
+        )
         for c in claims
     ]
 

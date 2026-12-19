@@ -8,12 +8,14 @@ round, so it can be replayed on resume.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from ubs_agents.budget import BudgetExceeded
 from ubs_agents.calls import AgentCaller
 from ubs_agents.config import AgentConfig
+from ubs_agents.estimates import estimate_problems, free_budget_eur, open_reserves, price_reserve
 from ubs_agents.roles import Agent, find
 from ubs_agents.schemas import (
     DecisionItem,
@@ -66,7 +68,7 @@ class RejectedItem:
 @dataclass
 class ResearchOutcome:
     task: ResearchTask
-    status: Literal["done", "nothing_found", "not_done"]
+    status: Literal["found", "partial", "nothing_found", "not_done"]
     result: ResearchResult | None = None
     searches: int = 0
     note: str = ""
@@ -100,6 +102,10 @@ def agent_of(ref: str) -> str:
     return ref.split("/", 1)[0]
 
 
+def _query_key(query: str) -> str:
+    return re.sub(r"\s+", " ", query.strip().strip("\"'").lower())
+
+
 # ---------------------------------------------------------------------- task texts
 
 TRIAGE_TASK = """# Your task: triage round {round}
@@ -122,10 +128,18 @@ long-lead items in time for campaign 2. Call submit_research_plan."""
 RESEARCH_DUTY = """
 Research tasks assigned to you this round:
 {tasks}
-You must use web_search at least once before you submit. Report one item per task id in
-`research`: what you found with the key numbers (`findings`) and the URLs you used
-(`sources`, retrieved this round), or exactly why nothing usable was found
-(`nothing_found_reason`)."""
+Run at least one web_search of its own for every task, and search again with other words
+if the first finds nothing useful. For equipment data (capacity, power, dimensions,
+utilities, price, lead time) look for supplier datasheets and product pages, not general
+overviews: search e.g. "<supplier> <machine type> datasheet" for seed-processing
+suppliers such as Petkus, Cimbria, Westrup, Buhler or Satec, and read a promising
+datasheet with web_fetch. Report one item per task id in `research`:
+- `status`: found (the key numbers asked for), partial (some of them) or nothing_found,
+- `findings`: what you found, with the key numbers,
+- `queries`: the web_search queries you ran for this task, exactly as you ran them,
+- `sources`: the URLs you used (retrieved this round),
+- `nothing_found_reason`: for partial or nothing_found, exactly what was not found and
+  why."""
 
 PROPOSALS_TASK = """# Your task: proposals for round {round}
 Propose the decisions this round that fall within your responsibility. You may use up to
@@ -134,7 +148,15 @@ Propose the decisions this round that fall within your responsibility. You may u
   a short rationale, every number you rely on in `figures`, and `est_cost_eur` (capex it
   commits, 0 if none).
 - Inside decisions every number is a Figure: {{"value": 4.0, "source": "<retrieved URL or
-  SPEC.md#section>"}} or {{"value": 4.0, "estimate": "<rationale>"}}.
+  SPEC.md#section>"}} or {{"value": 4.0, "estimate": "<basis>", "confidence": "medium"}}.
+- Technical data (capacity, kW, utilities, dimensions) should come from supplier
+  datasheets: search for them. Estimate technical data only when no datasheet gives it.
+- Prices and lead times of process equipment are rarely public. When you searched and
+  found none, estimate: the basis (comparable plants or lines, order of magnitude), an
+  `interval` [low, high] and a `confidence` (low, medium, high). In a Figure, e.g.
+  {{"value": 900000, "estimate": "<basis>", "interval": [600000, 1300000],
+  "confidence": "low"}}. Every estimate needs a confidence; price and lead-time
+  estimates also need an interval. Estimate only after searching.
 - If equipment, lead times or prices in your area are not known yet (see the machine
   catalog in the briefing), research them now and put what you find in `figures`, even if
   you do not propose an order yet.
@@ -173,17 +195,25 @@ Decide the final decision list, in the order it must be applied (a spec before a
 ordered from it, a line before machines on it). For each decision say which proposal refs
 (or staff ids) it comes from. Reject the proposals you do not take, with a reason. Record
 real disagreements honestly (who argued what, who won, why). List open questions and plan
-points for the team notebook. The controller must approve every decision that costs money.
+points for the team notebook. Questions only UBS (the plant's owner) can answer go in
+`ubs_questions`, each with the estimate the team works with until UBS answers; skip those
+already listed under "Questions for UBS" in the briefing. The controller must approve
+every decision that costs money, and keeps a reserve for prices that are estimates.
 Call submit_decisions."""
 
 LIGHT_DECISION_TASK = """# Your task: light round {round} ({reason})
 No research and no discussion this round. Decide only what cannot wait; an empty list is
-fine. Add open questions and plan points for the notebook. Call submit_decisions."""
+fine. Add open questions and plan points for the notebook, and new questions for UBS
+with the team's working estimate. Call submit_decisions."""
 
 REVIEW_TASK = """# Your task: approve or reject spending (round {round})
 Budget: {budget}
-Decisions that cost money (index, decision, estimated commitment):
+Decisions that cost money (index, decision, commitment, price basis):
 {items}
+You may approve orders at estimated prices, but only with a reserve: after your
+approvals, the free budget must still cover the reserve for every undelivered item
+bought at an estimated price ({shares} of the estimated price; an estimate without a
+confidence counts as low). {totals}
 Approve or reject each index, with a reason you would defend to the board.
 Call submit_review with one item per index."""
 
@@ -340,30 +370,60 @@ class TeamRound:
     def _tasks_for(self, agent: Agent) -> list[ResearchOutcome]:
         return [o for o in self.work.research if o.task.agent == agent.staff_id]
 
+    def _ran_queries(self) -> set[str] | None:
+        """Queries run in the current call, or None if some searches hid their query."""
+        ran = {_query_key(q) for q in self.caller.call_queries}
+        return ran if len(self.caller.call_queries) >= self.caller.call_searches else None
+
+    def _task_problems(self, task_id: str, result: ResearchResult | None) -> list[str]:
+        if result is None:
+            return [f"no research result for task {task_id}"]
+        problems = []
+        queries = [q for q in result.queries if q.strip()]
+        ran = self._ran_queries()
+        if not queries:
+            problems.append(
+                f"task {task_id}: list the web_search queries you ran for it in `queries`; "
+                "every task needs at least one search of its own"
+            )
+        elif ran is not None:
+            not_run = [q for q in queries if _query_key(q) not in ran]
+            if not_run:
+                problems.append(
+                    f"task {task_id}: {not_run} were not run with web_search in this call; "
+                    "list only queries you ran"
+                )
+        if result.status in ("found", "partial") and not result.sources:
+            problems.append(f"task {task_id}: status {result.status} needs the sources you used")
+        if result.status != "found" and not (result.nothing_found_reason or "").strip():
+            problems.append(
+                f"task {task_id}: say exactly what was not found and why in `nothing_found_reason`"
+            )
+        problems += [
+            f"task {task_id}: {url!r} was not retrieved with web_search or web_fetch in this run"
+            for url in result.sources
+            if not self.caller.registry.known(url)
+        ]
+        return problems
+
     def _check_research(self, sub: ProposalsSubmission, agent: Agent) -> list[str]:
         tasks = self._tasks_for(agent)
         if not tasks:
             return []
         problems = []
-        if self.caller.call_searches < 1:
+        if self.caller.call_searches < len(tasks):
             problems.append(
-                "you have research tasks: use web_search at least once before you submit"
+                f"you have {len(tasks)} research task(s) but ran {self.caller.call_searches} "
+                "web search(es): run at least one web_search for every task"
             )
         results = {r.task_id: r for r in sub.research}
         for outcome in tasks:
-            result = results.get(outcome.task.id)
-            if result is None:
-                problems.append(f"no research result for task {outcome.task.id}")
-            elif not result.sources and not (result.nothing_found_reason or "").strip():
-                problems.append(
-                    f"task {outcome.task.id}: give sources or exactly why nothing was found"
-                )
-            for url in result.sources if result else []:
-                if not self.caller.registry.known(url):
-                    problems.append(
-                        f"task {outcome.task.id}: {url!r} was not retrieved with web_search or "
-                        "web_fetch in this run"
-                    )
+            problems += self._task_problems(outcome.task.id, results.get(outcome.task.id))
+        listed = {
+            _query_key(q) for o in tasks for q in getattr(results.get(o.task.id), "queries", [])
+        }
+        if len(tasks) > 1 and 0 < len(listed) < len(tasks):
+            problems.append("every task needs a search of its own, not one shared search")
         return problems
 
     def _record_research(self, agent: Agent, sub: ProposalsSubmission | None) -> None:
@@ -371,18 +431,36 @@ class TeamRound:
         for outcome in self._tasks_for(agent):
             outcome.searches = self.caller.call_searches
             result = results.get(outcome.task.id)
-            known = result is not None and all(
-                self.caller.registry.known(u) for u in result.sources
-            )
-            if result is None:
-                outcome.note = "no result submitted"
-            elif result.sources and known:
-                outcome.status, outcome.result = "done", result
-            elif (result.nothing_found_reason or "").strip() and outcome.searches > 0:
-                outcome.status, outcome.result = "nothing_found", result
+            outcome.result = result
+            problems = self._task_problems(outcome.task.id, result)
+            if self.caller.call_searches == 0:
+                problems.append("no web search made")
+            if problems:
+                outcome.note = "; ".join(problems)
             else:
-                outcome.result = result
-                outcome.note = "no search made" if outcome.searches == 0 else "sources not usable"
+                assert result is not None
+                outcome.status = result.status
+
+    def _check_estimates(self, sub: ProposalsSubmission, agent: Agent) -> list[str]:
+        """Estimates need a confidence (and an interval for prices); search first."""
+        problems = []
+        estimated = 0
+        for proposal in sub.proposals:
+            estimated += sum(1 for f in proposal.figures if f.estimate_rationale)
+            for i, decision in enumerate(proposal.decisions):
+                label = f"proposal {proposal.id} decision #{i} ({decision.action})"
+                problems += estimate_problems(decision, label)
+                estimated += sum(1 for f in figures_in_decision(decision, "") if f.estimate)
+        web = (
+            self.config.limits.max_web_searches_per_agent > 0
+            and self.config.model_for(agent.role) in self.config.web_tools.models
+        )
+        if estimated and web and self.caller.call_searches == 0:
+            problems.append(
+                f"you estimated {estimated} number(s) without a single web_search: search for "
+                "datasheets and prices first, and estimate only what you cannot find"
+            )
+        return problems
 
     # ------------------------------------------------------------------ proposals
 
@@ -416,7 +494,9 @@ class TeamRound:
                     web=True,
                     reserve=self.reserve,
                     validate=lambda s, a=agent: (
-                        self._check_sources(s, a) + self._check_research(s, a)
+                        self._check_sources(s, a)
+                        + self._check_research(s, a)
+                        + self._check_estimates(s, a)
                     ),
                     meta={"tasks": [o.task.model_dump() for o in tasks]},
                 )
@@ -607,9 +687,11 @@ class TeamRound:
 
     def _validate_decisions(self, sub: DecisionSubmission) -> list[str]:
         uses: list[FigureUse] = []
-        for item in sub.decisions:
+        errors = []
+        for i, item in enumerate(sub.decisions):
             uses += figures_in_decision(item.decision, self.pm.staff_id if self.pm else "")
-        errors = unknown_sources(uses, self.caller.registry)
+            errors += estimate_problems(item.decision, f"decision #{i} ({item.decision.action})")
+        errors += unknown_sources(uses, self.caller.registry)
         _, _, rejected = apply_decisions(self.state, [i.decision for i in sub.decisions])
         errors += [f"decision #{o.index} ({o.action}): {o.detail}" for o in rejected]
         return errors
@@ -704,26 +786,42 @@ class TeamRound:
 
     # ------------------------------------------------------------------ review
 
-    def _commitment_eur(self, item: DecisionItem, items: list[DecisionItem]) -> float | None:
+    def _specs(self, items: list[DecisionItem]) -> dict[str, Any]:
+        specs: dict[str, Any] = {s.id: s for s in self.state.machine_catalog}
+        for other in items:
+            if other.decision.action == "add_machine_spec":
+                specs[other.decision.spec.id] = other.decision.spec
+        return specs
+
+    def _price(self, item: DecisionItem, items: list[DecisionItem]) -> Any:
+        """The price Figure a spending decision commits (None for hires)."""
         d = item.decision
         if d.action == "order_machine":
-            specs = {s.id: s for s in self.state.machine_catalog}
-            for other in items:
-                if other.decision.action == "add_machine_spec":
-                    specs[other.decision.spec.id] = other.decision.spec
-            spec = specs.get(d.spec_id)
-            return spec.price_eur.value if spec else None
+            spec = self._specs(items).get(d.spec_id)
+            return spec.price_eur if spec else None
         if d.action == "add_buffer":
-            return d.buffer.price_eur.value if d.buffer.price_eur else None
+            return d.buffer.price_eur
         if d.action == "add_building":
-            return d.building.price_eur.value if d.building.price_eur else None
+            return d.building.price_eur
         if d.action == "order_utility_unit":
-            return d.unit.price_eur.value
+            return d.unit.price_eur
+        return None
+
+    def _commitment_eur(self, item: DecisionItem, items: list[DecisionItem]) -> float | None:
+        d = item.decision
         if d.action == "hire":
             hours = d.hours_per_month or monthly_hours()
             rounds_left = TOTAL_ROUNDS - self.state.current_round + 1
             return hourly_rate_eur(ROLE_WAGE_CLASS[d.role]) * hours * rounds_left
-        return None
+        price = self._price(item, items)
+        return price.value if price is not None else None
+
+    def _after(self, items: list[DecisionItem], dropped: set[int]) -> tuple[float, float]:
+        """Free budget and the estimate reserve needed if ``dropped`` are left out."""
+        kept = [it.decision for i, it in enumerate(items) if i not in dropped]
+        state, _, _ = apply_decisions(self.state, kept)
+        need = sum(x.reserve_eur for x in open_reserves(state, self.config.estimate_reserve))
+        return free_budget_eur(state), need
 
     def review(self, items: list[DecisionItem]) -> list[DecisionItem]:
         spending = [i for i, it in enumerate(items) if it.decision.action in SPENDING_ACTIONS]
@@ -752,31 +850,69 @@ class TeamRound:
 
     def _controller_review(self, items: list[DecisionItem], spending: list[int]) -> dict[int, str]:
         assert self.controller is not None
+        shares = self.config.estimate_reserve
         budget = self.state.ledger.capex_budget
         committed = self.state.committed_capex_eur()
+        held = sum(x.reserve_eur for x in open_reserves(self.state, shares))
         budget_text = (
             f"EUR {budget.budget_eur.value:,.0f}; committed EUR {committed:,.0f}; free to "
-            f"commit EUR {budget.budget_eur.value - committed:,.0f}"
+            f"commit EUR {budget.budget_eur.value - committed:,.0f}, of which EUR {held:,.0f} "
+            "is held as reserve for undelivered equipment bought at estimated prices"
         )
         lines = []
         for i in spending:
             amount = self._commitment_eur(items[i], items)
             cost = f"EUR {amount:,.0f}" if amount is not None else "unknown"
+            price = self._price(items[i], items)
+            reserve = price_reserve("", price, shares)
+            if reserve is not None:
+                interval = (
+                    f", interval EUR {price.interval[0]:,.0f}-{price.interval[1]:,.0f}"
+                    if price.interval
+                    else ""
+                )
+                basis = (
+                    f"ESTIMATE ({reserve.confidence} confidence{interval}: {price.estimate}); "
+                    f"reserve EUR {reserve.reserve_eur:,.0f}"
+                )
+            elif price is not None:
+                basis = f"sourced ({price.source})"
+            else:
+                basis = "locked wage rates"
             lines.append(
-                f"- [{i}] {json.dumps(dump_decision(items[i].decision))} -> {cost}; "
-                f"why: {items[i].rationale}"
+                f"- [{i}] {json.dumps(dump_decision(items[i].decision))} -> {cost}; price: "
+                f"{basis}; why: {items[i].rationale}"
             )
+        free_all, need_all = self._after(items, set())
+        totals = (
+            f"If you approve everything: free budget EUR {free_all:,.0f}, reserve needed "
+            f"EUR {need_all:,.0f}."
+        )
 
         def check(sub: ReviewSubmission) -> list[str]:
             missing = sorted(set(spending) - {item.index for item in sub.items})
-            return [f"review every index; missing {missing}"] if missing else []
+            if missing:
+                return [f"review every index; missing {missing}"]
+            dropped = {item.index for item in sub.items if not item.approve}
+            free, need = self._after(items, dropped)
+            if free < need:
+                return [
+                    f"your approvals leave EUR {free:,.0f} free, but the reserve for estimated "
+                    f"prices needs EUR {need:,.0f}: reject orders (or approve fewer) until "
+                    "the free budget covers the reserve"
+                ]
+            return []
 
         try:
             sub, _ = self.caller.call(
                 agent=self.controller,
                 stage="review",
                 task=REVIEW_TASK.format(
-                    round=self.state.current_round, budget=budget_text, items="\n".join(lines)
+                    round=self.state.current_round,
+                    budget=budget_text,
+                    items="\n".join(lines),
+                    shares=", ".join(f"{k} +{v:.0%}" for k, v in shares.items()),
+                    totals=totals,
                 ),
                 submission=ReviewSubmission,
                 tool_name="submit_review",
@@ -797,4 +933,15 @@ class TeamRound:
                 rejected[i] = "not reviewed by the controller"
             elif not item.approve:
                 rejected[i] = item.reason
+        # The reserve rule holds even if the controller's answer breaks it: drop the
+        # latest orders at estimated prices until the free budget covers the reserve.
+        for i in reversed(spending):
+            free, need = self._after(items, set(rejected))
+            if free >= need:
+                break
+            if i not in rejected and price_reserve("", self._price(items[i], items), shares):
+                rejected[i] = (
+                    f"the free budget (EUR {free:,.0f}) does not cover the reserve for "
+                    f"estimated prices (EUR {need:,.0f})"
+                )
         return rejected

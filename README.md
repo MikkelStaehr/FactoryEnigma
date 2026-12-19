@@ -46,6 +46,7 @@ To run the agent team (phase 3, see [agents/README.md](agents/README.md)):
 ```bash
 uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 3 --seed 1 --max-usd 20 --mock  # no API calls
 uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 1 --seed 1 --max-usd 3          # real run
+uv run --project agents ubs-agents apply-answers  # UBS's answers in data/questions_for_ubs.md -> model values
 uv run --project agents pytest agents
 ```
 

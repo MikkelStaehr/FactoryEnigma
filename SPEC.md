@@ -346,18 +346,24 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
 ### A round
 
 1. **Triage.** A full round has research, proposals and discussion. A light round has the project manager alone, with no research. The first round of a run, configured rounds and rounds after certain events or rejected decisions are always full. Otherwise the project manager chooses, using the summarizer model.
-2. **Briefing.** Every agent gets the compressed SPEC, a summary of the state (including the campaign windows, intake cutoff dates and the raw material value), last month's report and the team notebook.
+2. **Briefing.** Every agent gets:
+   - the compressed SPEC,
+   - a summary of the state, including the campaign windows, intake cutoff dates, the raw material value and the reserve for estimated prices,
+   - last month's report and the team notebook,
+   - the questions for UBS, with the team's estimates and UBS's answers.
 3. **Research plan (full rounds).** The project manager hands out concrete research tasks (who, what, why), based on the notebook and the data the catalog still lacks. There is a cap on tasks per round and per member.
 4. **Proposals (full rounds).** Each agent researches with web search and web fetch, up to a quota per round, and proposes decisions with rationales and figures.
-   - An agent with a research task must use web search at least once.
-   - For each task it reports either the sources it found or exactly why nothing usable was found.
-   - If it does not, it gets one retry. After that, the task is logged as not done.
+   - An agent with research tasks runs at least one web search of its own per task. For equipment data it searches for supplier datasheets and product pages, not general overviews.
+   - For each task it reports its own status (found, partial or nothing found), the findings, the search queries it ran for the task and the sources it used. The queries are checked against the searches the agent actually ran.
+   - Partial and nothing found must say exactly what was not found and why.
+   - If a report breaks these rules, the agent gets one retry. After that, the task is logged as not done.
 5. **Discussion (full rounds).** The project manager challenges proposals over up to N exchanges, but never their own proposals. A risk manager, if employed, first challenges the largest proposals.
 6. **Decision.** The project manager submits the decision list.
    - It is validated against the simulator's schema and rules, by applying it to a copy of the state.
    - Errors are sent back for one retry.
    - Decisions that are still invalid are dropped and logged.
-7. **Review.** The controller approves or rejects each decision that costs money.
+   - The project manager also lists new questions for UBS, each with the estimate the team works with until UBS answers (see [Questions for UBS](#questions-for-ubs)).
+7. **Review.** The controller approves or rejects each decision that costs money, and keeps a reserve for estimated prices (see [Estimates and the reserve](#estimates-and-the-reserve)).
 8. **Simulation.** `simulate_round` plays the month with the approved list.
 9. **Log and notebook.** The month log is written, and the shared notebook (plan, open questions, assumptions, earlier decisions) is updated and trimmed to its token limit.
 
@@ -365,6 +371,44 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
 
 - A figure's source must be a URL retrieved with web search or web fetch in the run, or `SPEC.md#<section>`. Anything else must be an estimate with a rationale.
 - A proposal citing a source that was never retrieved is sent back once. If it still cites one, all of that agent's proposals for the round are dropped.
+
+### Estimates and the reserve
+
+- **Technical data** (capacity, power, utilities, dimensions) should come from supplier datasheets. An agent estimates technical data only when no datasheet gives it.
+- **Prices and lead times** of process equipment are rarely public. After searching, an agent may estimate them. The estimate states:
+  - its basis: comparable plants or lines, and the order of magnitude,
+  - an interval `[low, high]` that contains the value,
+  - a confidence: low, medium or high.
+- Every estimate in a decision needs a confidence. Estimates of a price, a maintenance cost, a lead time or a construction time also need an interval. An agent that estimates without having run a single web search in the call is sent back once.
+- **The reserve.** The controller may approve orders at estimated prices, but must keep a reserve free in the capex budget: a share of each estimated price, by its confidence. An estimate without a confidence counts as low.
+
+  | Confidence | Reserve |
+  |---|---|
+  | High | 5 % |
+  | Medium | 15 % |
+  | Low | 30 % |
+
+  The shares are estimates (`estimate_reserve` in the agent config).
+- After the controller's approvals, the free budget must cover the reserve for all equipment bought at estimated prices that has not been delivered yet. Buffers, buildings and utility units count until they are ready. Delivery makes the price final and releases the reserve.
+- If the approvals break the rule, the controller gets one retry. After that, the latest orders at estimated prices are rejected until the reserve is covered.
+- The briefing and the month log show the reserve.
+
+### Questions for UBS
+
+- The questions only UBS can answer are kept in `data/questions_for_ubs.md`, shared by all runs. Each question has:
+  - an id (`Q-001`, …),
+  - where it was first asked (run and round),
+  - the team's estimate meanwhile,
+  - the model values the answer would change ("Påvirker", scenario paths),
+  - an empty field "Svar fra UBS".
+- The project manager raises new questions with the team's estimate. The summarizer model translates them, maps them to model values and leaves out questions the SPEC, the briefing or the file already answers. Questions already in the file (open or answered) are not added again.
+- Every briefing lists the open questions with the team's estimates, which the team must not ask again, and the answers, which the team uses instead of its estimates.
+- **Applying answers.** `ubs-agents apply-answers` reads the answers that have not been applied yet. The summarizer model lists the scenario values each answer gives, quoting the words of the answer, and the command shows those changes without changing anything. `--apply` then makes exactly the changes shown:
+  - each value in the scenario gets the new number, with `source: SPEC.md#answers-from-ubs` (legacy numbers stay estimates that cite the answer),
+  - each answer gets a row in [Answers from UBS](#answers-from-ubs),
+  - the question moves to "Besvaret".
+
+  If the files changed after the preview, nothing changes, and the new plan is shown instead.
 
 ### Cost control
 
@@ -378,14 +422,14 @@ There is one log per round, stored in the database and as `runs/<run_id>/log/rou
 
 - decisions, and who proposed them
 - rejected decisions (by the project manager, controller, validation or simulator) with reasons
-- research: each task (who, what, why), its status (found, nothing found, not done), the result and the sources
+- research: each task (who, what, why), its status (found, partial, nothing found, not done), the result, the search queries and the sources
 - open questions: at most 8, most important first, with duplicates merged and nothing the SPEC or the briefing already answers
-- questions for UBS: questions only UBS can answer. They are also added to the running `questions_for_ubs.md` (open table, with round and run), unless the file already has them, open or answered.
+- questions for UBS: the team's new questions with their id, the estimate meanwhile and the model values they affect. Questions already in `data/questions_for_ubs.md` are named by their id.
 - disagreements: who argued what, who won and why
 - sources, and what they were used for
-- estimates, with their rationale
+- estimates, with their interval, confidence and rationale
 - staff changes and consultant hours
-- a summary of the round report
+- a summary of the round report, including the reserve for estimated prices
 - costs per agent
 
 Decisions, sources, numbers, staff, the report and costs come straight from structured data. The summarizer model writes the free texts in the log language: the summary, the open questions, the questions for UBS, the disagreements, and translations of rationales, rejection reasons, estimate rationales and research results.
@@ -511,6 +555,7 @@ budget_eur:       {value: 30000000, source: "SPEC.md#greenfield-and-budget"}
 - Exactly one of `source` and `estimate` must be set.
 - A `source` is an http(s) URL. Locked game rules use `SPEC.md#<section>`.
 - An estimate that is a known placeholder contains `TODO` in its rationale. `FactoryState.open_estimates()` lists all of them.
+- An estimate may also carry a `confidence` (low, medium or high) and, for a number, an `interval` `[low, high]` that contains the value. Both are allowed only on estimates. The agent team sets them on its own estimates (see [Estimates and the reserve](#estimates-and-the-reserve)).
 - Assumptions that are not numbers carry the same tag as a `basis`, for example `GerminationHold.basis`.
 - **Simulation state is not tagged**, because it is derived from tagged inputs. This covers:
   - the current round
@@ -543,6 +588,13 @@ Loading a state fails if any of these is broken:
 
 "Must be designed in" requirements, such as having an analysis lab, are **not** load-time validation. A fresh greenfield state is valid but incomplete. A design checklist will be added in a later phase.
 
+## Answers from UBS
+
+Answers from UBS to the questions in [data/questions_for_ubs.md](data/questions_for_ubs.md). `ubs-agents apply-answers` adds a row per answer. A model value that an answer changed points here (`SPEC.md#answers-from-ubs`). The raw material value has its own section, [Raw material value](#raw-material-value).
+
+| Id | Question | Answer from UBS | Values changed | Date |
+|---|---|---|---|---|
+
 ## Open points (TODO)
 
 - [ ] **What 3,300 t measures:** confirm that UBS's 3,300 t is raw seed finished in pelleting in the campaign window, then re-calibrate if needed.
@@ -569,5 +621,5 @@ Loading a state fails if any of these is broken:
 - [ ] **Depreciation:** useful lives per asset class, and whether project team costs are capitalised (depreciated) or left out of cost per unit.
 - [ ] **Payments:** orders book their full price in the order round. A payment schedule (deposit, delivery, acceptance) may follow.
 - [ ] **Raw material cost:** the raw seed value is known (see [Raw material value](#raw-material-value)), but raw seed purchases are not in opex yet; only write-offs are booked. Decide whether cost per unit should include the raw seed itself.
-- [ ] **Agent team:** confirm the triage rule for light rounds, the size of the discussion, and whether the project manager may revise the list after the controller's review (today the rejected items are simply removed).
+- [ ] **Agent team:** confirm the triage rule for light rounds, the size of the discussion, the reserve shares for estimated prices (5 / 15 / 30 %), and whether the project manager may revise the list after the controller's review (today the rejected items are simply removed).
 - [ ] **Storage of delivered machines:** a machine waiting between delivery and `install_start_round` takes no space now. It may later need to occupy (and pay for) warehouse space.

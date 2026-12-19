@@ -8,6 +8,7 @@ Tests override single answers with ``overrides``.
 from __future__ import annotations
 
 import itertools
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -16,8 +17,13 @@ from ubs_agents.llm.types import LLMRequest, LLMResult, ToolCall, Usage, WebResu
 MOCK_URL = "https://example.com/mock-cleaner-datasheet"
 
 
-def _est(value: float, why: str = "Mock estimate") -> dict[str, Any]:
-    return {"value": value, "estimate": why}
+def _est(
+    value: float, why: str = "Mock estimate", interval: list[float] | None = None
+) -> dict[str, Any]:
+    figure: dict[str, Any] = {"value": value, "estimate": why, "confidence": "medium"}
+    if interval is not None:
+        figure["interval"] = interval
+    return figure
 
 
 def _src(value: float) -> dict[str, Any]:
@@ -38,9 +44,9 @@ CLEANER_SPEC = {
     "width_m": _est(3.0),
     "depth_m": _est(6.0),
     "height_m": _est(4.5),
-    "price_eur": _est(850_000, "Mock: comparable cleaner lines"),
-    "lead_time_months": _est(4),
-    "maintenance_eur_per_year": _est(25_000),
+    "price_eur": _est(850_000, "Mock: comparable cleaner lines", [700_000, 1_000_000]),
+    "lead_time_months": _est(4, interval=[3, 6]),
+    "maintenance_eur_per_year": _est(25_000, interval=[15_000, 35_000]),
     "useful_life_years": _est(15),
     "oee": {"availability": _est(0.9), "performance": _est(0.95), "quality": _est(0.98)},
     "critical": True,
@@ -104,6 +110,8 @@ MOCK_PLAN: dict[int, dict[str, list[dict[str, Any]]]] = {
                         "value": 850_000,
                         "unit": "EUR",
                         "estimate_rationale": "Mock: comparable lines",
+                        "interval": [700_000, 1_000_000],
+                        "confidence": "medium",
                     },
                 ],
                 "est_cost_eur": 0,
@@ -147,8 +155,8 @@ MOCK_PLAN: dict[int, dict[str, list[dict[str, Any]]]] = {
                             "kind": "power",
                             "description": "Transformer 300 kW",
                             "capacity": _est(300),
-                            "price_eur": _est(150_000),
-                            "lead_time_months": _est(3),
+                            "price_eur": _est(150_000, interval=[120_000, 200_000]),
+                            "lead_time_months": _est(3, interval=[2, 5]),
                             "useful_life_years": _est(25),
                         },
                     }
@@ -203,16 +211,18 @@ class MockLLM:
         call = ToolCall(
             id=f"toolu_mock_{next(self._ids)}", name=request.submit_tool.name, input=payload
         )
-        web = (
-            [WebResult(MOCK_URL, "Mock cleaner datasheet", "search")]
-            if request.web_searches and request.agent_id not in self.no_search
+        searching = bool(request.web_searches) and request.agent_id not in self.no_search
+        web = [WebResult(MOCK_URL, "Mock cleaner datasheet", "search")] if searching else []
+        queries = (
+            [f"mock search {t['id']}" for t in request.meta.get("tasks", [])] or ["mock search"]
+            if searching
             else []
         )
         chars = sum(len(s) for s in request.system) + len(repr(request.messages))
         usage = Usage(
             input_tokens=int(chars / self.chars_per_token),
             output_tokens=self.output_tokens,
-            web_search_requests=1 if web else 0,
+            web_search_requests=len(queries),
         )
         assistant = [{"type": "tool_use", "id": call.id, "name": call.name, "input": payload}]
         return LLMResult(
@@ -223,6 +233,7 @@ class MockLLM:
             stop_reason="tool_use",
             model=request.model,
             conversation=[*request.messages, {"role": "assistant", "content": assistant}],
+            queries=queries,
         )
 
     # ------------------------------------------------------------------ answers
@@ -276,7 +287,9 @@ class MockLLM:
         research = [
             {
                 "task_id": task["id"],
+                "status": "found",
                 "findings": "Mock: 4 t/h, EUR 850,000, 4 months.",
+                "queries": [f"mock search {task['id']}"],
                 "sources": [MOCK_URL],
             }
             for task in request.meta.get("tasks", [])
@@ -358,6 +371,12 @@ class MockLLM:
             "rejected": [],
             "disagreements": disagreements,
             "open_questions": ["Mock: confirm the pellet size spectrum."],
+            "ubs_questions": [
+                {
+                    "question": "Mock: which pellet size do the farmers' drills accept?",
+                    "estimate": "Mock: 3.5-4.5 mm, as for common drills.",
+                }
+            ],
             "notebook_notes": [f"Mock: round {request.round} plan point."],
         }
 
@@ -381,7 +400,15 @@ class MockLLM:
 
         return {
             "questions": [f"(da) {q}" for q in questions][:cap],
-            "ubs_questions": [f"(da) {q}" for q in questions if "drill" in q][:1],
+            "ubs_questions": [
+                {
+                    "index": q["index"],
+                    "question": f"(da) {q['question']}",
+                    "estimate": f"(da) {q['estimate']}",
+                    "affects": [],
+                }
+                for q in material.get("ubs_questions", [])
+            ],
             "disagreements": [
                 {"topic": d["topic"], "text": f"(da) {d['outcome']}"}
                 for d in material.get("disagreements", [])
@@ -400,6 +427,19 @@ class MockLLM:
                 for r in material.get("research", [])
             ],
         }
+
+    def _default_answers(self, request: LLMRequest) -> dict[str, Any]:
+        """The first number in an answer sets the first value the question affects."""
+        items = []
+        for q in request.meta.get("questions", []):
+            number = re.search(r"\d+(?:[.,]\d+)?", q["answer"])
+            if q["paths"] and number:
+                value = float(number.group().replace(",", "."))
+                changes = [{"path": q["paths"][0], "value": value, "quote": number.group()}]
+                items.append({"question_id": q["id"], "changes": changes})
+            else:
+                items.append({"question_id": q["id"], "note": "Mock: no number for the model."})
+        return {"items": items}
 
     def _default_notebook(self, request: LLMRequest) -> dict[str, Any]:
         notebook = dict(request.meta.get("notebook", {}))

@@ -57,6 +57,7 @@ class AgentCaller:
         self.new_sources: list[RetrievedSource] = []
         self.notes: list[str] = []
         self.call_searches = 0  # web searches made so far in the current call (all attempts)
+        self.call_queries: list[str] = []  # their queries
 
     def team_system(self) -> str:
         return f"{common_prompt()}\n\n# SPEC (compressed)\n\n{self.spec_text}"
@@ -126,6 +127,7 @@ class AgentCaller:
         errors: list[str] = []
         parsed: S | None = None
         self.call_searches = 0
+        self.call_queries = []
         for attempt in (1, 2):
             self.budget.check(worst_case_usd(request, self.config), reserve)
             try:
@@ -140,6 +142,7 @@ class AgentCaller:
             self.budget.charge(cost)
             self.new_sources += self.registry.add(result.web_results, self.round, agent_id)
             self.call_searches += result.usage.web_search_requests
+            self.call_queries += result.queries
             parsed, errors, followup = self._check(result, submission, tool_name, validate)
             content_record: dict[str, Any] = {"task": task if attempt == 1 else "(retry)"}
             content_record["submission"] = (

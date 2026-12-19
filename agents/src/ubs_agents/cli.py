@@ -1,4 +1,4 @@
-"""Command line: ubs-agents run | resume | db init."""
+"""Command line: ubs-agents run | resume | apply-answers | db init."""
 
 from __future__ import annotations
 
@@ -7,12 +7,26 @@ import os
 import sys
 from pathlib import Path
 
+from ubs_agents import answers
+from ubs_agents.budget import BudgetGuard
+from ubs_agents.calls import AgentCaller
 from ubs_agents.config import AgentConfig
 from ubs_agents.env import load_env_files
 from ubs_agents.llm.types import LLMClient
-from ubs_agents.orchestrator import REPO_ROOT, Orchestrator, RoundSummary
+from ubs_agents.orchestrator import (
+    QUESTIONS_PATH,
+    REPO_ROOT,
+    SPEC_PATH,
+    Orchestrator,
+    RoundSummary,
+)
+from ubs_agents.scenario_values import catalog
+from ubs_agents.sources import SourceRegistry
 from ubs_agents.store.base import DB_ENV, open_store
 from ubs_agents.store.records import RunRecord
+from ubs_agents.ubs_questions import QuestionsFile
+
+SCENARIO_PATH = REPO_ROOT / "data" / "greenfield_start.yaml"
 
 
 def _llm(config: AgentConfig, mock: bool) -> LLMClient:
@@ -50,6 +64,68 @@ def _print_run(run: RunRecord, runs_dir: Path) -> None:
         print(f"resume with: ubs-agents resume {run.id} --max-usd <new total>")
 
 
+def _display(path: Path) -> str:
+    try:
+        return str(path.resolve().relative_to(REPO_ROOT))
+    except ValueError:
+        return str(path)
+
+
+def apply_answers(args: argparse.Namespace) -> int:
+    questions = QuestionsFile.load(args.questions)
+    pending = questions.pending()
+    if not pending:
+        print(f"Ingen nye svar fra UBS i {_display(args.questions)}.")
+        return 0
+    questions_text = args.questions.read_text(encoding="utf-8")
+    scenario_text = args.scenario.read_text(encoding="utf-8")
+    values = catalog(scenario_text)
+    cache = (
+        args.runs_dir
+        / "_cache"
+        / (f"answers_plan_{answers.plan_key(questions_text, scenario_text)}.json")
+    )
+    plan = answers.load_plan(cache, pending)
+    if plan is None or not args.apply:
+        config = AgentConfig.load(args.config)
+        budget = BudgetGuard(args.max_usd, args.max_usd)
+        caller = AgentCaller(
+            run_id="apply-answers",
+            round_=0,
+            config=config,
+            llm=_llm(config, args.mock),
+            budget=budget,
+            registry=SourceRegistry(),
+            spec_text="",
+            briefing="",
+        )
+        fresh, errors = answers.make_plan(caller, pending, scenario_text)
+        cost = sum(r.cost_usd for r in caller.records)
+        print(answers.preview(fresh, values, _display(args.scenario)))
+        print(f"\nPris for at læse svarene: ${cost:.4f}")
+        if errors:
+            print("Bemærk: " + "; ".join(errors))
+        answers.save_plan(fresh, cache)
+        if args.apply:
+            print(
+                "\nFilerne er ændret siden sidste visning, så intet er ændret. Se ændringerne "
+                "ovenfor, og kør `ubs-agents apply-answers --apply` igen."
+            )
+            return 1
+        print(
+            "\nIntet er ændret endnu. Kør `uv run --project agents ubs-agents apply-answers "
+            "--apply` for at gennemføre præcis disse ændringer."
+        )
+        return 0
+    print(answers.preview(plan, values, _display(args.scenario)))
+    done = answers.apply_plan(plan, questions, args.scenario, args.spec)
+    cache.unlink(missing_ok=True)
+    print("\nAnvendt:")
+    print("\n".join(f"- {line}" for line in done))
+    print(f"Ændret: {_display(args.scenario)}, {_display(args.spec)}, {_display(args.questions)}.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ubs-agents", description="UBS Greenfield Sim agents")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -72,6 +148,19 @@ def main(argv: list[str] | None = None) -> int:
         cmd.add_argument("--mock", action="store_true", help="mock LLM: no API calls, no cost")
         cmd.add_argument("--language", choices=["da", "en"], help="month log language")
 
+    answers_cmd = commands.add_parser(
+        "apply-answers",
+        help="show which model values UBS's answers change; --apply makes the changes",
+    )
+    answers_cmd.add_argument("--questions", type=Path, default=QUESTIONS_PATH)
+    answers_cmd.add_argument("--scenario", type=Path, default=SCENARIO_PATH)
+    answers_cmd.add_argument("--spec", type=Path, default=SPEC_PATH)
+    answers_cmd.add_argument("--apply", action="store_true", help="make the changes shown")
+    answers_cmd.add_argument("--max-usd", type=float, default=0.25)
+    answers_cmd.add_argument("--config", type=Path, help="agent config YAML")
+    answers_cmd.add_argument("--runs-dir", type=Path, default=REPO_ROOT / "runs")
+    answers_cmd.add_argument("--mock", action="store_true", help="mock LLM: no API calls")
+
     db_cmd = commands.add_parser("db", help="database commands")
     db_cmd.add_argument("action", choices=["init"])
 
@@ -87,6 +176,8 @@ def main(argv: list[str] | None = None) -> int:
         PostgresStore(url).init_schema()
         print("database tables are ready")
         return 0
+    if args.command == "apply-answers":
+        return apply_answers(args)
 
     config = AgentConfig.load(args.config)
     if args.language:
@@ -98,8 +189,16 @@ def main(argv: list[str] | None = None) -> int:
         store=store,
         runs_dir=args.runs_dir,
         on_round=_print_round,
-        questions_file=None if args.mock else REPO_ROOT / "questions_for_ubs.md",
+        questions_file=None if args.mock else QUESTIONS_PATH,
     )
+    if not args.mock:
+        waiting = QuestionsFile.load(QUESTIONS_PATH).pending()
+        if waiting:
+            print(
+                f"Bemærk: {len(waiting)} svar fra UBS er ikke anvendt på modelværdierne endnu "
+                f"({', '.join(q.id for q in waiting)}). Kør `ubs-agents apply-answers`. "
+                "Teamet får svarene i briefingen."
+            )
     if args.command == "run":
         run = orchestrator.start(args.scenario, args.rounds, args.seed, args.max_usd, args.run_id)
     else:

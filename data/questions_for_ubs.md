@@ -1,0 +1,82 @@
+# Spørgsmål til UBS
+
+Spørgsmål, som simuleringen skal have svar på fra UBS. Filen er fælles for alle kørsler:
+teamet tilføjer nye spørgsmål med sit estimat, og briefingen viser dem i næste runde,
+så de ikke stilles igen.
+
+**Sådan svarer du:** skriv svaret efter `Svar fra UBS:` under spørgsmålet, gerne med tal
+og enhed. Kør derefter:
+
+    uv run --project agents ubs-agents apply-answers
+
+Kommandoen viser, hvilke værdier i scenariet og SPEC.md svarene vil ændre, uden at
+ændre noget. Med `--apply` gennemføres præcis de viste ændringer. Indtil da arbejder
+teamet med sit estimat og får svaret i briefingen.
+
+## Åbne
+
+### Q-002: Tæller 3.300 t-baselinen råvare, der færdigpilleres i kampagnevinduet? Hvad måles præcis?
+
+- Først stillet: kørsel `20261219-1155-greenfield_start-s1-e071`, runde 1
+- Teamets estimat imens: Ja: teamet og simulatoren regner de 3.300 t som råvare, der er færdigpilleret i kampagnevinduet (SPEC.md#campaign). Den gamle linje er kalibreret til 4.250 t pr. kampagne ud fra det.
+- Påvirker: `process_steps[cleaning_calibration].legacy.capacity_t_per_campaign` (nu 4250); samme YAML-anker for slibning, steeping og pillering; svaret kan kræve ny kalibrering
+- Svar fra UBS:
+
+### Q-003: Hvad er det reelle masseudbytte ved pillering, og hvilke udbytter gælder for de øvrige steps?
+
+- Først stillet: kørsel `20261219-1155-greenfield_start-s1-e071`, runde 1
+- Teamets estimat imens: Scenariets pladsholdere: pillering 3,0 (pillemasse pr. frømasse inkl. pilleringsmateriale), rensning/kalibrering 0,85, slibning 0,90, steeping og coating 1,0.
+- Påvirker: `sim_params.mass_yield.pelleting` (nu 3), `sim_params.mass_yield.cleaning_calibration` (nu 0.85), `sim_params.mass_yield.grinding` (nu 0.9), `sim_params.mass_yield.steeping` (nu 1), `sim_params.mass_yield.coating` (nu 1)
+- Svar fra UBS:
+
+### Q-004: Hvilke zoner (Z-PROD eller andre) ligger de gamle linjer i pr. step? Alle står nu i Z-PROD.
+
+- Først stillet: kørsel `20261219-1155-greenfield_start-s1-e071`, runde 1
+- Teamets estimat imens: Alle gamle linjer står i produktionshallen Z-PROD (4.800 m²); lageret Z-WH (2.400 m²) er frit til nye linjer.
+- Påvirker: ingen tal i modellen (de gamle linjers zone, nu Z-PROD for alle)
+- Svar fra UBS:
+
+### Q-005: Hvor mange operatører pr. skift bruger hver gammel linje pr. step?
+
+- Først stillet: kørsel `20261219-1155-greenfield_start-s1-e071`, runde 1
+- Teamets estimat imens: Scenariets pladsholdere: rensning/kalibrering 2, slibning 1, steeping 1, pillering 2, coating 2, pakning 2, palletering 1.
+- Påvirker: `process_steps[cleaning_calibration].legacy.operators_per_shift` (nu 2), `process_steps[grinding].legacy.operators_per_shift` (nu 1), `process_steps[steeping].legacy.operators_per_shift` (nu 1), `process_steps[pelleting].legacy.operators_per_shift` (nu 2), `process_steps[coating].legacy.operators_per_shift` (nu 2), `process_steps[packing].legacy.operators_per_shift` (nu 2), `process_steps[palletizing].legacy.operators_per_shift` (nu 1)
+- Svar fra UBS:
+
+### Q-006: Har UBS præferencerede leverandører eller datablade for de nuværende rense- og pilleringslinjer, og hvad er deres kapacitet, energiforbrug og vedligeholdelse?
+
+- Først stillet: kørsel `20261219-1155-greenfield_start-s1-e071`, runde 1
+- Teamets estimat imens: Ingen leverandørdata endnu: teamet søger selv efter datablade (fx Petkus, Cimbria, Westrup) og estimerer priser og leveringstider med interval og sikkerhed. Dagens energi og vedligehold: scenariets 60 kWh/t og 15 EUR/t.
+- Påvirker: `sim_params.legacy_energy_kwh_per_t` (nu 60), `sim_params.legacy_maintenance_eur_per_t` (nu 15)
+- Svar fra UBS:
+
+### Q-007: Hvilken el- og varmepris (EUR/kWh) og hvilke fast-/variable afgifter gælder for anlægget, inkl. moms eller ej?
+
+- Først stillet: kørsel `20261219-1155-greenfield_start-s1-e071`, runde 1
+- Teamets estimat imens: Scenariet: el 0,15 EUR/kWh inkl. nettarif og varme 0,06 EUR/kWh. Research R6 fandt ca. 0,12 EUR/kWh for erhverv i 2024 inkl. afgifter (Enerdata); ingen varmepris fundet.
+- Påvirker: `sim_params.electricity_eur_per_kwh` (nu 0.15), `sim_params.heat_eur_per_kwh` (nu 0.06)
+- Svar fra UBS:
+
+### Q-008: Bekræft kontrakteret råvarevolumen pr. kampagne (3.300 / 6.600 / 6.600 t) og andelen fra Frankrig/Italien.
+
+- Først stillet: kørsel `20261219-1155-greenfield_start-s1-e071`, runde 1
+- Teamets estimat imens: 3.300 t i kampagne 1, 6.600 t i kampagne 2 og 3; halvdelen fra Frankrig og halvdelen fra Italien.
+- Påvirker: `sim_params.raw_supply_t_by_campaign.1` (nu 3300), `sim_params.raw_supply_t_by_campaign.2` (nu 6600), `sim_params.raw_supply_t_by_campaign.3` (nu 6600), `sim_params.origin_fr_share` (nu 0.5)
+- Svar fra UBS:
+
+### Q-009: Findes der eksisterende silo- eller bin-kapacitet, der kan bruges til spiretest-hold?
+
+- Først stillet: kørsel `20261219-1155-greenfield_start-s1-e071`, runde 1
+- Teamets estimat imens: Nej: modellen har ingen buffere. Teamet regner med at købe buffere på ca. 1.100–1.200 t før pillering (eget skøn fra research R5, ikke kildebelagt).
+- Påvirker: ingen tal i modellen (nye buffere besluttes af teamet)
+- Svar fra UBS:
+
+## Besvaret
+
+### Q-001: Hvad er råvarens værdi pr. ton?
+
+- Først stillet: før kørslerne (Mikkel)
+- Teamets estimat imens: 4.000 EUR/t (pladsholder)
+- Påvirker: låst regel i SPEC.md#raw-material-value, ikke i scenariet
+- Svar fra UBS: 1.000.000 DKK/t (≈ 134.048 EUR/t ved 7,46 DKK/EUR). Kilde: UBS, bekræftet af Mikkel.
+- Anvendt: 2026-12-19: ny sektion SPEC.md#raw-material-value med 1.000.000 DKK/t

@@ -11,6 +11,7 @@ from typing import Any, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ubs_sim.engine.decisions import Decision
+from ubs_sim.figure import Confidence
 
 
 class Submission(BaseModel):
@@ -29,7 +30,15 @@ class FigureClaim(BaseModel):
         default=None, description="URL retrieved with web_search/web_fetch, or SPEC.md#anchor"
     )
     estimate_rationale: str | None = Field(
-        default=None, description="Why this estimate, when there is no source"
+        default=None,
+        description="When there is no source: the basis (comparable plants, order of "
+        "magnitude) and what you searched for without finding it",
+    )
+    interval: list[float] | None = Field(
+        default=None, description="Estimates only: [low, high] the real value lies in"
+    )
+    confidence: Confidence | None = Field(
+        default=None, description="Estimates only: how sure you are (low, medium, high)"
     )
 
     @model_validator(mode="after")
@@ -38,6 +47,19 @@ class FigureClaim(BaseModel):
             raise ValueError(
                 f"figure {self.name!r}: give exactly one of source_url or estimate_rationale"
             )
+        if self.estimate_rationale is None:
+            if self.interval is not None or self.confidence is not None:
+                raise ValueError(
+                    f"figure {self.name!r}: interval and confidence belong to estimates"
+                )
+            return self
+        if self.confidence is None or self.interval is None:
+            raise ValueError(
+                f"figure {self.name!r}: an estimate needs an interval [low, high] and a "
+                "confidence (low, medium or high)"
+            )
+        if len(self.interval) != 2 or not self.interval[0] <= self.value <= self.interval[1]:
+            raise ValueError(f"figure {self.name!r}: interval must be [low, high] around the value")
         return self
 
 
@@ -71,10 +93,17 @@ class ResearchResult(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     task_id: str
+    status: Literal["found", "partial", "nothing_found"] = Field(
+        description="found: the key numbers asked for; partial: some of them; nothing_found: none"
+    )
     findings: str = Field(description="What you found, with the key numbers")
+    queries: list[str] = Field(
+        default=[], description="The web_search queries you ran for this task, exactly as run"
+    )
     sources: list[str] = Field(default=[], description="URLs retrieved this round")
     nothing_found_reason: str | None = Field(
-        default=None, description="Exactly why nothing usable was found, if so"
+        default=None,
+        description="For partial or nothing_found: exactly what was not found, and why",
     )
 
 
@@ -144,11 +173,24 @@ class RejectedProposal(BaseModel):
     reason: str
 
 
+class UbsQuestionDraft(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    question: str = Field(description="A question only UBS (the plant's owner) can answer")
+    estimate: str = Field(
+        description="What the team works with until UBS answers: the value or assumption "
+        "and its basis"
+    )
+
+
 class DecisionSubmission(Submission):
     decisions: list[DecisionItem] = []
     rejected: list[RejectedProposal] = []
     disagreements: list[Disagreement] = []
     open_questions: list[str] = []
+    ubs_questions: list[UbsQuestionDraft] = Field(
+        default=[], description="New questions for UBS, each with the team's working estimate"
+    )
     notebook_notes: list[str] = Field(default=[], description="Plan points to remember")
 
 
@@ -205,17 +247,50 @@ class ResearchText(BaseModel):
     result: str
 
 
+class UbsQuestionText(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    index: int = Field(description="Index of the question in the material's ubs_questions")
+    question: str
+    estimate: str
+    affects: list[str] = Field(
+        default=[], description="Paths of the model values the answer would change"
+    )
+
+
 class LogNarrative(Submission):
     """The month log's written parts, in the log language."""
 
     questions: list[str] = Field(default=[], description="At most 8, most important first")
-    ubs_questions: list[str] = Field(default=[], description="Questions only UBS can answer")
+    ubs_questions: list[UbsQuestionText] = Field(
+        default=[], description="The team's new questions for UBS, translated"
+    )
     disagreements: list[DisagreementText] = []
     summary: str = ""
     decision_rationales: list[IndexedText] = []
     rejection_reasons: list[IndexedText] = []
     estimate_rationales: list[IndexedText] = []
     research: list[ResearchText] = []
+
+
+class AnswerChange(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    path: str = Field(description="Path of the model value, from the list of values")
+    value: float = Field(description="The new value, in the unit of the current value")
+    quote: str = Field(description="The words of UBS's answer that give this value, verbatim")
+
+
+class AnswerPlanItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    question_id: str
+    changes: list[AnswerChange] = []
+    note: str = Field(default="", description="Why nothing (or not more) changes, if so")
+
+
+class AnswerPlanSubmission(Submission):
+    items: list[AnswerPlanItem] = []
 
 
 def tool_schema(model: type[BaseModel]) -> dict[str, Any]:

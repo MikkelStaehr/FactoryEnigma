@@ -43,6 +43,11 @@ web_tools:
 # Server-side refusal fallback (beta server-side-fallback-2026-07-01) for these models.
 refusal_fallback_models: [claude-sonnet-5-5]
 
+# The controller's reserve for equipment ordered at an estimated price: a share of the
+# price, by the estimate's confidence, kept free in the capex budget until delivery
+# (SPEC.md#agent-team). The shares themselves are estimates.
+estimate_reserve: {high: 0.05, medium: 0.15, low: 0.30}
+
 log_language: da                    # da or en
 always_full_rounds: [1]
 full_round_events:                  # last round's events that force a full round

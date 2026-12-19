@@ -128,6 +128,17 @@ def parse_content(content: list[Any]) -> tuple[str, list[ToolCall], list[WebResu
     return "\n".join(t for t in texts if t), calls, web
 
 
+def search_queries(content: list[Any]) -> list[str]:
+    """The queries of every web_search the model ran (server tool calls)."""
+    queries = []
+    for block in content:
+        if _get(block, "type") == "server_tool_use" and _get(block, "name") == "web_search":
+            query = _get(_get(block, "input") or {}, "query")
+            if query:
+                queries.append(str(query))
+    return queries
+
+
 class AnthropicLLM:
     cache_namespace = "anthropic"
 
@@ -177,4 +188,5 @@ class AnthropicLLM:
             model=response.model,
             conversation=conversation,
             api_calls=calls,
+            queries=search_queries(content),
         )

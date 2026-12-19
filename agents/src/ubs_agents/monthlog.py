@@ -3,8 +3,9 @@
 1. ``gather`` collects the round's material from structured data, with fixed indexes.
 2. ``narrative`` has the summarizer model write the free-text parts in the log
    language: the open questions (at most N, prioritized, no duplicates, none the SPEC
-   or the briefing answers), the questions for UBS, disagreements, a summary, and
-   translations of rationales, reasons, estimates and research results.
+   or the briefing answers), the team's new questions for UBS with their estimates and
+   the model values they affect, disagreements, a summary, and translations of
+   rationales, reasons, estimates and research results.
 3. ``render`` builds the markdown and the database rows. Decisions, sources, numbers,
    staff, the report and costs always come from the material, never from the model.
 """
@@ -19,7 +20,8 @@ from typing import Any
 
 from ubs_agents.budget import BudgetExceeded
 from ubs_agents.calls import AgentCaller
-from ubs_agents.schemas import DisagreementText, LogNarrative
+from ubs_agents.scenario_values import ScenarioValue, format_number
+from ubs_agents.schemas import DisagreementText, LogNarrative, UbsQuestionText
 from ubs_agents.sources import RetrievedSource, SourceRegistry
 from ubs_agents.stages import RoundWork, dump_decision
 from ubs_agents.store.records import (
@@ -28,6 +30,7 @@ from ubs_agents.store.records import (
     MessageRecord,
     SourceRecord,
 )
+from ubs_agents.ubs_questions import Question
 from ubs_sim import FactoryState
 from ubs_sim.calendar import year_month
 from ubs_sim.engine import RoundReport
@@ -75,6 +78,9 @@ LABELS: dict[str, dict[str, str]] = {
         "col_what": "Hvad",
         "col_status": "Status",
         "col_result": "Resultat",
+        "col_queries": "Søgt efter",
+        "col_interval": "Interval",
+        "col_confidence": "Sikkerhed",
         "col_url": "Kilde",
         "col_used_for": "Brugt til",
         "col_agent": "Agent",
@@ -90,11 +96,19 @@ LABELS: dict[str, dict[str, str]] = {
         "by_controller": "controller",
         "by_validation": "validering",
         "by_simulator": "simulator",
-        "st_done": "fundet",
+        "st_found": "fundet",
+        "st_partial": "delvist",
         "st_nothing_found": "intet fundet",
         "st_not_done": "ikke udført",
+        "conf_low": "lav",
+        "conf_medium": "middel",
+        "conf_high": "høj",
         "no_research": "Ingen research-opgaver i runden.",
-        "ubs_added": "Nye spørgsmål tilføjet til questions_for_ubs.md: {n}.",
+        "ubs_added": "Nye spørgsmål tilføjet til {file}: {n}.",
+        "ubs_estimate": "Estimat imens",
+        "ubs_affects": "Påvirker",
+        "ubs_known": "står allerede som {id}",
+        "r_reserve": "Reserve for estimerede priser {held} · frit efter reserven {free}",
         "hired": "Ansat",
         "fired": "Fratrådt",
         "consultant_hours": "Konsulenttimer",
@@ -135,6 +149,9 @@ LABELS: dict[str, dict[str, str]] = {
         "col_what": "What",
         "col_status": "Status",
         "col_result": "Result",
+        "col_queries": "Searched for",
+        "col_interval": "Interval",
+        "col_confidence": "Confidence",
         "col_url": "Source",
         "col_used_for": "Used for",
         "col_agent": "Agent",
@@ -150,11 +167,19 @@ LABELS: dict[str, dict[str, str]] = {
         "by_controller": "controller",
         "by_validation": "validation",
         "by_simulator": "simulator",
-        "st_done": "found",
+        "st_found": "found",
+        "st_partial": "partial",
         "st_nothing_found": "nothing found",
         "st_not_done": "not done",
+        "conf_low": "low",
+        "conf_medium": "medium",
+        "conf_high": "high",
         "no_research": "No research tasks this round.",
-        "ubs_added": "New questions added to questions_for_ubs.md: {n}.",
+        "ubs_added": "New questions added to {file}: {n}.",
+        "ubs_estimate": "Estimate meanwhile",
+        "ubs_affects": "Affects",
+        "ubs_known": "already listed as {id}",
+        "r_reserve": "Reserve for estimated prices {held} · free after the reserve {free}",
         "hired": "Hired",
         "fired": "Left",
         "consultant_hours": "Consultant hours",
@@ -196,9 +221,11 @@ The material is JSON below, after the SPEC and the briefing the team had.
 - `questions`: at most {max_questions} of the team's open questions, most important first.
   Merge duplicates and near-duplicates into one. Leave out every question the SPEC or the
   briefing already answers.
-- `ubs_questions`: the questions only UBS (the plant's owner) can answer: facts about
-  today's plant, contracts, products, measurements, prices. Phrase each one for UBS. Leave
-  out questions the SPEC already answers. They may also appear in `questions`.
+- `ubs_questions`: the team's new questions for UBS (material `ubs_questions`, keep the
+  index). Translate the question, phrased for UBS, and the team's estimate. Leave out
+  those the SPEC or the briefing already answers, and those that ask the same as one of
+  the questions already in the UBS list below. `affects`: the paths (from the model
+  values below) of the numbers UBS's answer would change; empty if it changes none.
 - `disagreements`: one item per real disagreement: who meant what, who won and why.
 - `decision_rationales`, `rejection_reasons`, `estimate_rationales`: translate each item's
   text, keeping its index; be concise.
@@ -213,6 +240,12 @@ Do not invent anything that is not in the material. Call submit_log.
 # Briefing
 {briefing}
 
+# Questions already in the UBS list
+{existing}
+
+# Model values (path = value)
+{values}
+
 # Material (JSON)
 {material}"""
 
@@ -223,6 +256,12 @@ def _cell(text: Any) -> str:
 
 def _eur(value: float) -> str:
     return f"EUR {value:,.0f}"
+
+
+def _num(value: float) -> str:
+    if float(value).is_integer():
+        return f"{int(value):,}"
+    return f"{value:,.4f}".rstrip("0").rstrip(".")
 
 
 def _table(headers: list[str], rows: list[list[Any]]) -> str:
@@ -257,6 +296,7 @@ class Material:
     sources: list[dict[str, Any]] = field(default_factory=list)
     research: list[dict[str, Any]] = field(default_factory=list)
     questions: list[str] = field(default_factory=list)
+    ubs_questions: list[dict[str, Any]] = field(default_factory=list)
     disagreements: list[dict[str, Any]] = field(default_factory=list)
     discussion: list[dict[str, Any]] = field(default_factory=list)
 
@@ -286,6 +326,7 @@ class Material:
                 for r in self.research
             ],
             "questions": self.questions,
+            "ubs_questions": self.ubs_questions,
             "disagreements": self.disagreements,
             "discussion": self.discussion,
         }
@@ -344,14 +385,19 @@ def gather(work: RoundWork, report: RoundReport) -> Material:
                 {
                     "index": len(m.estimates),
                     "name": f.name,
-                    "value": f"{f.value:g}{unit}",
+                    "value": f"{_num(f.value)}{unit}",
+                    "interval": (
+                        f"{_num(f.interval[0])}-{_num(f.interval[1])}{unit}" if f.interval else "-"
+                    ),
+                    "confidence": f.confidence,
                     "rationale": f.estimate,
                     "agent": f.agent_id,
                 }
             )
     for o in work.research:
         result = o.result
-        for url in result.sources if result and o.status == "done" else []:
+        usable = result is not None and o.status in ("found", "partial")
+        for url in result.sources if usable else []:
             seen_sources.setdefault(
                 (url, o.task.id),
                 {"url": url, "used_for": f"research {o.task.id}", "agent": o.task.agent},
@@ -365,7 +411,8 @@ def gather(work: RoundWork, report: RoundReport) -> Material:
                 "status": o.status,
                 "findings": result.findings if result else "",
                 "reason": (result.nothing_found_reason if result else None) or o.note,
-                "sources": result.sources if result and o.status == "done" else [],
+                "sources": result.sources if usable else [],
+                "queries": result.queries if result else [],
                 "searches": o.searches,
             }
         )
@@ -374,6 +421,10 @@ def gather(work: RoundWork, report: RoundReport) -> Material:
     raw_questions = [q for _, q in work.questions] + [c for _, c in work.concerns]
     raw_questions += sub.open_questions if sub else []
     m.questions = dedupe(raw_questions)
+    m.ubs_questions = [
+        {"index": i, "question": q.question, "estimate": q.estimate}
+        for i, q in enumerate(sub.ubs_questions if sub else [])
+    ]
     m.disagreements = [d.model_dump() for d in sub.disagreements] if sub else []
     m.discussion = [
         {
@@ -396,6 +447,7 @@ def _fallback(material: Material, max_questions: int) -> LogNarrative:
     """Untranslated, straight from the material (no model available)."""
     return LogNarrative(
         questions=material.questions[:max_questions],
+        ubs_questions=[UbsQuestionText(**q) for q in material.ubs_questions],
         disagreements=[
             DisagreementText(
                 topic=d["topic"], text=f"{d['outcome']} ({d.get('winner') or '-'}: {d['why']})"
@@ -406,17 +458,32 @@ def _fallback(material: Material, max_questions: int) -> LogNarrative:
 
 
 def narrative(
-    caller: AgentCaller, material: Material, language: str, max_questions: int
+    caller: AgentCaller,
+    material: Material,
+    language: str,
+    max_questions: int,
+    existing: list[str] | None = None,
+    values: dict[str, ScenarioValue] | None = None,
 ) -> LogNarrative:
     payload = material.for_model()
     if not any(payload.values()):
         return LogNarrative()
     task_ids = {r["task_id"] for r in material.research}
+    values = values or {}
+    n_ubs = len(material.ubs_questions)
 
     def check(story: LogNarrative) -> list[str]:
         problems = []
         if len(story.questions) > max_questions:
             problems.append(f"give at most {max_questions} questions, most important first")
+        bad_ubs = [q.index for q in story.ubs_questions if not 0 <= q.index < n_ubs]
+        if bad_ubs:
+            problems.append(f"ubs_questions: unknown indexes {bad_ubs}")
+        unknown_paths = sorted({p for q in story.ubs_questions for p in q.affects} - set(values))
+        if unknown_paths:
+            problems.append(
+                f"ubs_questions: {unknown_paths} are not model values; use paths from the list"
+            )
         for name, items, size in (
             ("decision_rationales", story.decision_rationales, len(material.decisions)),
             ("rejection_reasons", story.rejection_reasons, len(material.rejections)),
@@ -441,6 +508,11 @@ def narrative(
                 max_questions=max_questions,
                 spec=caller.spec_text,
                 briefing=caller.briefing,
+                existing="\n".join(f"- {q}" for q in existing or []) or "(none)",
+                values="\n".join(
+                    f"- {v.path} = {format_number(v.value)} ({v.basis})" for v in values.values()
+                )
+                or "(none)",
                 material=json.dumps(payload, ensure_ascii=False),
             ),
             submission=LogNarrative,
@@ -467,8 +539,18 @@ def narrative(
             i for i in story.estimate_rationales if 0 <= i.index < len(material.estimates)
         ]
         story.research = [r for r in story.research if r.task_id in task_ids]
+        story.ubs_questions = [q for q in story.ubs_questions if 0 <= q.index < n_ubs]
+        for q in story.ubs_questions:
+            q.affects = [p for p in q.affects if p in values]
     story.questions = dedupe(story.questions)[:max_questions]
-    story.ubs_questions = dedupe(story.ubs_questions)
+    seen: set[str] = set()
+    unique = []
+    for q in story.ubs_questions:
+        key = _norm(q.question)
+        if key and key not in seen:
+            seen.add(key)
+            unique.append(q)
+    story.ubs_questions = unique
     return story
 
 
@@ -488,9 +570,15 @@ def render(
     messages: list[MessageRecord],
     registry: SourceRegistry,
     new_sources: list[RetrievedSource],
-    ubs_added: int,
+    ubs: list[tuple[UbsQuestionText, Question, bool]],
+    ubs_file: str,
+    reserve: tuple[float, float],
 ) -> tuple[str, list[LogEntryRecord], list[DecisionRecord], list[SourceRecord]]:
-    """Markdown for the round, plus the rows for log_entries, decisions and sources."""
+    """Markdown for the round, plus the rows for log_entries, decisions and sources.
+
+    ``ubs`` holds the team's questions for UBS with their entry in the questions file and
+    whether they were new; ``reserve`` is (reserve held for estimated prices, free budget).
+    """
     t = LABELS[language]
     year, month = year_month(round_)
     cost = sum(m.cost_usd for m in messages)
@@ -523,6 +611,7 @@ def render(
         text = research_text.get(r["task_id"])
         result = text.result if text else (r["findings"] or r["reason"] or "-")
         links = ", ".join(f"[{registry.title(u) or u}]({u})" for u in r["sources"]) or "-"
+        queries = "; ".join(f"«{q}»" for q in r["queries"]) or "-"
         rows.append(
             [
                 r["task_id"],
@@ -531,6 +620,7 @@ def render(
                 text.why if text else r["why"],
                 t[f"st_{r['status']}"],
                 result,
+                queries,
                 links,
             ]
         )
@@ -543,6 +633,7 @@ def render(
                 t["col_why"],
                 t["col_status"],
                 t["col_result"],
+                t["col_queries"],
                 t["col_url"],
             ],
             rows,
@@ -552,10 +643,19 @@ def render(
     )
 
     sections["questions"] = "\n".join(f"- {q}" for q in story.questions) or t["none"]
+    ubs_lines = []
+    for text, entry, new in ubs:
+        if not new:
+            ubs_lines.append(f"- {text.question} ({t['ubs_known'].format(id=entry.id)})")
+            continue
+        affects = f" *{t['ubs_affects']}:* {entry.affects}." if entry.paths else ""
+        ubs_lines.append(
+            f"- **{entry.id}** {entry.text} *{t['ubs_estimate']}:* {entry.estimate}{affects}"
+        )
     sections["ubs_questions"] = (
-        ("\n".join(f"- {q}" for q in story.ubs_questions) or t["none"])
+        ("\n".join(ubs_lines) or t["none"])
         + "\n\n"
-        + t["ubs_added"].format(n=ubs_added)
+        + t["ubs_added"].format(file=ubs_file, n=sum(1 for _, _, new in ubs if new))
     )
     sections["disagreements"] = (
         "\n".join(f"- **{d.topic}**: {d.text}" for d in story.disagreements) or t["none"]
@@ -570,11 +670,28 @@ def render(
     ) + t["retrieved"].format(n=len(new_sources))
 
     rows = [
-        [e["name"], e["value"], est.get(e["index"], e["rationale"]), e["agent"]]
+        [
+            e["name"],
+            e["value"],
+            e["interval"],
+            t[f"conf_{e['confidence']}"] if e["confidence"] else "-",
+            est.get(e["index"], e["rationale"]),
+            e["agent"],
+        ]
         for e in material.estimates
     ]
     sections["estimates"] = (
-        _table([t["col_figure"], t["col_value"], t["col_why"], t["col_agent"]], rows)
+        _table(
+            [
+                t["col_figure"],
+                t["col_value"],
+                t["col_interval"],
+                t["col_confidence"],
+                t["col_why"],
+                t["col_agent"],
+            ],
+            rows,
+        )
         if rows
         else t["none"]
     )
@@ -625,6 +742,7 @@ def render(
                 opex=_eur(e.opex_eur),
                 capex=_eur(e.capex_eur),
             ),
+            t["r_reserve"].format(held=_eur(reserve[0]), free=_eur(reserve[1] - reserve[0])),
             t["r_i45"].format(n=report.industry45_met),
             t["r_events"].format(
                 e=", ".join(f"{k} x{n}" for k, n in sorted(events.items())) or "-"

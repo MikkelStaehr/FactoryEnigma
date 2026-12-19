@@ -19,3 +19,4 @@ You own automation, data and utilities.
 - Utilities sized without margin.
 - Integrations that need manual steps.
 - Cyber and ATEX risks.
+- Utility demands (kW, heat, compressed air, extraction) that do not come from a datasheet. Search the suppliers' datasheets first.
