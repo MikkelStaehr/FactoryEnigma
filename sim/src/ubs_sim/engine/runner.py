@@ -24,7 +24,7 @@ from ubs_sim.engine.report import (
 )
 from ubs_sim.enums import LINE_STAGES, FlowStage, LotStatus, MachineStatus
 from ubs_sim.models import FactoryState, Lot
-from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, RULES, TOTAL_ROUNDS
+from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, RULES, TOTAL_ROUNDS, raw_material_eur_per_t
 
 Plan = dict[int, list[Any]]  # round -> decisions
 
@@ -102,7 +102,7 @@ def _write_off_unfinished(
         kind=kind,
         lots=len(lost),
         raw_t=tons,
-        eur=round(tons * state.sim_params.raw_material_eur_per_t.value, 2),
+        eur=round(tons * raw_material_eur_per_t(), 2),
     )
 
 

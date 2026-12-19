@@ -63,6 +63,15 @@ Raw seed arrives from France and Italy, lightly pre-cleaned at origin, in batche
 - **(locked)** Coating and packing run all year. Coating is done to order.
 - All processed seed is sold.
 
+## Raw material value
+
+**(locked)** One ton of raw seed is worth **1,000,000 DKK** (≈ **134,048 EUR** at the locked rate of 7.46 DKK per EUR).
+
+Source: "UBS, bekræftet af Mikkel 2026-12-19".
+
+- **Use:** this value is booked as opex for raw seed that is written off because it was not pelleted in time (see [Raw material arrivals](#raw-material-arrivals)). Write-offs therefore weigh heavily in cost per unit.
+- **In the model:** `RULES.raw_material_dkk_per_t` is a Figure with source `SPEC.md#raw-material-value`. The EUR value is derived with the locked exchange rate.
+
 ## Greenfield and budget
 
 - **(locked)** The factory is rebuilt in the existing building, where factory and warehouse share one roof. All existing equipment is removed (see [Legacy equipment](#legacy-equipment) for the transition).
@@ -255,7 +264,7 @@ The decisions file maps each round to a list of actions.
   Both work the same way:
   - The lots get status `written_off`.
   - Their raw tons are reported as `raw_written_off_t`, and each write-off is listed in the report's `write_offs` with the campaign it belongs to.
-  - The value (raw tons × `raw_material_eur_per_t`, an estimate) is booked as opex.
+  - The value (raw tons × the [raw material value](#raw-material-value), 1,000,000 DKK ≈ 134,048 EUR per ton) is booked as opex.
 
   Raw stock therefore never grows from campaign to campaign, and every campaign's lost seed is counted. Pelleted seed is finished and is never written off.
 
@@ -426,7 +435,7 @@ Per round, the simulator posts:
 | Energy (opex) | Electricity kWh × `electricity_eur_per_kwh`, plus heat kWh × `heat_eur_per_kwh`. |
 | Maintenance (opex) | `maintenance_eur_per_year` ÷ 12 for operational machines and ready utility units. Legacy is charged per raw ton. |
 | Storage (opex) | Average tons in buffers and today's storage (not the raw yard) × `storage_eur_per_t_month`. |
-| Write-off (opex) | Raw tons written off × `raw_material_eur_per_t`. |
+| Write-off (opex) | Raw tons written off × the [raw material value](#raw-material-value) (1,000,000 DKK ≈ 134,048 EUR per ton). |
 | Raw material purchases (opex) | Not in scope yet (TODO). |
 | Project wages (capex) | Project roles and consultants, every round. |
 | Depreciation (non-cash) | Straight-line from the round an asset becomes ready, over its useful life. Project wages are not depreciated (TODO). |
@@ -531,7 +540,6 @@ Loading a state fails if any of these is broken:
 - [ ] **What 3,300 t measures:** confirm that UBS's 3,300 t is raw seed finished in pelleting in the campaign window, then re-calibrate if needed.
 - [ ] **Lots per campaign:** how many lots there are per campaign, and how lots relate to the 1–35 t arrival batches (one batch = one lot for now).
 - [ ] **Raw material arrival:** the contracted volumes (3,300 / 6,600 / 6,600 t), the arrival months and the batch size distribution are estimates.
-- [ ] **Raw material price:** `raw_material_eur_per_t` (4,000 EUR now) is a placeholder. It only values written-off seed.
 - [ ] **Other tests:** which tests besides germination exist, with their durations and transitions.
 - [ ] **Test results:** all germination tests pass for now. Add failure rates and what happens to failed lots.
 - [ ] **Faster holds:** `hold_days` can be reduced per step, but no investment does it yet.
@@ -552,6 +560,6 @@ Loading a state fails if any of these is broken:
 - [ ] **Scoring:** how the three score components are weighted or combined.
 - [ ] **Depreciation:** useful lives per asset class, and whether project team costs are capitalised (depreciated) or left out of cost per unit.
 - [ ] **Payments:** orders book their full price in the order round. A payment schedule (deposit, delivery, acceptance) may follow.
-- [ ] **Raw material cost:** the purchase cost of raw seed is not in opex yet (only write-offs are valued).
+- [ ] **Raw material cost:** the raw seed value is known (see [Raw material value](#raw-material-value)), but raw seed purchases are not in opex yet; only write-offs are booked. Decide whether cost per unit should include the raw seed itself.
 - [ ] **Agent team:** confirm the triage rule for light rounds, the size of the discussion, and whether the project manager may revise the list after the controller's review (today the rejected items are simply removed).
 - [ ] **Storage of delivered machines:** a machine waiting between delivery and `install_start_round` takes no space now. It may later need to occupy (and pay for) warehouse space.

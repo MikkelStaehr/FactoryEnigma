@@ -66,7 +66,7 @@ class WriteOffReport(ReportModel):
     kind: Literal["next_campaign", "end_of_game"]
     lots: int
     raw_t: float
-    eur: float  # raw_t x raw_material_eur_per_t, booked as opex
+    eur: float  # raw_t x the raw material value (SPEC.md#raw-material-value), as opex
 
 
 class DecisionOutcome(ReportModel):

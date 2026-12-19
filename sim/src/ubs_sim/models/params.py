@@ -44,7 +44,6 @@ class ShiftPattern(SimModel):
 class SimParams(SimModel):
     # Raw material (SPEC.md#raw-material-arrivals)
     raw_supply_t_by_campaign: dict[int, NonNegativeFigure]  # contracted in advance
-    raw_material_eur_per_t: NonNegativeFigure  # values raw seed that is written off
     opening_stock_raw_t: NonNegativeFigure  # pelleted stock at the start (scenario lots)
     arrival_share_by_month: dict[int, ShareFigure]  # calendar month -> share of supply
     steeping_share: ShareFigure  # share of lots that need steeping

@@ -31,6 +31,7 @@ from .conftest import GREENFIELD_PATH, move_cleaner_to_new_hall, step_data, tagg
 CLEANING = FlowStage.CLEANING_CALIBRATION
 CORE_MONTHLY_EUR = (500 + 3 * 350) * 1924 / 12 / 7.46
 OPERATOR_MONTHLY_EUR = 240 * 1924 / 12 / 7.46
+RAW_EUR_PER_T = 1_000_000 / 7.46  # SPEC.md#raw-material-value
 
 
 def raw_lot(lot_id: str, tons: float = 20.0, location: str | None = None) -> dict[str, Any]:
@@ -490,7 +491,9 @@ def test_unpelleted_seed_is_written_off_when_the_next_campaign_arrives(
     for lot_id in ("OLD-RAW", "OLD-HOLD", "OLD-PELLETING"):
         assert lot_by_id(new_state, lot_id).status is LotStatus.WRITTEN_OFF
     assert report.raw_written_off_t == pytest.approx(45.0)
-    assert report.economics.opex_by_category[OpexCategory.WRITE_OFF] == pytest.approx(45 * 4000)
+    assert report.economics.opex_by_category[OpexCategory.WRITE_OFF] == pytest.approx(
+        45 * RAW_EUR_PER_T
+    )
     assert any(e.kind == "raw_write_off" for e in report.events)
     # Pelleted stock is finished seed and is kept; this campaign's new seed arrives.
     assert lot_by_id(new_state, "STOCK-001").status is not LotStatus.WRITTEN_OFF
@@ -578,7 +581,9 @@ def test_unpelleted_seed_is_written_off_when_the_game_ends(greenfield: FactorySt
     [write_off] = report.write_offs
     assert (write_off.campaign, write_off.kind, write_off.lots) == (3, "end_of_game", 2)
     assert report.raw_written_off_t == pytest.approx(30.0)
-    assert report.economics.opex_by_category[OpexCategory.WRITE_OFF] == pytest.approx(30 * 4000)
+    assert report.economics.opex_by_category[OpexCategory.WRITE_OFF] == pytest.approx(
+        30 * RAW_EUR_PER_T
+    )
     assert [e.kind for e in report.events if "write_off" in e.kind] == ["end_of_game_write_off"]
 
     [campaign_3] = campaign_results([report])

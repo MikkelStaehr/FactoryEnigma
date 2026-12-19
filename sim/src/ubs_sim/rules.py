@@ -47,6 +47,9 @@ class GameRules(BaseModel):
     dkk_per_eur: Figure
     hourly_rate_dkk: dict[WageClass, Figure]
 
+    # Raw material (SPEC.md#raw-material-value)
+    raw_material_dkk_per_t: Figure
+
 
 RULES = GameRules(
     total_rounds=_spec(38, "time"),
@@ -71,6 +74,7 @@ RULES = GameRules(
         WageClass.MANAGEMENT: _spec(500, "staff-and-wages"),
         WageClass.CONSULTANT: _spec(2000, "staff-and-wages"),
     },
+    raw_material_dkk_per_t=_spec(1_000_000, "raw-material-value"),
 )
 
 TOTAL_ROUNDS: int = int(RULES.total_rounds.value)
@@ -121,6 +125,11 @@ def hourly_rate_dkk(wage_class: WageClass) -> float:
 
 def hourly_rate_eur(wage_class: WageClass) -> float:
     return hourly_rate_dkk(wage_class) / RULES.dkk_per_eur.value
+
+
+def raw_material_eur_per_t() -> float:
+    """Value of one ton of raw seed in EUR (1,000,000 DKK at the locked exchange rate)."""
+    return RULES.raw_material_dkk_per_t.value / RULES.dkk_per_eur.value
 
 
 def monthly_hours() -> float:

@@ -294,11 +294,6 @@ sim_params:
     1: {value: 3300, estimate: "TODO: confirm contracted raw seed for campaign 1 (today's volume)."}
     2: {value: 6600, estimate: "TODO: confirm contracted raw seed for campaign 2 (the target)."}
     3: {value: 6600, estimate: "TODO: confirm contracted raw seed for campaign 3 (the target)."}
-  raw_material_eur_per_t:
-    value: 4000
-    estimate: >-
-      TODO: contract price per raw ton. Placeholder used only to value raw seed that
-      is written off because it was not pelleted before the next campaign's seed arrived.
   opening_stock_raw_t:
     value: 3300
     estimate: >-

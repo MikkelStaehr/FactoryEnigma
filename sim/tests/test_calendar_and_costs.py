@@ -176,3 +176,12 @@ def test_ledger_totals(populated: FactoryState) -> None:
     assert populated.committed_capex_eur() == pytest.approx(
         ledger.capex_eur() + populated.committed_wages_eur()
     )
+
+
+def test_raw_material_value_is_locked() -> None:
+    from ubs_sim.rules import raw_material_eur_per_t
+
+    value = RULES.raw_material_dkk_per_t
+    assert value.value == 1_000_000
+    assert value.source == "SPEC.md#raw-material-value"
+    assert raw_material_eur_per_t() == pytest.approx(134_048.26, abs=0.01)
