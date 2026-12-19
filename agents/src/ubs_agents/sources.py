@@ -37,19 +37,29 @@ class RetrievedSource:
 @dataclass
 class SourceRegistry:
     retrieved: dict[str, RetrievedSource] = field(default_factory=dict)
+    fetched: set[str] = field(default_factory=set)  # read in full with web_fetch
 
     def add(self, results: list[WebResult], round_: int, agent_id: str) -> list[RetrievedSource]:
+        """Register results; returns the new sources, including a known URL fetched now
+        for the first time (so the fetch is stored too)."""
         new = []
         for result in results:
             key = normalize(result.url)
-            if key not in self.retrieved:
-                source = RetrievedSource(result.url, result.title, result.kind, round_, agent_id)
-                self.retrieved[key] = source
-                new.append(source)
+            first_fetch = result.kind == "fetch" and key not in self.fetched
+            if key in self.retrieved and not first_fetch:
+                continue
+            source = RetrievedSource(result.url, result.title, result.kind, round_, agent_id)
+            self.retrieved[key] = source
+            if first_fetch:
+                self.fetched.add(key)
+            new.append(source)
         return new
 
     def known(self, url: str) -> bool:
         return is_spec_ref(url) or normalize(url) in self.retrieved
+
+    def was_fetched(self, url: str) -> bool:
+        return normalize(url) in self.fetched
 
     def title(self, url: str) -> str | None:
         source = self.retrieved.get(normalize(url))

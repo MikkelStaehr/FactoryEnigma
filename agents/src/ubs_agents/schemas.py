@@ -83,6 +83,11 @@ class ResearchTask(BaseModel):
     agent: str = Field(description="Staff id of the member who researches it")
     what: str = Field(description="Exactly what to find out")
     why: str = Field(description="Which decision it unblocks")
+    equipment: bool = Field(
+        default=False,
+        description="true if the task asks for data on machines or units (capacity, power, "
+        "dimensions, price)",
+    )
 
 
 class ResearchPlanSubmission(Submission):
@@ -94,13 +99,20 @@ class ResearchResult(BaseModel):
 
     task_id: str
     status: Literal["found", "partial", "nothing_found"] = Field(
-        description="found: the key numbers asked for; partial: some of them; nothing_found: none"
+        description="found: the task is done (an equipment task: capacity, kW and dimensions "
+        "from a fetched datasheet or product page, and a price); partial: something is still "
+        "missing; nothing_found: none of it"
     )
     findings: str = Field(description="What you found, with the key numbers")
     queries: list[str] = Field(
         default=[], description="The web_search queries you ran for this task, exactly as run"
     )
     sources: list[str] = Field(default=[], description="URLs retrieved this round")
+    datasheets: list[str] = Field(
+        default=[],
+        description="Equipment task: the datasheets or product pages you fetched with "
+        "web_fetch that the capacity, kW and dimensions come from",
+    )
     nothing_found_reason: str | None = Field(
         default=None,
         description="For partial or nothing_found: exactly what was not found, and why",

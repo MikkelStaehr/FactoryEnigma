@@ -397,7 +397,8 @@ def gather(work: RoundWork, report: RoundReport) -> Material:
     for o in work.research:
         result = o.result
         usable = result is not None and o.status in ("found", "partial")
-        for url in result.sources if usable else []:
+        used = list(dict.fromkeys([*result.sources, *result.datasheets])) if result else []
+        for url in used if usable else []:
             seen_sources.setdefault(
                 (url, o.task.id),
                 {"url": url, "used_for": f"research {o.task.id}", "agent": o.task.agent},
@@ -411,7 +412,7 @@ def gather(work: RoundWork, report: RoundReport) -> Material:
                 "status": o.status,
                 "findings": result.findings if result else "",
                 "reason": (result.nothing_found_reason if result else None) or o.note,
-                "sources": result.sources if usable else [],
+                "sources": used if usable else [],
                 "queries": result.queries if result else [],
                 "searches": o.searches,
             }

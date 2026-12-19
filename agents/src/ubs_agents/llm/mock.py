@@ -212,7 +212,14 @@ class MockLLM:
             id=f"toolu_mock_{next(self._ids)}", name=request.submit_tool.name, input=payload
         )
         searching = bool(request.web_searches) and request.agent_id not in self.no_search
-        web = [WebResult(MOCK_URL, "Mock cleaner datasheet", "search")] if searching else []
+        web = (  # found by a search, then read with web_fetch
+            [
+                WebResult(MOCK_URL, "Mock cleaner datasheet", "search"),
+                WebResult(MOCK_URL, "Mock cleaner datasheet", "fetch"),
+            ]
+            if searching
+            else []
+        )
         queries = (
             [f"mock search {t['id']}" for t in request.meta.get("tasks", [])] or ["mock search"]
             if searching
@@ -275,6 +282,7 @@ class MockLLM:
                     "agent": agent,
                     "what": what,
                     "why": "Mock: needed before ordering.",
+                    "equipment": True,
                 }
                 for i, (agent, what) in enumerate(wanted, start=1)
                 if agent in agents
@@ -288,9 +296,10 @@ class MockLLM:
             {
                 "task_id": task["id"],
                 "status": "found",
-                "findings": "Mock: 4 t/h, EUR 850,000, 4 months.",
+                "findings": "Mock: 4 t/h, 15 kW, 3 x 2 x 2.5 m, EUR 850,000, 4 months.",
                 "queries": [f"mock search {task['id']}"],
                 "sources": [MOCK_URL],
+                "datasheets": [MOCK_URL],
             }
             for task in request.meta.get("tasks", [])
         ]

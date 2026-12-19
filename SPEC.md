@@ -348,15 +348,18 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
 1. **Triage.** A full round has research, proposals and discussion. A light round has the project manager alone, with no research. The first round of a run, configured rounds and rounds after certain events or rejected decisions are always full. Otherwise the project manager chooses, using the summarizer model.
 2. **Briefing.** Every agent gets:
    - the compressed SPEC,
-   - a summary of the state, including the campaign windows, intake cutoff dates, the raw material value and the reserve for estimated prices,
+   - a summary of the state, including the campaign windows, intake cutoff dates, the raw material value, the reserve for estimated prices and each legacy line's capacity (raw t per campaign or year, and per working hour), to compare found machines with,
    - last month's report and the team notebook,
    - the questions for UBS, with the team's estimates and UBS's answers,
    - the supplier websites for seed processing (agent config), which agents fetch directly.
-3. **Research plan (full rounds).** The project manager hands out concrete research tasks (who, what, why), based on the notebook and the data the catalog still lacks. There is a cap on tasks per round and per member.
+3. **Research plan (full rounds).** The project manager hands out concrete research tasks (who, what, why), based on the notebook and the data the catalog still lacks, and marks the equipment tasks (data on machines or units). There is a cap on tasks per round and per member.
 4. **Proposals (full rounds).** Each agent researches with web search and web fetch, up to a quota per round, and proposes decisions with rationales and figures.
    - An agent with research tasks runs at least one web search of its own per task. For equipment data it fetches the supplier websites and searches for datasheets and product pages, not general overviews.
    - For each task it reports its own status (found, partial or nothing found), the findings, the search queries it ran for the task and the sources it used. The queries are checked against the searches the agent actually ran.
    - Partial and nothing found must say exactly what was not found and why.
+   - **When an equipment task is done.** It is found when the agent has capacity, power (kW) and dimensions from a datasheet or product page it fetched with web_fetch, and a price (from a source, or an estimate with an interval). Until then it is partial, and the agent keeps searching and fetching until the task is done or its quota is used. The prompt states this as a goal, not as a number of searches or fetches.
+   - The code checks only that an equipment task reported as found names fetched pages for its technical numbers (`datasheets`). If not, the agent gets one retry; after that the task counts as partial, with a note.
+   - The process engineer compares every capacity it finds with the legacy line for that step, flags machines that look out of scale with today's plant, and checks whether they are laboratory or pilot models.
    - If a report breaks these rules, the agent gets one retry. After that, the task is logged as not done.
 5. **Discussion (full rounds).** The project manager challenges proposals over up to N exchanges, but never their own proposals. A risk manager, if employed, first challenges the largest proposals.
 6. **Decision.** The project manager submits the decision list.

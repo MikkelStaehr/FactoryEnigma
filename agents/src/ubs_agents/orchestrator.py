@@ -175,6 +175,8 @@ class Orchestrator:
                 normalize(row.url),
                 RetrievedSource(row.url, row.title, row.kind, row.round, row.agent_id),
             )
+            if row.kind == "fetch":
+                registry.fetched.add(normalize(row.url))
         last_round = run.start_round + run.target_rounds - 1
         first_round = state.current_round
         values = catalog(Path(run.scenario).read_text(encoding="utf-8"))

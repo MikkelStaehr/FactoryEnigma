@@ -14,8 +14,8 @@ from ubs_agents.ubs_questions import QuestionsFile
 from ubs_sim import FactoryState
 from ubs_sim.calendar import campaign_of, campaign_window, year_month
 from ubs_sim.engine import RoundReport
-from ubs_sim.engine.shifts import campaign_end
-from ubs_sim.enums import CostCenter, FlowStage, LotStatus
+from ubs_sim.engine.shifts import campaign_end, legacy_rate_raw_t_per_h
+from ubs_sim.enums import YEAR_ROUND_STAGES, CostCenter, FlowStage, LotStatus
 from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, TOTAL_ROUNDS, raw_material_eur_per_t
 
 MONTHS = "January February March April May June July August September October November December"
@@ -93,7 +93,13 @@ def state_summary(state: FactoryState, reserve_shares: dict[str, float] | None =
         lines.append(f"- {s.id}: {s.role.value} ({center}{extra})")
 
     specs = {s.id: s for s in state.machine_catalog}
-    lines += ["", "### Process steps"]
+    lines += [
+        "",
+        "### Process steps",
+        "Legacy capacity is today's plant (raw-seed tons; the rate spreads it over the "
+        "working hours of campaign 1, or of a year for year-round steps). Compare the "
+        "capacity of any machine you find with it.",
+    ]
     for step in state.process_steps:
         legacy = step.legacy
         if legacy is None:
@@ -104,6 +110,13 @@ def state_summary(state: FactoryState, reserve_shares: dict[str, float] | None =
             legacy_text = f"legacy removed in round {legacy.removal_round}"
         else:
             legacy_text = f"legacy until round {legacy.removal_round} (zone {legacy.zone_id})"
+        if legacy is not None:
+            per = "year" if step.stage in YEAR_ROUND_STAGES else "campaign"
+            rate = legacy_rate_raw_t_per_h(step.stage, legacy, state.start_date, state.sim_params)
+            legacy_text += (
+                f", capacity {legacy.capacity_t_per_campaign.value:,.0f} raw t per {per} "
+                f"= {rate:.2f} raw t per working hour"
+            )
         lines.append(f"- {step.stage.value}: {legacy_text}; lines: {len(step.lines)}")
         for line in step.lines:
             on_line = [m for m in state.machines if m.line_id == line.id]

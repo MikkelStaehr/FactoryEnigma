@@ -122,23 +122,34 @@ The notebook's open questions are in the briefing above.
 Hand out up to {max_tasks} concrete research tasks, at most {per_agent} per member, to
 the member whose area it is (any staff id: {agents}). For each: who, exactly what to find
 (e.g. "capacity, price, lead time and power of seed cleaning/calibration lines for 2-4
-t/h") and why: which decision it unblocks now. Prefer tasks that let the team order the
-long-lead items in time for campaign 2. Call submit_research_plan."""
+t/h") and why: which decision it unblocks now. Mark a task `equipment: true` when it asks
+for data on machines or units (capacity, power, dimensions, price). Prefer tasks that let
+the team order the long-lead items in time for campaign 2. Call submit_research_plan."""
 
 RESEARCH_DUTY = """
-Research tasks assigned to you this round:
+Research tasks assigned to you this round ([equipment]: data on machines or units):
 {tasks}
 Run at least one web_search of its own for every task, and search again with other words
-if the first finds nothing useful. For equipment data (capacity, power, dimensions,
-utilities, price, lead time) look for supplier datasheets and product pages, not general
-overviews: fetch the supplier websites in the briefing directly with web_fetch and follow
-their product pages, search e.g. "<supplier> <machine type> datasheet", and read a
-promising datasheet with web_fetch. Report one item per task id in `research`:
-- `status`: found (the key numbers asked for), partial (some of them) or nothing_found,
+if the first finds nothing useful.
+An equipment task is done when, for the machine or unit it asks about, you have:
+- capacity, power (kW) and dimensions from a datasheet or product page you fetched with
+  web_fetch, and
+- a price: from a source, or an estimate with an interval and a confidence.
+Work towards that, not towards a number of searches: fetch the supplier websites in the
+briefing and follow their product pages, search e.g. "<supplier> <machine type>
+datasheet", and fetch the promising datasheets. Search results and snippets are leads,
+not datasheets. While something is missing, keep searching and fetching until the task is
+done or your searches and fetches are used up.
+Report one item per task id in `research`:
+- `status`: found when the task is done (an equipment task as defined above, any other
+  task when you have the key numbers asked for), partial when something is still
+  missing, nothing_found when you found none of it,
 - `findings`: what you found, with the key numbers,
 - `queries`: the web_search queries you ran for this task, exactly as you ran them,
 - `sources`: the URLs you used (retrieved this round),
-- `nothing_found_reason`: for partial or nothing_found, exactly what was not found and
+- `datasheets`: for an equipment task, the datasheets or product pages you fetched that
+  the capacity, kW and dimensions come from,
+- `nothing_found_reason`: for partial or nothing_found, exactly what is still missing and
   why."""
 
 PROPOSALS_TASK = """# Your task: proposals for round {round}
@@ -375,7 +386,8 @@ class TeamRound:
         ran = {_query_key(q) for q in self.caller.call_queries}
         return ran if len(self.caller.call_queries) >= self.caller.call_searches else None
 
-    def _task_problems(self, task_id: str, result: ResearchResult | None) -> list[str]:
+    def _task_problems(self, task: ResearchTask, result: ResearchResult | None) -> list[str]:
+        task_id = task.id
         if result is None:
             return [f"no research result for task {task_id}"]
         problems = []
@@ -406,6 +418,25 @@ class TeamRound:
         ]
         return problems
 
+    def _datasheet_problems(self, task: ResearchTask, result: ResearchResult | None) -> list[str]:
+        """A found equipment task needs a fetched source for its technical numbers."""
+        if result is None or not task.equipment or result.status != "found":
+            return []
+        sheets = [u for u in result.datasheets if u.strip()]
+        if not sheets:
+            return [
+                f"task {task.id}: an equipment task is found only with capacity, kW and "
+                "dimensions from a datasheet or product page you fetched with web_fetch: list "
+                "it in `datasheets`, or report the task as partial"
+            ]
+        not_fetched = [u for u in sheets if not self.caller.registry.was_fetched(u)]
+        if not_fetched:
+            return [
+                f"task {task.id}: {not_fetched} were not fetched with web_fetch in this run; "
+                "fetch the datasheet, or report the task as partial"
+            ]
+        return []
+
     def _check_research(self, sub: ProposalsSubmission, agent: Agent) -> list[str]:
         tasks = self._tasks_for(agent)
         if not tasks:
@@ -418,7 +449,9 @@ class TeamRound:
             )
         results = {r.task_id: r for r in sub.research}
         for outcome in tasks:
-            problems += self._task_problems(outcome.task.id, results.get(outcome.task.id))
+            result = results.get(outcome.task.id)
+            problems += self._task_problems(outcome.task, result)
+            problems += self._datasheet_problems(outcome.task, result)
         listed = {
             _query_key(q) for o in tasks for q in getattr(results.get(o.task.id), "queries", [])
         }
@@ -432,11 +465,18 @@ class TeamRound:
             outcome.searches = self.caller.call_searches
             result = results.get(outcome.task.id)
             outcome.result = result
-            problems = self._task_problems(outcome.task.id, result)
+            problems = self._task_problems(outcome.task, result)
             if self.caller.call_searches == 0:
                 problems.append("no web search made")
+            sheets = self._datasheet_problems(outcome.task, result)
             if problems:
-                outcome.note = "; ".join(problems)
+                outcome.note = "; ".join(problems + sheets)
+            elif sheets:  # by definition the task is not done: something is missing
+                outcome.status = "partial"
+                outcome.note = (
+                    "reported as found, but the technical numbers have no fetched datasheet "
+                    "or product page; counted as partial"
+                )
             else:
                 assert result is not None
                 outcome.status = result.status
@@ -471,7 +511,9 @@ class TeamRound:
             duty = (
                 RESEARCH_DUTY.format(
                     tasks="\n".join(
-                        f"- [{o.task.id}] {o.task.what} (why: {o.task.why})" for o in tasks
+                        f"- [{o.task.id}]{' [equipment]' if o.task.equipment else ''} "
+                        f"{o.task.what} (why: {o.task.why})"
+                        for o in tasks
                     )
                 )
                 if tasks
