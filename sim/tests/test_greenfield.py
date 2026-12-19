@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from ubs_sim import FactoryState
-from ubs_sim.enums import LINE_STAGES, CostCenter, FlowStage
+from ubs_sim.enums import LINE_STAGES, YEAR_ROUND_STAGES, CostCenter, FlowStage
 from ubs_sim.rules import CORE_TEAM, hourly_rate_dkk
 
 from .conftest import GREENFIELD_PATH
@@ -24,7 +24,10 @@ def test_budget_is_30_million_and_untouched(greenfield: FactoryState) -> None:
     assert budget.spent_eur == 0
     assert budget.remaining_eur == 30_000_000
     assert greenfield.ledger.opex == []
-    assert greenfield.committed_capex_eur() == 0
+    # Hiring commits the core team's wages to the end of the game (38 rounds).
+    core_monthly = (500 + 3 * 350) * 1924 / 12 / 7.46
+    assert greenfield.committed_wages_eur() == pytest.approx(38 * core_monthly)
+    assert greenfield.committed_capex_eur() == pytest.approx(38 * core_monthly)
 
 
 def test_core_team_is_hired(greenfield: FactoryState) -> None:
@@ -55,7 +58,10 @@ def test_every_process_step_has_an_unscheduled_legacy_line(greenfield: FactorySt
     assert {s.stage for s in greenfield.process_steps} == LINE_STAGES
     for step in greenfield.process_steps:
         assert step.legacy is not None
-        assert step.legacy.capacity_t_per_campaign.value == 3300
+        # Campaign steps are calibrated (SPEC.md#calibration); year-round steps carry
+        # today's 3,300 t over 12 months.
+        expected = 3300 if step.stage in YEAR_ROUND_STAGES else 4275
+        assert step.legacy.capacity_t_per_campaign.value == expected
         assert step.legacy.capacity_t_per_campaign.is_estimate
         assert step.legacy.removal_round is None
         assert step.legacy.operational_in(1)
@@ -73,7 +79,9 @@ def test_germination_holds_are_14_days_pending_lab(greenfield: FactoryState) -> 
     for hold in greenfield.germination_holds:
         assert sorted(t.duration_days.value for t in hold.tests) == [7, 7, 14, 14]
         assert hold.parallel
-        assert hold.hold_days == 14
+        assert hold.test_days == 14
+        assert hold.hold_days.value == 14  # a parameter that investments may reduce later
+        assert hold.hold_days.is_todo
         assert hold.basis.is_todo and "LAB" in (hold.basis.estimate or "")
 
 
@@ -81,7 +89,8 @@ def test_site_figures_are_todo_estimates(greenfield: FactoryState) -> None:
     open_items = greenfield.open_estimates()
     assert open_items, "site placeholders must be listed as open estimates"
     assert all(
-        path.startswith(("site.", "process_steps[", "germination_holds[")) for path in open_items
+        path.startswith(("site.", "process_steps[", "germination_holds[", "sim_params."))
+        for path in open_items
     )
     assert "site.plot.width_m" in open_items
     assert "site.buildings[0].ceiling_height_m" in open_items

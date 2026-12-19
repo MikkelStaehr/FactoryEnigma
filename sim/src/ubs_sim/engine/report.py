@@ -1,0 +1,144 @@
+"""RoundReport and run summaries. All models serialise to JSON for agents and the GUI."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+from ubs_sim.enums import CapexCategory, FlowStage, I45Requirement, OpexCategory
+
+
+class ReportModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class StepReport(ReportModel):
+    stage: FlowStage
+    equipment: Literal["legacy", "new", "none"]
+    lines_running: int
+    scheduled_hours: float  # line-hours of scheduled working time
+    busy_hours: float
+    blocked_hours: float  # finished lot could not be handed on (full buffer)
+    starved_hours: float  # no lot available
+    down_hours: float  # breakdowns, within scheduled time
+    utilization: float  # busy / scheduled
+    lots_processed: int
+    tons_in: float  # mass of the lots completed in the round, before the step
+    tons_out: float  # their mass after the step's mass yield
+    raw_t_out: float  # their raw-seed tons
+    energy_kwh: float
+    kwh_per_t: float | None  # per ton in
+
+
+class BufferReport(ReportModel):
+    id: str  # buffer id, or "implicit:<stage>" for legacy storage / hand-over / raw yard
+    designed: bool
+    capacity_t: float | None  # None: unlimited
+    level_t: float  # at the end of the round
+    avg_level_t: float
+    max_level_t: float
+    lots: int
+
+
+class SimEvent(ReportModel):
+    kind: Literal["breakdown", "delivery_delay", "install_moved", "sickness", "no_buffer"]
+    at: datetime | None = None
+    subject: str
+    detail: str
+
+
+class DecisionOutcome(ReportModel):
+    index: int  # position in the round's decision list
+    action: str | None
+    detail: str  # summary when accepted, reason when rejected
+
+
+class I45Status(ReportModel):
+    requirement: I45Requirement
+    met: bool
+    reason: str
+
+
+class EconomicsReport(ReportModel):
+    opex_eur: float
+    opex_by_category: dict[OpexCategory, float]
+    capex_eur: float  # posted this round
+    capex_by_category: dict[CapexCategory, float]
+    depreciation_eur: float
+    capex_spent_eur: float  # all rounds so far
+    capex_budget_remaining_eur: float  # budget - spent
+    committed_capex_eur: float  # spent + unbooked orders + project wages to round 38
+    tons_sold: float
+    units_sold: float
+    cost_per_unit_eur: float | None  # (opex + depreciation) / units sold
+
+
+class RoundReport(ReportModel):
+    round: int
+    year: int
+    month: int
+    campaign: int | None
+    seed: int
+
+    raw_arrived_t: float
+    raw_waiting_t: float  # raw seed not yet cleaned, at the end of the round
+    campaign_tons_raw: float  # raw t that finished pelleting in the campaign window
+    steps: list[StepReport]
+    bottleneck: FlowStage | None
+
+    lots_in_hold: int
+    hold_tons: float
+    buffers: list[BufferReport]
+    blocking_hours: float
+
+    energy_kwh: float
+    electricity_kwh: float
+    heat_kwh: float
+    energy_kwh_per_t: float | None  # per raw t finished in pelleting
+
+    economics: EconomicsReport
+    events: list[SimEvent]
+    accepted_decisions: list[DecisionOutcome]
+    rejected_decisions: list[DecisionOutcome]
+    industry45: list[I45Status]
+    industry45_met: int
+    game_over: bool
+
+    def step(self, stage: FlowStage) -> StepReport:
+        return next(s for s in self.steps if s.stage is stage)
+
+
+class CampaignResult(ReportModel):
+    """Score components of one campaign (SPEC.md#scoring)."""
+
+    campaign: int
+    tons_raw: float  # raw t finished in pelleting during the campaign window
+    units_sold: float  # over the campaign year (August to July, or to the end of the game)
+    opex_eur: float
+    depreciation_eur: float
+    cost_per_unit_eur: float | None
+    industry45_met: int  # at the last simulated round of the campaign window
+
+
+class Stat(ReportModel):
+    mean: float
+    std: float
+    min: float
+    max: float
+
+
+class CampaignStats(ReportModel):
+    campaign: int
+    tons_raw: Stat
+    cost_per_unit_eur: Stat | None
+    industry45_met: Stat
+
+
+class MonteCarloSummary(ReportModel):
+    runs: int
+    seed: int
+    rounds: int
+    campaigns: list[CampaignStats]
+    capex_budget_remaining_eur: Stat

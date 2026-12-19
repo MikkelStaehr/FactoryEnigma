@@ -9,6 +9,7 @@ from typing import Literal, Self
 import yaml
 from pydantic import Field, field_validator, model_validator
 
+from ubs_sim.calendar import campaign_window, round_start_date
 from ubs_sim.enums import (
     LINE_STAGES,
     CostCenter,
@@ -23,23 +24,46 @@ from ubs_sim.models.common import Round, SimModel, duplicates
 from ubs_sim.models.ledger import Ledger
 from ubs_sim.models.lot import Lot
 from ubs_sim.models.machine import Machine, MachineSpec
+from ubs_sim.models.params import SimParams
 from ubs_sim.models.process import GerminationHold, ProcessStep
 from ubs_sim.models.site import Site
 from ubs_sim.models.staff import StaffMember
 from ubs_sim.models.storage import Buffer
 from ubs_sim.models.utilities import Utilities
+from ubs_sim.rules import RULES, TOTAL_ROUNDS
 
 _TOLERANCE = 1e-6
 
 
+class IntakeCutoff(SimModel):
+    """Team decision: stop starting new lots in cleaning N days before campaign end."""
+
+    campaign: int = Field(ge=1, le=int(RULES.campaigns.value))
+    days_before_end: int = Field(ge=0)
+
+
+def campaign_days(start_date: date, campaign: int) -> int:
+    """Length of a campaign window in calendar days."""
+    first, last = campaign_window(campaign)
+    start = round_start_date(start_date, first)
+    end = round_start_date(start_date, last)
+    next_month = date(end.year + (end.month == 12), end.month % 12 + 1, 1)
+    return (next_month - start).days
+
+
 class FactoryState(SimModel):
-    """Everything the simulator and the agents know about the factory at one round."""
+    """Everything the simulator and the agents know about the factory at one round.
+
+    ``current_round`` is the round about to be played: decisions are made for it and
+    its costs are not yet booked. ``game_over`` is set after round 38 is simulated.
+    """
 
     schema_version: Literal[1] = 1
     scenario: str
     description: str = ""
     start_date: date  # calendar date of round 1; must be 1 January
     current_round: Round = 1
+    game_over: bool = False
 
     site: Site
     process_steps: list[ProcessStep]
@@ -51,6 +75,8 @@ class FactoryState(SimModel):
     lots: list[Lot] = []
     staff: list[StaffMember] = []
     ledger: Ledger
+    intake_cutoffs: list[IntakeCutoff] = []
+    sim_params: SimParams
 
     @field_validator("start_date")
     @classmethod
@@ -74,6 +100,7 @@ class FactoryState(SimModel):
             *self._check_utilities(),
             *self._check_budget(),
             *self._check_ledger_rounds(),
+            *self._check_intake_cutoffs(),
         ]
         if problems:
             raise ValueError("invalid factory state:\n- " + "\n- ".join(problems))
@@ -96,6 +123,11 @@ class FactoryState(SimModel):
         problems += [
             f"id {i!r} is used by both a line and a buffer"
             for i in sorted(set(line_ids) & set(buffer_ids))
+        ]
+        problems += [
+            f"building {b.id!r} is ordered in the future"
+            for b in self.site.buildings
+            if b.ordered_round is not None and b.ordered_round > self.current_round
         ]
         return problems
 
@@ -160,10 +192,20 @@ class FactoryState(SimModel):
                     f"{zone.id!r} is classified {zone.atex_zone.value}"
                 )
             building = next((b for b in self.site.buildings if b.id == zone.building_id), None)
-            if building is not None and spec.height_m.value > building.ceiling_height_m.value:
+            if building is None:
+                continue
+            if spec.height_m.value > building.ceiling_height_m.value:
                 problems.append(
                     f"machine {m.id!r} ({spec.height_m.value:g} m) is taller than the clear "
                     f"height of building {building.id!r} ({building.ceiling_height_m.value:g} m)"
+                )
+            installed = m.install_round(spec)
+            built = building.ready_round()
+            if installed is not None and (built is None or installed < built):
+                when = "is not ordered" if built is None else f"is ready in round {built}"
+                problems.append(
+                    f"machine {m.id!r} is installed in round {installed}, but building "
+                    f"{building.id!r} {when}"
                 )
         return problems
 
@@ -217,11 +259,17 @@ class FactoryState(SimModel):
 
     def _check_buffers(self) -> list[str]:
         zone_ids = {z.id for z in self.site.zones}
-        return [
+        problems = [
             f"buffer {b.id!r} references unknown zone {b.zone_id!r}"
             for b in self.buffers
             if b.zone_id not in zone_ids
         ]
+        problems += [
+            f"buffer {b.id!r} is ordered in the future"
+            for b in self.buffers
+            if b.ordered_round is not None and b.ordered_round > self.current_round
+        ]
+        return problems
 
     def _check_lots(self) -> list[str]:
         problems: list[str] = []
@@ -248,6 +296,11 @@ class FactoryState(SimModel):
         ]
 
     def _check_utilities(self) -> list[str]:
+        """Utility capacity must cover every machine from the round it becomes operational.
+
+        The check looks ahead from the current round to the end of the game, so an
+        order is rejected unless the utilities it needs are ordered in time.
+        """
         problems: list[str] = []
         zone_ids = {z.id for z in self.site.zones}
         for unit in self.utilities.units:
@@ -257,19 +310,26 @@ class FactoryState(SimModel):
                 )
             if unit.ordered_round is not None and unit.ordered_round > self.current_round:
                 problems.append(f"utility unit {unit.id!r} is ordered in the future")
-        for kind, (capacity, demand) in self.utility_balance().items():
-            if demand > capacity + _TOLERANCE:
-                problems.append(
-                    f"{kind.value} demand of operational machines ({demand:g}) exceeds installed "
-                    f"capacity ({capacity:g}) in round {self.current_round}"
-                )
+        short: set[UtilityKind] = set()  # report the first short round per utility
+        for r in range(self.current_round, TOTAL_ROUNDS + 1):
+            for kind, (capacity, demand) in self.utility_balance(r).items():
+                if kind not in short and demand > capacity + _TOLERANCE:
+                    short.add(kind)
+                    problems.append(
+                        f"{kind.value} demand of operational machines ({demand:g}) exceeds "
+                        f"installed capacity ({capacity:g}) in round {r}"
+                    )
         return problems
 
     def _check_budget(self) -> list[str]:
         budget = self.ledger.capex_budget.budget_eur.value
         committed = self.committed_capex_eur()
         if committed > budget + _TOLERANCE:
-            return [f"committed capex {committed:,.0f} EUR exceeds the budget of {budget:,.0f} EUR"]
+            return [
+                f"committed capex {committed:,.0f} EUR exceeds the budget of {budget:,.0f} EUR "
+                f"(incl. {self.committed_wages_eur():,.0f} EUR project wages to round "
+                f"{TOTAL_ROUNDS})"
+            ]
         return []
 
     def _check_ledger_rounds(self) -> list[str]:
@@ -279,6 +339,20 @@ class FactoryState(SimModel):
             for e in entries
             if e.round > self.current_round
         ]
+
+    def _check_intake_cutoffs(self) -> list[str]:
+        problems = [
+            f"more than one intake cutoff for campaign {d}"
+            for d in duplicates([str(c.campaign) for c in self.intake_cutoffs])
+        ]
+        for c in self.intake_cutoffs:
+            days = campaign_days(self.start_date, c.campaign)
+            if c.days_before_end > days:
+                problems.append(
+                    f"intake cutoff for campaign {c.campaign} ({c.days_before_end} days) is "
+                    f"longer than the campaign ({days} days)"
+                )
+        return problems
 
     # ------------------------------------------------------------------ queries
 
@@ -296,6 +370,33 @@ class FactoryState(SimModel):
 
     def spec(self, spec_id: str) -> MachineSpec:
         return self._specs()[spec_id]
+
+    def hold_after(self, stage: FlowStage) -> GerminationHold | None:
+        return next((h for h in self.germination_holds if h.after_stage is stage), None)
+
+    def zone_ready_round(self, zone_id: str) -> int | None:
+        """First round a zone can be used: when its building is ready."""
+        zone = self.site.zone(zone_id)
+        return self.site.building(zone.building_id).ready_round()
+
+    def buffer_ready_round(self, buffer: Buffer) -> int | None:
+        built = self.zone_ready_round(buffer.zone_id)
+        return None if built is None else max(buffer.ready_round(), built)
+
+    def utility_unit_ready_round(self, unit_id: str) -> int | None:
+        unit = next(u for u in self.utilities.units if u.id == unit_id)
+        ready = unit.ready_round()
+        if ready is None or unit.zone_id is None:
+            return ready
+        built = self.zone_ready_round(unit.zone_id)
+        return None if built is None else max(ready, built)
+
+    def intake_cutoff_days(self, campaign: int) -> int:
+        """Days before campaign end after which cleaning starts no new lots."""
+        for c in self.intake_cutoffs:
+            if c.campaign == campaign:
+                return c.days_before_end
+        return int(self.sim_params.intake_cutoff_days.value)
 
     def machine_status(self, machine: Machine, round_: int | None = None) -> MachineStatus:
         r = self.current_round if round_ is None else round_
@@ -315,23 +416,55 @@ class FactoryState(SimModel):
 
     def utility_demand(self, kind: UtilityKind, round_: int | None = None) -> float:
         """Rated demand of all machines operational in the round (no diversity factor)."""
+        r = self.current_round if round_ is None else round_
         specs = self._specs()
-        return sum(
-            specs[m.spec_id].utility_demand(kind)
-            for m in self.machines
-            if m.spec_id in specs and self.machine_status(m, round_) is MachineStatus.OPERATIONAL
-        )
+        total = 0.0
+        for m in self.machines:
+            spec = specs.get(m.spec_id)
+            if spec is None:
+                continue
+            ready = m.ready_round(spec)
+            if ready is not None and ready <= r:
+                total += spec.utility_demand(kind)
+        return total
+
+    def utility_capacity(self, kind: UtilityKind, round_: int | None = None) -> float:
+        """Capacity of utility units ready in the round (incl. their building)."""
+        r = self.current_round if round_ is None else round_
+        total = 0.0
+        zone_ids = {z.id for z in self.site.zones}
+        for unit in self.utilities.units:
+            if unit.kind is not kind or (unit.zone_id is not None and unit.zone_id not in zone_ids):
+                continue
+            ready = self.utility_unit_ready_round(unit.id)
+            if ready is not None and ready <= r:
+                total += unit.capacity.value
+        return total
 
     def utility_balance(self, round_: int | None = None) -> dict[UtilityKind, tuple[float, float]]:
         """``{kind: (installed capacity, demand)}`` for the round."""
         r = self.current_round if round_ is None else round_
         return {
-            kind: (self.utilities.capacity(kind, r), self.utility_demand(kind, r))
+            kind: (self.utility_capacity(kind, r), self.utility_demand(kind, r))
             for kind in UtilityKind
         }
 
+    def committed_wages_eur(self) -> float:
+        """Project wages of current staff from the current round to the end of the game.
+
+        Hiring commits wages to the budget (SPEC.md#greenfield-and-budget).
+        """
+        if self.game_over:
+            return 0.0
+        return sum(
+            s.monthly_cost_eur(r)
+            for s in self.staff
+            if s.cost_center is CostCenter.PROJECT
+            for r in range(self.current_round, TOTAL_ROUNDS + 1)
+        )
+
     def committed_capex_eur(self) -> float:
-        """Booked capex plus the price of ordered equipment that has no capex entry yet."""
+        """Booked capex + ordered but unbooked assets + committed project wages."""
         booked_refs = {e.ref_id for e in self.ledger.capex_budget.entries if e.ref_id is not None}
         specs = self._specs()
         unbooked = sum(
@@ -344,7 +477,14 @@ class FactoryState(SimModel):
             for u in self.utilities.units
             if u.ordered_round is not None and u.id not in booked_refs
         )
-        return self.ledger.capex_budget.spent_eur + unbooked
+        for asset in (*self.site.buildings, *self.buffers):
+            if (
+                asset.ordered_round is not None
+                and asset.price_eur is not None
+                and asset.id not in booked_refs
+            ):
+                unbooked += asset.price_eur.value
+        return self.ledger.capex_budget.spent_eur + unbooked + self.committed_wages_eur()
 
     def staff_cost_eur(self, round_: int, cost_center: CostCenter | None = None) -> float:
         return sum(

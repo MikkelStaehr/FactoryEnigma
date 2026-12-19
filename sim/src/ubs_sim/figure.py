@@ -109,9 +109,16 @@ def _fraction(f: Figure) -> Figure:
     return f
 
 
+def _share(f: Figure) -> Figure:
+    if not 0 <= f.value <= 1:
+        raise ValueError(f"value must be in [0, 1], got {f.value}")
+    return f
+
+
 PositiveFigure = Annotated[Figure, AfterValidator(_positive)]
 NonNegativeFigure = Annotated[Figure, AfterValidator(_non_negative)]
 FractionFigure = Annotated[Figure, AfterValidator(_fraction)]
+ShareFigure = Annotated[Figure, AfterValidator(_share)]
 
 
 def iter_provenance(obj: Any, path: str = "") -> Iterator[tuple[str, Provenance]]:

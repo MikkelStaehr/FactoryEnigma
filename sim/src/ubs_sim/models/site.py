@@ -6,9 +6,10 @@ from typing import Self
 
 from pydantic import model_validator
 
+from ubs_sim.calendar import months_to_rounds
 from ubs_sim.enums import AtexZone, GateKind, ZoneKind
-from ubs_sim.figure import PositiveFigure
-from ubs_sim.models.common import Id, SimModel, duplicates
+from ubs_sim.figure import NonNegativeFigure, PositiveFigure
+from ubs_sim.models.common import Id, Round, SimModel, duplicates
 
 _AREA_TOLERANCE_M2 = 1e-6
 
@@ -32,6 +33,8 @@ class Gate(SimModel):
 
 
 class Building(SimModel):
+    """A building on the plot. New builds have a price and a construction time."""
+
     id: Id
     name: str
     existing: bool  # True for the existing building; False for new builds
@@ -39,10 +42,31 @@ class Building(SimModel):
     depth_m: PositiveFigure
     ceiling_height_m: PositiveFigure  # clear height available for equipment
     gates: list[Gate] = []
+    price_eur: PositiveFigure | None = None
+    construction_months: NonNegativeFigure | None = None
+    useful_life_years: PositiveFigure | None = None
+    ordered_round: Round | None = None  # None: planned (new) or existing
+
+    @model_validator(mode="after")
+    def _check_construction(self) -> Self:
+        new_fields = (self.price_eur, self.construction_months, self.ordered_round)
+        if self.existing and any(f is not None for f in new_fields):
+            raise ValueError(f"existing building {self.id!r} has no construction data")
+        if not self.existing and self.construction_months is None:
+            raise ValueError(f"new building {self.id!r} needs construction_months")
+        return self
 
     @property
     def footprint_m2(self) -> float:
         return self.width_m.value * self.depth_m.value
+
+    def ready_round(self) -> int | None:
+        """First round the building can be used; None while a new build is not ordered."""
+        if self.existing:
+            return 1
+        if self.ordered_round is None or self.construction_months is None:
+            return None
+        return self.ordered_round + months_to_rounds(self.construction_months.value)
 
 
 class Zone(SimModel):

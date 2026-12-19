@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Self
 
 from pydantic import Field, model_validator
@@ -57,6 +58,9 @@ class MachineSpec(SimModel):
     useful_life_years: PositiveFigure
     oee: OEEAssumption | None = None
 
+    mtbf_h: PositiveFigure | None = None  # None: derived from OEE availability and MTTR
+    mttr_h: PositiveFigure | None = None  # None: SimParams.default_mttr_h
+
     critical: bool = False  # counts towards Industry 4.5 requirement 1
     industry45: list[I45Requirement] = []
 
@@ -94,7 +98,7 @@ class Machine(SimModel):
     Timeline (SPEC.md#machines):
 
     * ``ordered_round`` - None while the machine is only planned.
-    * delivery - ordered round + lead time.
+    * delivery - ordered round + lead time + ``delay_rounds`` (random delivery delays).
     * ``install_start_round`` - None means installation starts on delivery. If set
       later, the machine waits in storage between delivery and installation.
     * operational - installation start + commissioning.
@@ -106,6 +110,8 @@ class Machine(SimModel):
     line_id: Id | None = None  # None for lab instruments and other off-line equipment
     ordered_round: Round | None = None
     install_start_round: Round | None = None
+    delay_rounds: int = Field(default=0, ge=0)
+    down_until: datetime | None = None  # repair in progress (simulation state)
 
     @model_validator(mode="after")
     def _install_needs_order(self) -> Self:
@@ -116,7 +122,7 @@ class Machine(SimModel):
     def delivery_round(self, spec: MachineSpec) -> int | None:
         if self.ordered_round is None:
             return None
-        return delivery_round(self.ordered_round, spec.lead_time_months.value)
+        return delivery_round(self.ordered_round, spec.lead_time_months.value) + self.delay_rounds
 
     def install_round(self, spec: MachineSpec) -> int | None:
         """Round installation starts: ``install_start_round``, or the delivery round."""

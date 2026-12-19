@@ -172,4 +172,7 @@ def test_ledger_totals(populated: FactoryState) -> None:
     assert ledger.capex_eur() == pytest.approx(850_000 + 820_000 + 10_723.86)
     assert ledger.capex_eur(2) == pytest.approx(10_723.86)
     assert ledger.opex_eur(8) == pytest.approx(5_158.18)
-    assert populated.committed_capex_eur() == pytest.approx(ledger.capex_eur())
+    # Everything is booked, so committed = booked + project wages to round 38.
+    assert populated.committed_capex_eur() == pytest.approx(
+        ledger.capex_eur() + populated.committed_wages_eur()
+    )

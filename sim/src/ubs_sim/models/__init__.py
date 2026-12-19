@@ -1,9 +1,10 @@
 """Pydantic models for the factory twin."""
 
-from ubs_sim.models.factory import FactoryState
+from ubs_sim.models.factory import FactoryState, IntakeCutoff
 from ubs_sim.models.ledger import CapexBudget, CapexEntry, Ledger, OpexEntry
 from ubs_sim.models.lot import Lot, TestResult
 from ubs_sim.models.machine import Machine, MachineSpec, OEEAssumption
+from ubs_sim.models.params import ShiftPattern, SimParams
 from ubs_sim.models.process import (
     GerminationHold,
     GerminationTest,
@@ -27,6 +28,7 @@ __all__ = [
     "Gate",
     "GerminationHold",
     "GerminationTest",
+    "IntakeCutoff",
     "Ledger",
     "LegacyLine",
     "Line",
@@ -38,6 +40,8 @@ __all__ = [
     "Plot",
     "ProcessStep",
     "SeedSpec",
+    "ShiftPattern",
+    "SimParams",
     "Site",
     "StaffMember",
     "TestResult",

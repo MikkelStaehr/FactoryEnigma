@@ -25,6 +25,11 @@ STATE_KEYS = {
     "left_round",
     "ordered_round",
     "install_start_round",
+    "delay_rounds",
+    "raw_t",
+    "progress",
+    "campaign",
+    "days_before_end",
     "removal_round",
     "round",
     "in_service_round",
@@ -152,3 +157,17 @@ def test_spec_anchors_resolve(greenfield: FactoryState) -> None:
     }
     assert referenced, "expected SPEC.md references"
     assert referenced <= anchors, f"unknown SPEC.md anchors: {sorted(referenced - anchors)}"
+
+
+def test_spec_references_in_code_and_data_resolve() -> None:
+    """Every ``SPEC.md#anchor`` mentioned in the code or scenario files exists."""
+    root = SPEC_PATH.parent
+    files = [*(root / "sim" / "src").rglob("*.py"), *(root / "data").glob("*.yaml")]
+    referenced = {
+        anchor
+        for path in files
+        for anchor in re.findall(r"SPEC\.md#([a-z0-9-]+)", path.read_text(encoding="utf-8"))
+    }
+    assert referenced, "expected SPEC.md references in the code"
+    missing = sorted(referenced - spec_anchors())
+    assert not missing, f"unknown SPEC.md anchors: {missing}"

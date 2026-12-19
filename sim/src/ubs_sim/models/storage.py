@@ -6,9 +6,10 @@ from typing import Self
 
 from pydantic import model_validator
 
+from ubs_sim.calendar import months_to_rounds
 from ubs_sim.enums import BufferKind, FlowStage
-from ubs_sim.figure import PositiveFigure
-from ubs_sim.models.common import Id, SimModel
+from ubs_sim.figure import NonNegativeFigure, PositiveFigure
+from ubs_sim.models.common import Id, Round, SimModel
 
 
 class Buffer(SimModel):
@@ -25,6 +26,10 @@ class Buffer(SimModel):
     zone_id: Id
     from_stage: FlowStage | None = None
     to_stage: FlowStage | None = None
+    price_eur: PositiveFigure | None = None
+    lead_time_months: NonNegativeFigure | None = None
+    useful_life_years: PositiveFigure | None = None
+    ordered_round: Round | None = None  # None: exists from the start of the scenario
 
     @model_validator(mode="after")
     def _check_stages(self) -> Self:
@@ -40,3 +45,10 @@ class Buffer(SimModel):
                 f"to_stage {self.to_stage.value} in the flow"
             )
         return self
+
+    def ready_round(self) -> int:
+        """First round the buffer can hold lots (before any building constraint)."""
+        if self.ordered_round is None:
+            return 1
+        lead = self.lead_time_months.value if self.lead_time_months is not None else 0
+        return self.ordered_round + months_to_rounds(lead)

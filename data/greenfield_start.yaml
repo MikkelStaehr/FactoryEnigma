@@ -65,10 +65,13 @@ process_steps:
     legacy:
       zone_id: Z-PROD
       capacity_t_per_campaign: &legacy_campaign_capacity
-        value: 3300
+        value: 4275
         estimate: >-
-          Today's plant processes 3,300 t per campaign (SPEC.md#campaign); used as the
-          black-box capacity of each campaign step.
+          Calibrated (SPEC.md#calibration): nominal raw t per campaign of working hours.
+          4,275 t gives ~3,300 t raw seed finished in pelleting in campaign 1 with legacy
+          only (mean 3,322 t, range 3,260-3,395 t over seeds 1-10), because the 45-day
+          intake cutoff and the 14-day holds leave less than the full campaign for each
+          step. TODO: re-calibrate when UBS confirms what the 3,300 t measures.
       operators_per_shift: {value: 2, estimate: "TODO: placeholder until today's shift rosters are collected."}
       removal_round: null
   - stage: grinding
@@ -116,6 +119,11 @@ process_steps:
 germination_holds:
   - after_stage: cleaning_calibration
     parallel: true
+    hold_days: &hold_days
+      value: 14
+      estimate: >-
+        TODO: confirm with LAB. Set by the 14-day tests run in parallel. May later be
+        reduced by investments (faster tests, germination prediction).
     basis: &hold_basis
       estimate: >-
         TODO: confirm with LAB. The four tests run in parallel, so the 14-day tests set a
@@ -132,18 +140,22 @@ germination_holds:
         duration_days: *fourteen_days
   - after_stage: grinding
     parallel: true
+    hold_days: *hold_days
     basis: *hold_basis
     tests: *germination_tests
   - after_stage: steeping
     parallel: true
+    hold_days: *hold_days
     basis: *hold_basis
     tests: *germination_tests
   - after_stage: pelleting
     parallel: true
+    hold_days: *hold_days
     basis: *hold_basis
     tests: *germination_tests
   - after_stage: coating
     parallel: true
+    hold_days: *hold_days
     basis: *hold_basis
     tests: *germination_tests
 
@@ -166,3 +178,79 @@ ledger:
     budget_eur: {value: 30000000, source: "SPEC.md#greenfield-and-budget"}
     entries: []
   opex: []
+
+# Team decisions per campaign (set_intake_cutoff). Empty: sim_params default applies.
+intake_cutoffs: []
+
+# Simulation parameters (SPEC.md#simulation). All are estimates until replaced with data.
+sim_params:
+  raw_supply_t_per_campaign:
+    value: 7000
+    estimate: >-
+      TODO: confirm contracted volumes. Set above the 6,600 t target so capacity, not
+      raw material, limits the new factory.
+  arrival_share_by_month:
+    8: {value: 0.30, estimate: "TODO: confirm harvest/delivery schedule from FR/IT."}
+    9: {value: 0.35, estimate: "TODO: confirm harvest/delivery schedule from FR/IT."}
+    10: {value: 0.25, estimate: "TODO: confirm harvest/delivery schedule from FR/IT."}
+    11: {value: 0.10, estimate: "TODO: confirm harvest/delivery schedule from FR/IT."}
+  steeping_share: {value: 0.20, estimate: "TODO: share of lots needing steeping (maturity/fungus)."}
+  origin_fr_share: {value: 0.5, estimate: "TODO: split of raw seed between France and Italy."}
+  genetic_lines: [GL-01, GL-02, GL-03, GL-04, GL-05, GL-06, GL-07, GL-08]
+  intake_cutoff_days:
+    value: 45
+    estimate: >-
+      Default for set_intake_cutoff: cleaning stops starting new lots 45 days before
+      campaign end so they can finish pelleting. TODO: confirm with operations.
+  shift_start_hour: {value: 6, estimate: "TODO: start of the day shift for patterns under 24 h."}
+  shift_4_crews:
+    hours_per_day: {value: 24, estimate: "TODO: 4 crews run 24 h a day, 7 days a week."}
+    days_per_week: {value: 7, estimate: "TODO: 4 crews run 24 h a day, 7 days a week."}
+  shift_3_crews:
+    hours_per_day: {value: 24, estimate: "TODO: 3 crews run 24 h a day, 5 days a week."}
+    days_per_week: {value: 5, estimate: "TODO: 3 crews run 24 h a day, 5 days a week."}
+  off_campaign_shift:
+    hours_per_day: {value: 16, estimate: "TODO: coating/packing outside the campaign, 2 x 8 h."}
+    days_per_week: {value: 5, estimate: "TODO: coating/packing outside the campaign, Mon-Fri."}
+  off_campaign_crews: {value: 2, estimate: "TODO: 2 crews for the 2-shift pattern outside the campaign."}
+  operators_per_line_per_shift: {value: 2, estimate: "TODO: operators per new line per shift."}
+  relief_operators_per_step:
+    value: 1
+    estimate: "TODO: relief operators per step and shift who cover absences."
+  sickness_absence_rate: {value: 0.05, estimate: "TODO: daily absence probability per operator."}
+  default_mttr_h: {value: 4, estimate: "TODO: mean time to repair when a spec gives none."}
+  default_availability:
+    value: 0.95
+    estimate: "TODO: availability used to derive MTBF when a spec has no OEE."
+  delivery_delay_probability:
+    value: 0.15
+    estimate: "TODO: share of machine deliveries that slip."
+  delivery_delay_max_months: {value: 2, estimate: "TODO: a slipped delivery moves 1 to N months."}
+  electricity_eur_per_kwh: {value: 0.15, estimate: "TODO: electricity price incl. grid tariffs."}
+  heat_eur_per_kwh: {value: 0.06, estimate: "TODO: heat price."}
+  compressed_air_kwh_per_nm3:
+    value: 0.12
+    estimate: "TODO: specific energy of compressed air at ~7 bar."
+  extraction_kwh_per_1000_m3:
+    value: 0.5
+    estimate: "TODO: fan energy for dust extraction."
+  storage_eur_per_t_month: {value: 2, estimate: "TODO: cost of storing one ton for one month."}
+  pellet_tkw_g:
+    value: 40
+    estimate: "TODO: thousand-kernel weight of the finished pellet (real figure to come)."
+  mass_yield:
+    cleaning_calibration: {value: 0.85, estimate: "TODO: share of raw mass kept after cleaning."}
+    grinding: {value: 0.90, estimate: "TODO: share of mass kept after grinding."}
+    steeping: {value: 1.0, estimate: "TODO: steeping assumed mass-neutral after drying."}
+    pelleting:
+      value: 3.0
+      estimate: "TODO: pellet mass per seed mass incl. pelleting material (real figure to come)."
+    coating: {value: 1.0, estimate: "TODO: coating mass assumed negligible."}
+    packing: {value: 1.0, estimate: "Packing does not change mass."}
+    palletizing: {value: 1.0, estimate: "Palletizing does not change mass."}
+  legacy_energy_kwh_per_t:
+    value: 60
+    estimate: "TODO: today's plant energy per raw ton, all steps together."
+  legacy_maintenance_eur_per_t:
+    value: 15
+    estimate: "TODO: today's maintenance cost per raw ton, all steps together."

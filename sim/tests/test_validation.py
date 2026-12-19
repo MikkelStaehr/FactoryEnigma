@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from ubs_sim import FactoryState
 from ubs_sim.enums import FlowStage, MachineStatus, UtilityKind
 
-from .conftest import cleaner_spec, step_data, tagged
+from .conftest import cleaner_spec, move_cleaner_to_new_hall, step_data, tagged
 
 
 def assert_invalid(data: dict[str, Any], match: str) -> None:
@@ -66,11 +66,25 @@ def test_capex_entries_may_not_exceed_budget(greenfield_data: dict[str, Any]) ->
 
 
 def test_capex_entries_up_to_budget_are_allowed(greenfield_data: dict[str, Any]) -> None:
+    reserve = FactoryState.model_validate(greenfield_data).committed_wages_eur()
+    greenfield_data["ledger"]["capex_budget"]["entries"] = [
+        {
+            "round": 1,
+            "category": "construction",
+            "amount_eur": 30_000_000 - reserve,
+            "description": "Hall",
+        }
+    ]
+    state = FactoryState.model_validate(greenfield_data)
+    assert state.ledger.capex_budget.remaining_eur == pytest.approx(reserve)
+
+
+def test_budget_keeps_a_reserve_for_project_wages(greenfield_data: dict[str, Any]) -> None:
+    # 30 M of booked capex leaves nothing for the core team's wages to round 38.
     greenfield_data["ledger"]["capex_budget"]["entries"] = [
         {"round": 1, "category": "construction", "amount_eur": 30_000_000, "description": "Hall"}
     ]
-    state = FactoryState.model_validate(greenfield_data)
-    assert state.ledger.capex_budget.remaining_eur == 0
+    assert_invalid(greenfield_data, "project wages to round 38")
 
 
 def test_ordered_but_unbooked_machines_count_against_budget(
@@ -191,30 +205,6 @@ def set_cleaning_removal(data: dict[str, Any], removal_round: int | None) -> Non
     step_data(data, "cleaning_calibration")["legacy"]["removal_round"] = removal_round
 
 
-def move_cleaner_to_new_hall(data: dict[str, Any]) -> None:
-    """Place the cleaner in a new building, away from the legacy cleaning line."""
-    data["site"]["buildings"].append(
-        {
-            "id": "B-NEW",
-            "name": "New process hall",
-            "existing": False,
-            "width_m": tagged(40),
-            "depth_m": tagged(30),
-            "ceiling_height_m": tagged(12),
-        }
-    )
-    data["site"]["zones"].append(
-        {
-            "id": "Z-NEW",
-            "name": "New process hall",
-            "kind": "production",
-            "building_id": "B-NEW",
-            "area_m2": tagged(1200),
-        }
-    )
-    data["machines"][0]["zone_id"] = "Z-NEW"
-
-
 def test_same_zone_installation_must_wait_until_after_removal(
     populated_data: dict[str, Any],
 ) -> None:
@@ -301,16 +291,25 @@ def test_operational_machines_need_utility_capacity(populated_data: dict[str, An
     assert_invalid(populated_data, "power demand of operational machines \\(45\\) exceeds")
 
 
-def test_machines_on_order_need_no_utilities(populated_data: dict[str, Any]) -> None:
+def test_utilities_must_be_ready_when_machines_become_operational(
+    populated_data: dict[str, Any],
+) -> None:
+    # Looking ahead: at round 5 the cleaner is still commissioning, but it is
+    # operational from round 7 and nothing supplies its power then.
     populated_data["utilities"]["units"] = []
     populated_data["ledger"]["capex_budget"]["entries"] = populated_data["ledger"]["capex_budget"][
         "entries"
     ][:1]
-    populated_data["current_round"] = 5  # cleaner delivered round 5, ready round 7
+    populated_data["current_round"] = 5
     populated_data["ledger"]["opex"] = []
     populated_data["staff"] = [s for s in populated_data["staff"] if s["hired_round"] <= 5]
-    state = FactoryState.model_validate(populated_data)
-    assert state.machine_status(state.machines[0]) is MachineStatus.COMMISSIONING
+    assert_invalid(populated_data, "power demand .* in round 7")
+
+
+def test_machine_cannot_be_installed_before_its_building(populated_data: dict[str, Any]) -> None:
+    move_cleaner_to_new_hall(populated_data)
+    populated_data["site"]["buildings"][1]["construction_months"] = tagged(6)  # ready round 7
+    assert_invalid(populated_data, "installed in round 5, but building 'B-NEW' is ready in round 7")
 
 
 # ------------------------------------------------------------------ lots, buffers, ledger

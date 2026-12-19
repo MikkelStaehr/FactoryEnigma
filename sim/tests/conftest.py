@@ -69,6 +69,34 @@ def utility_unit(unit_id: str, kind: str, capacity: float, price: float) -> dict
     }
 
 
+def move_cleaner_to_new_hall(data: dict[str, Any]) -> None:
+    """Place the cleaner in a new building, away from the legacy cleaning line."""
+    data["site"]["buildings"].append(
+        {
+            "id": "B-NEW",
+            "name": "New process hall",
+            "existing": False,
+            "width_m": tagged(40),
+            "depth_m": tagged(30),
+            "ceiling_height_m": tagged(12),
+            "price_eur": tagged(2_000_000),
+            "construction_months": tagged(2),
+            "useful_life_years": tagged(30),
+            "ordered_round": 1,  # ready in round 3, before the cleaner is installed
+        }
+    )
+    data["site"]["zones"].append(
+        {
+            "id": "Z-NEW",
+            "name": "New process hall",
+            "kind": "production",
+            "building_id": "B-NEW",
+            "area_m2": tagged(1200),
+        }
+    )
+    data["machines"][0]["zone_id"] = "Z-NEW"
+
+
 @pytest.fixture
 def greenfield_data() -> dict[str, Any]:
     """The raw greenfield scenario as loaded from YAML (free to mutate)."""
@@ -133,6 +161,7 @@ def populated_data(greenfield_data: dict[str, Any]) -> dict[str, Any]:
         {
             "id": "LOT-0001",
             "tons": 24.5,
+            "raw_t": 24.5,
             "genetic_line": "GL-A",
             "origin": "FR",
             "status": "queued",
@@ -142,12 +171,14 @@ def populated_data(greenfield_data: dict[str, Any]) -> dict[str, Any]:
         {
             "id": "LOT-0002",
             "tons": 18.0,
+            "raw_t": 18.0,
             "genetic_line": "GL-B",
             "origin": "IT",
             "status": "germination_hold",
             "stage": "cleaning_calibration",
             "location_id": "BUF-CLEAN-OUT",
             "needs_steeping": False,
+            "available_at": "2027-09-15T00:00:00",
             "test_history": [
                 {
                     "test_name": "germination_7d_a",

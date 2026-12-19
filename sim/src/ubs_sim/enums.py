@@ -43,6 +43,10 @@ LINE_STAGES: frozenset[FlowStage] = frozenset(
     }
 )
 OPTIONAL_STAGES: frozenset[FlowStage] = frozenset({FlowStage.STEEPING})
+# Steps that run all year; the others only run in the campaign window.
+YEAR_ROUND_STAGES: frozenset[FlowStage] = frozenset(
+    {FlowStage.COATING, FlowStage.PACKING, FlowStage.PALLETIZING}
+)
 
 
 class I45Requirement(StrEnum):
@@ -174,4 +178,5 @@ class OpexCategory(StrEnum):
     ENERGY = "energy"
     MAINTENANCE = "maintenance"
     RAW_MATERIAL = "raw_material"
+    STORAGE = "storage"
     OTHER = "other"

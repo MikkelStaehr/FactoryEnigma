@@ -1,0 +1,724 @@
+"""One month of material flow, simulated with SimPy (SPEC.md#simulation).
+
+Time inside the month is in hours from the first day at 00:00. Lots are mutated in
+place on the state handed in; the runner validates the state afterwards.
+"""
+
+from __future__ import annotations
+
+import random
+from collections import defaultdict
+from collections.abc import Generator
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Any
+
+import simpy
+
+from ubs_sim.calendar import campaign_of, year_month
+from ubs_sim.engine.report import SimEvent
+from ubs_sim.engine.shifts import (
+    EPS,
+    Schedule,
+    campaign_end,
+    legacy_rate_raw_t_per_h,
+    round_bounds,
+    working_schedule,
+)
+from ubs_sim.enums import LINE_STAGES, FlowStage, LotStatus, MachineCategory, MachineStatus, Origin
+from ubs_sim.models import FactoryState, Lot, Machine, MachineSpec, TestResult
+from ubs_sim.rules import RULES
+
+INF = float("inf")
+_CAPACITY_TOLERANCE_T = 1e-6
+
+AVAILABLE = (LotStatus.QUEUED, LotStatus.STORED)
+
+PREDECESSORS: dict[FlowStage, frozenset[FlowStage]] = {
+    FlowStage.CLEANING_CALIBRATION: frozenset({FlowStage.RAW_RECEIPT}),
+    FlowStage.GRINDING: frozenset({FlowStage.CLEANING_CALIBRATION}),
+    FlowStage.STEEPING: frozenset({FlowStage.GRINDING}),
+    FlowStage.PELLETING: frozenset({FlowStage.GRINDING, FlowStage.STEEPING}),
+    FlowStage.COATING: frozenset({FlowStage.PELLETING}),
+    FlowStage.PACKING: frozenset({FlowStage.COATING}),
+    FlowStage.PALLETIZING: frozenset({FlowStage.PACKING}),
+}
+# The storage stage sits between pelleting and coating.
+_FROM_ALIAS = {FlowStage.STORAGE: FlowStage.PELLETING}
+_TO_ALIAS = {FlowStage.STORAGE: FlowStage.COATING}
+
+
+class _Sink:
+    """Output of palletizing: shipped and sold."""
+
+
+SINK = _Sink()
+
+
+def next_stage(lot: Lot) -> FlowStage | None:
+    """The process step a lot goes to next (None after palletizing)."""
+    return {
+        FlowStage.RAW_RECEIPT: FlowStage.CLEANING_CALIBRATION,
+        FlowStage.CLEANING_CALIBRATION: FlowStage.GRINDING,
+        FlowStage.GRINDING: FlowStage.STEEPING if lot.needs_steeping else FlowStage.PELLETING,
+        FlowStage.STEEPING: FlowStage.PELLETING,
+        FlowStage.PELLETING: FlowStage.COATING,
+        FlowStage.COATING: FlowStage.PACKING,
+        FlowStage.PACKING: FlowStage.PALLETIZING,
+    }.get(lot.stage)
+
+
+@dataclass(eq=False)
+class BufferNode:
+    """A designed buffer, or the implicit store after a stage.
+
+    Implicit stores hold lots with ``location_id`` None: today's (unlimited) storage
+    while a step runs on legacy, a one-lot hand-over for direct coupling, or the raw
+    yard where arrivals wait when no raw buffer has room.
+    """
+
+    key: str
+    buffer_id: str | None
+    upstream: FlowStage | None
+    downstream: FlowStage | None
+    capacity_t: float = INF
+    accepts: bool = True
+    pickable: bool = True
+    handover: bool = False
+    lots: list[Lot] = field(default_factory=list)
+    level: float = 0.0
+    max_level: float = 0.0
+    _area: float = 0.0
+    _last: float = 0.0
+
+    @property
+    def designed(self) -> bool:
+        return self.buffer_id is not None
+
+    def routes(self, src: FlowStage, dst: FlowStage) -> bool:
+        return (self.upstream is None or self.upstream is src) and (
+            self.downstream is None or self.downstream is dst
+        )
+
+    def fits(self, lot: Lot) -> bool:
+        if not self.accepts:
+            return False
+        if self.handover:
+            return not self.lots
+        return self.level + lot.tons <= self.capacity_t + _CAPACITY_TOLERANCE_T
+
+    def free_t(self) -> float:
+        return self.capacity_t - self.level
+
+    def _account(self, now: float) -> None:
+        self._area += self.level * (now - self._last)
+        self._last = now
+
+    def add(self, lot: Lot, now: float) -> None:
+        self._account(now)
+        self.lots.append(lot)
+        self.level += lot.tons
+        self.max_level = max(self.max_level, self.level)
+
+    def remove(self, lot: Lot, now: float) -> None:
+        self._account(now)
+        # Identity, not ==: pydantic compares models field by field.
+        index = next(i for i, x in enumerate(self.lots) if x is lot)
+        del self.lots[index]
+        self.level -= lot.tons
+
+    def average(self, hours: float) -> float:
+        self._account(hours)
+        return self._area / hours if hours > 0 else 0.0
+
+
+@dataclass(eq=False)
+class LineRunner:
+    """A running line (or the legacy black box) of one process step."""
+
+    key: str
+    stage: FlowStage
+    line_id: str | None  # None for legacy
+    legacy: bool
+    rate: float  # new: t/h of input mass; legacy: raw t/h
+    schedule: Schedule
+    process_machines: list[tuple[Machine, MachineSpec]]
+    machines: list[tuple[Machine, MachineSpec]]  # all operational machines on the line
+    rng: random.Random
+    operators: int = 0
+    current: Lot | None = None
+    down_until_h: float = 0.0
+    busy_h: float = 0.0
+    blocked_h: float = 0.0
+    starved_h: float = 0.0
+    down_h: float = 0.0
+    blocked_since: float | None = None
+    down_since: float | None = None
+    lots_done: int = 0
+    tons_in: float = 0.0
+    tons_out: float = 0.0
+    raw_out: float = 0.0
+
+
+@dataclass
+class MonthResult:
+    round_: int
+    t0: datetime
+    hours: float
+    campaign: int | None
+    equipment: dict[FlowStage, str]
+    lines: dict[FlowStage, list[LineRunner]]
+    nodes: list[BufferNode]
+    events: list[SimEvent]
+    raw_arrived_t: float
+    campaign_tons_raw: float
+    sold_t: float
+
+
+class MonthSim:
+    """Simulates the round ``state.current_round`` of ``state``."""
+
+    def __init__(self, state: FactoryState, seed: int) -> None:
+        self.state = state
+        self.round = state.current_round
+        self.params = state.sim_params
+        self.seed = seed
+        self.t0, self.hours = round_bounds(state.start_date, self.round)
+        self.env = simpy.Environment()
+        self.events: list[SimEvent] = []
+        self.raw_arrived_t = 0.0
+        self.campaign_tons_raw = 0.0
+        self.sold_t = 0.0
+        self.holds = {h.after_stage: h for h in state.germination_holds}
+        self.campaign = campaign_of(self.round)
+        self.cutoff_h = INF
+        if self.campaign is not None:
+            end = campaign_end(state.start_date, self.campaign)
+            cutoff = end - timedelta(days=state.intake_cutoff_days(self.campaign))
+            self.cutoff_h = (cutoff - self.t0).total_seconds() / 3600
+        self._seq = 0
+        self._ready_seq: dict[str, int] = {}
+        self._stage_events = {s: self.env.event() for s in LINE_STAGES}
+        self._space_event = self.env.event()
+        self._warned: set[FlowStage] = set()
+        self.orphans: dict[FlowStage, list[Lot]] = defaultdict(list)
+        self._node_of: dict[str, BufferNode] = {}  # lot id -> node it waits in
+        self._build_lines()
+        self._build_nodes()
+        self._place_existing_lots()
+
+    # ------------------------------------------------------------------ setup
+
+    def _rng(self, name: str) -> random.Random:
+        return random.Random(f"{self.seed}:{self.round}:{name}")
+
+    def _mttr(self, spec: MachineSpec) -> float:
+        return (spec.mttr_h or self.params.default_mttr_h).value
+
+    def _mtbf(self, spec: MachineSpec) -> float:
+        if spec.mtbf_h is not None:
+            return spec.mtbf_h.value
+        availability = (
+            spec.oee.availability.value if spec.oee else self.params.default_availability.value
+        )
+        if availability >= 1:
+            return INF
+        return self._mttr(spec) * availability / (1 - availability)
+
+    def _build_lines(self) -> None:
+        state, r = self.state, self.round
+        specs = {s.id: s for s in state.machine_catalog}
+        self.equipment: dict[FlowStage, str] = {}
+        self.lines: dict[FlowStage, list[LineRunner]] = {}
+        for step in state.process_steps:
+            stage = step.stage
+            base = working_schedule(stage, r, state.start_date, self.params)
+            if step.legacy is not None and step.legacy.operational_in(r):
+                rate = legacy_rate_raw_t_per_h(stage, step.legacy, state.start_date, self.params)
+                self.equipment[stage] = "legacy"
+                self.lines[stage] = [
+                    LineRunner(
+                        key=f"legacy:{stage.value}",
+                        stage=stage,
+                        line_id=None,
+                        legacy=True,
+                        rate=rate,
+                        schedule=base,
+                        process_machines=[],
+                        machines=[],
+                        rng=self._rng(f"line:legacy:{stage.value}"),
+                        operators=round(step.legacy.operators_per_shift.value),
+                    )
+                ]
+                continue
+            runners: list[LineRunner] = []
+            for line in step.lines:
+                on_line = [m for m in state.machines if m.line_id == line.id]
+                process = [
+                    m for m in on_line if specs[m.spec_id].category is MachineCategory.PROCESS
+                ]
+                if not process or any(
+                    state.machine_status(m, r) is not MachineStatus.OPERATIONAL for m in process
+                ):
+                    continue
+                rates = []
+                for m in process:
+                    spec = specs[m.spec_id]
+                    factor = spec.oee.performance.value * spec.oee.quality.value if spec.oee else 1
+                    rates.append(spec.capacity_t_per_h.value * factor)
+                operators = line.operators_per_shift or self.params.operators_per_line_per_shift
+                runner = LineRunner(
+                    key=line.id,
+                    stage=stage,
+                    line_id=line.id,
+                    legacy=False,
+                    rate=min(rates),
+                    schedule=base,
+                    process_machines=[(m, specs[m.spec_id]) for m in process],
+                    machines=[
+                        (m, specs[m.spec_id])
+                        for m in on_line
+                        if state.machine_status(m, r) is MachineStatus.OPERATIONAL
+                    ],
+                    rng=self._rng(f"line:{line.id}"),
+                    operators=round(operators.value),
+                )
+                downs = [
+                    (m.down_until - self.t0).total_seconds() / 3600
+                    for m in process
+                    if m.down_until is not None
+                ]
+                runner.down_until_h = max([0.0, *downs])
+                runners.append(runner)
+            self.equipment[stage] = "new" if runners else "none"
+            self.lines[stage] = runners
+            if runners:
+                self._apply_sickness(stage, runners, base)
+
+    def _apply_sickness(self, stage: FlowStage, runners: list[LineRunner], base: Schedule) -> None:
+        """Daily absence: uncovered absences leave lines unstaffed for the day."""
+        p = self.params.sickness_absence_rate.value
+        if p <= 0 or base.total <= 0:
+            return
+        relief = round(self.params.relief_operators_per_step.value)
+        operators = [runner.operators for runner in runners]
+        required = sum(operators) + relief
+        rng = self._rng(f"sickness:{stage.value}")
+        lost = 0
+        for day in range(int(self.hours // 24)):
+            start, end = day * 24.0, day * 24.0 + 24
+            if base.overlap(start, end) <= 0:
+                continue
+            absent = sum(1 for _ in range(required) if rng.random() < p)
+            uncovered = max(0, absent - relief)
+            if uncovered == 0:
+                continue
+            present = sum(operators) - uncovered
+            used = 0
+            for runner, n in zip(runners, operators, strict=True):
+                if used + n <= present:
+                    used += n
+                    continue
+                runner.schedule = runner.schedule.without(start, end)
+                lost += 1
+        if lost:
+            self.events.append(
+                SimEvent(
+                    kind="sickness",
+                    at=None,
+                    subject=stage.value,
+                    detail=f"{lost} line-day(s) without enough operators",
+                )
+            )
+
+    def _build_nodes(self) -> None:
+        state, r = self.state, self.round
+        self.designed: list[BufferNode] = []
+        for b in state.buffers:
+            ready = state.buffer_ready_round(b)
+            if ready is None or ready > r:
+                continue
+            self.designed.append(
+                BufferNode(
+                    key=b.id,
+                    buffer_id=b.id,
+                    upstream=_FROM_ALIAS.get(b.from_stage, b.from_stage) if b.from_stage else None,
+                    downstream=_TO_ALIAS.get(b.to_stage, b.to_stage) if b.to_stage else None,
+                    capacity_t=b.capacity_t.value,
+                )
+            )
+        self.implicit: dict[FlowStage, BufferNode] = {}
+        for stage in (FlowStage.RAW_RECEIPT, *sorted(LINE_STAGES, key=lambda s: s.order)):
+            if stage is FlowStage.PALLETIZING:
+                continue
+            node = BufferNode(
+                key=f"implicit:{stage.value}", buffer_id=None, upstream=stage, downstream=None
+            )
+            if stage is FlowStage.RAW_RECEIPT:
+                node.pickable = self.equipment[FlowStage.CLEANING_CALIBRATION] == "legacy"
+            elif self.equipment[stage] == "legacy":
+                pass  # today's storage: unlimited
+            elif stage not in self.holds:
+                node.handover = True  # direct coupling when no buffer is designed
+            else:
+                node.accepts = False  # drain only
+            self.implicit[stage] = node
+        nodes = [*self.designed, *self.implicit.values()]
+        self.inputs: dict[FlowStage, list[BufferNode]] = {
+            stage: [
+                n
+                for n in nodes
+                if n.pickable
+                and (n.downstream is None or n.downstream is stage)
+                and (n.upstream is None or n.upstream in PREDECESSORS[stage])
+            ]
+            for stage in LINE_STAGES
+        }
+        self.nodes = nodes
+
+    def _place_existing_lots(self) -> None:
+        by_line = {
+            runner.line_id: runner
+            for runners in self.lines.values()
+            for runner in runners
+            if runner.line_id is not None
+        }
+        by_buffer = {n.buffer_id: n for n in self.designed}
+        for lot in self.state.lots:
+            if lot.status in (LotStatus.SHIPPED, LotStatus.REJECTED):
+                continue
+            if lot.status is LotStatus.PROCESSING:
+                if lot.location_id is not None:
+                    runner = by_line.get(lot.location_id)
+                else:
+                    legacy = self.lines.get(lot.stage, [])
+                    runner = legacy[0] if legacy and legacy[0].legacy else None
+                if runner is not None and runner.current is None:
+                    runner.current = lot
+                else:
+                    self.orphans[lot.stage].append(lot)
+                continue
+            node = by_buffer.get(lot.location_id) if lot.location_id else None
+            if node is None:
+                node = self.implicit[lot.stage]
+                lot.location_id = None
+            self._put(node, lot)
+            if lot.status is LotStatus.GERMINATION_HOLD and lot.available_at is not None:
+                delay = (lot.available_at - self.t0).total_seconds() / 3600
+                if delay < self.hours:
+                    self.env.process(self._release(lot, max(0.0, delay)))
+            else:
+                self._ready_seq[lot.id] = self._next_seq()
+
+    # ------------------------------------------------------------------ signals
+
+    def _next_seq(self) -> int:
+        self._seq += 1
+        return self._seq
+
+    def _notify(self, stage: FlowStage | None) -> None:
+        if stage is None or stage not in self._stage_events:
+            return
+        event = self._stage_events[stage]
+        self._stage_events[stage] = self.env.event()
+        event.succeed()
+
+    def _space_freed(self) -> None:
+        event = self._space_event
+        self._space_event = self.env.event()
+        event.succeed()
+
+    # ------------------------------------------------------------------ lot movement
+
+    def _put(self, node: BufferNode, lot: Lot) -> None:
+        node.add(lot, self.env.now)
+        lot.location_id = node.buffer_id
+        self._node_of[lot.id] = node
+
+    def _take(self, node: BufferNode, lot: Lot) -> None:
+        node.remove(lot, self.env.now)
+        del self._node_of[lot.id]
+
+    def _choose_output(self, src: FlowStage, lot: Lot) -> BufferNode | _Sink | None:
+        dst = next_stage(lot)
+        if dst is None:
+            return SINK
+        routes = [n for n in self.designed if n.routes(src, dst)]
+        fitting = [n for n in routes if n.fits(lot)]
+        if fitting:
+            return max(fitting, key=lambda n: n.free_t())
+        implicit = self.implicit[src]
+        if src is FlowStage.RAW_RECEIPT or self.equipment.get(src) == "legacy":
+            return implicit
+        if not routes and implicit.handover and implicit.fits(lot):
+            return implicit
+        return None
+
+    def _enter(self, lot: Lot, src: FlowStage, node: BufferNode | _Sink) -> None:
+        """Hand a lot that completed ``src`` (or just arrived) to its next place."""
+        now = self.env.now
+        lot.progress = 0.0
+        if isinstance(node, _Sink):
+            lot.status = LotStatus.SHIPPED
+            lot.location_id = None
+            self.sold_t += lot.tons
+            return
+        self._put(node, lot)
+        hold = self.holds.get(src)
+        if hold is not None:
+            hold_h = hold.hold_days.value * 24
+            lot.status = LotStatus.GERMINATION_HOLD
+            lot.available_at = self.t0 + timedelta(hours=now + hold_h)
+            started = (self.t0 + timedelta(hours=now)).date()
+            lot.test_history.extend(
+                TestResult(test_name=t.name, after_stage=src, started=started) for t in hold.tests
+            )
+            if now + hold_h < self.hours:
+                self.env.process(self._release(lot, hold_h))
+            return
+        lot.status = LotStatus.STORED if src is FlowStage.PELLETING else LotStatus.QUEUED
+        self._make_available(lot, node)
+
+    def _make_available(self, lot: Lot, node: BufferNode) -> None:
+        self._ready_seq[lot.id] = self._next_seq()
+        if node.pickable:
+            self._notify(next_stage(lot))
+
+    def _release(self, lot: Lot, delay: float) -> Generator[Any, Any, None]:
+        yield self.env.timeout(delay)
+        lot.status = LotStatus.STORED if lot.stage is FlowStage.PELLETING else LotStatus.QUEUED
+        done = (self.t0 + timedelta(hours=self.env.now)).date()
+        for test in lot.test_history:
+            if test.after_stage is lot.stage and test.completed is None:
+                test.completed = max(done, test.started)
+                test.passed = True  # TODO(SPEC): test failure rates
+        lot.available_at = None
+        self._make_available(lot, self._node_of[lot.id])
+
+    def _move_yard(self) -> None:
+        """Move raw lots waiting in the yard into raw buffers with room (FIFO)."""
+        yard = self.implicit[FlowStage.RAW_RECEIPT]
+        if yard.pickable:
+            return
+        for lot in list(yard.lots):
+            targets = [
+                n
+                for n in self.designed
+                if n.routes(FlowStage.RAW_RECEIPT, FlowStage.CLEANING_CALIBRATION) and n.fits(lot)
+            ]
+            if not targets:
+                break
+            node = max(targets, key=lambda n: n.free_t())
+            self._take(yard, lot)
+            self._put(node, lot)
+            self._notify(FlowStage.CLEANING_CALIBRATION)
+
+    def _pick(self, runner: LineRunner) -> Lot | None:
+        stage = runner.stage
+        if self.orphans[stage]:
+            lot = self.orphans[stage].pop(0)
+            lot.location_id = runner.line_id
+            return lot
+        if stage is FlowStage.CLEANING_CALIBRATION and self.env.now >= self.cutoff_h - EPS:
+            return None  # intake cutoff
+        best: tuple[int, BufferNode, Lot] | None = None
+        for node in self.inputs[stage]:
+            for lot in node.lots:
+                if lot.status in AVAILABLE and next_stage(lot) is stage:
+                    seq = self._ready_seq.get(lot.id, 0)
+                    if best is None or seq < best[0]:
+                        best = (seq, node, lot)
+        if best is None:
+            return None
+        _, node, lot = best
+        self._take(node, lot)
+        lot.stage = stage
+        lot.status = LotStatus.PROCESSING
+        lot.location_id = runner.line_id
+        lot.progress = 0.0
+        self._space_freed()
+        if node.designed and node.routes(FlowStage.RAW_RECEIPT, stage):
+            self._move_yard()
+        return lot
+
+    # ------------------------------------------------------------------ processes
+
+    def _arrivals(self) -> Generator[Any, Any, None]:
+        if self.campaign is None:
+            return
+        _, month = year_month(self.round)
+        share = self.params.arrival_share_by_month.get(month)
+        supply = self.params.raw_supply_t_per_campaign.value
+        if share is None or supply <= 0:
+            return
+        volume = supply * share.value
+        rng = self._rng("arrivals")
+        low, high = RULES.raw_batch_min_t.value, RULES.raw_batch_max_t.value
+        sizes: list[float] = []
+        total = 0.0
+        while True:
+            size = rng.uniform(low, high)
+            if total + size > volume:
+                break
+            sizes.append(size)
+            total += size
+        times = sorted(rng.uniform(0, self.hours) for _ in sizes)
+        for i, (t, size) in enumerate(zip(times, sizes, strict=True), start=1):
+            yield self.env.timeout(t - self.env.now)
+            tons = round(size, 3)
+            lot = Lot(
+                id=f"L{self.round:02d}-{i:04d}",
+                tons=tons,
+                raw_t=tons,
+                genetic_line=rng.choice(self.params.genetic_lines),
+                origin=Origin.FR if rng.random() < self.params.origin_fr_share.value else Origin.IT,
+                status=LotStatus.QUEUED,
+                stage=FlowStage.RAW_RECEIPT,
+                needs_steeping=rng.random() < self.params.steeping_share.value,
+            )
+            self.state.lots.append(lot)
+            self.raw_arrived_t += tons
+            node = self._choose_output(FlowStage.RAW_RECEIPT, lot)
+            assert isinstance(node, BufferNode)  # the raw yard always accepts
+            self._enter(lot, FlowStage.RAW_RECEIPT, node)
+
+    def _lot_hours(self, runner: LineRunner, lot: Lot) -> float:
+        return (lot.raw_t if runner.legacy else lot.tons) / runner.rate
+
+    def _ttf(self, runner: LineRunner) -> float:
+        """Running hours until the line's next breakdown."""
+        if runner.legacy or not runner.process_machines:
+            return INF
+        rate = sum(1 / self._mtbf(spec) for _, spec in runner.process_machines)
+        return INF if rate <= 0 else runner.rng.expovariate(rate)
+
+    def _repair(self, runner: LineRunner) -> Generator[Any, Any, None]:
+        weights = [1 / self._mtbf(spec) for _, spec in runner.process_machines]
+        machine, spec = runner.rng.choices(runner.process_machines, weights=weights)[0]
+        hours = runner.rng.expovariate(1 / self._mttr(spec))
+        start = self.env.now
+        machine.down_until = self.t0 + timedelta(hours=start + hours)
+        runner.down_since = start
+        self.events.append(
+            SimEvent(
+                kind="breakdown",
+                at=self.t0 + timedelta(hours=start),
+                subject=machine.id,
+                detail=f"{runner.key} stopped for {hours:.1f} h",
+            )
+        )
+        yield self.env.timeout(hours)
+        runner.down_h += runner.schedule.overlap(start, self.env.now)
+        runner.down_since = None
+        machine.down_until = None
+
+    def _run_line(self, runner: LineRunner) -> Generator[Any, Any, None]:
+        env = self.env
+        if runner.down_until_h > 0:
+            runner.down_since = 0.0
+            yield env.timeout(runner.down_until_h)
+            runner.down_h += runner.schedule.overlap(0.0, env.now)
+            runner.down_since = None
+            for machine, _ in runner.process_machines:
+                machine.down_until = None
+        ttf = self._ttf(runner)
+        while True:
+            now = env.now
+            if ttf <= EPS:
+                yield from self._repair(runner)
+                ttf = self._ttf(runner)
+                continue
+            start = runner.schedule.next_start(now)
+            if start is None:
+                return
+            if start > now + EPS:
+                yield env.timeout(start - now)
+                continue
+            lot = runner.current or self._pick(runner)
+            if lot is None:
+                yield self._stage_events[runner.stage] | env.timeout(
+                    runner.schedule.interval_end(now) - now
+                )
+                runner.starved_h += env.now - now
+                continue
+            runner.current = lot
+            if lot.progress < 1 - EPS:
+                total = self._lot_hours(runner, lot)
+                remaining = (1 - lot.progress) * total
+                chunk = min(remaining, runner.schedule.interval_end(now) - now, ttf)
+                yield env.timeout(chunk)
+                runner.busy_h += chunk
+                ttf -= chunk
+                lot.progress = 1.0 if chunk >= remaining - EPS else lot.progress + chunk / total
+                if lot.progress >= 1 - EPS:
+                    lot.progress = 1.0
+                    self._complete(runner, lot)
+                continue
+            # Finished: hand the lot on, waiting while the next buffer is full.
+            blocked_from = env.now
+            node = self._choose_output(runner.stage, lot)
+            while node is None:
+                runner.blocked_since = blocked_from
+                self._warn_no_buffer(runner.stage, lot)
+                yield self._space_event
+                node = self._choose_output(runner.stage, lot)
+            runner.blocked_since = None
+            runner.blocked_h += runner.schedule.overlap(blocked_from, env.now)
+            self._enter(lot, runner.stage, node)
+            runner.current = None
+
+    def _complete(self, runner: LineRunner, lot: Lot) -> None:
+        stage = runner.stage
+        runner.lots_done += 1
+        runner.tons_in += lot.tons
+        lot.tons = lot.tons * self.params.mass_yield[stage].value
+        runner.tons_out += lot.tons
+        runner.raw_out += lot.raw_t
+        if stage is FlowStage.PELLETING and self.campaign is not None:
+            self.campaign_tons_raw += lot.raw_t
+
+    def _warn_no_buffer(self, stage: FlowStage, lot: Lot) -> None:
+        dst = next_stage(lot)
+        if stage in self._warned or dst is None:
+            return
+        if any(n.routes(stage, dst) for n in self.designed):
+            return  # buffers exist but are full: ordinary blocking
+        self._warned.add(stage)
+        self.events.append(
+            SimEvent(
+                kind="no_buffer",
+                at=self.t0 + timedelta(hours=self.env.now),
+                subject=stage.value,
+                detail=f"no buffer after {stage.value} for the germination hold; the step is "
+                "blocked",
+            )
+        )
+
+    # ------------------------------------------------------------------ run
+
+    def run(self) -> MonthResult:
+        for runners in self.lines.values():
+            for runner in runners:
+                self.env.process(self._run_line(runner))
+        self.env.process(self._arrivals())
+        self._move_yard()
+        self.env.run(until=self.hours)
+        for runners in self.lines.values():
+            for runner in runners:
+                if runner.blocked_since is not None:
+                    runner.blocked_h += runner.schedule.overlap(runner.blocked_since, self.hours)
+                if runner.down_since is not None:
+                    runner.down_h += runner.schedule.overlap(runner.down_since, self.hours)
+        return MonthResult(
+            round_=self.round,
+            t0=self.t0,
+            hours=self.hours,
+            campaign=self.campaign,
+            equipment=self.equipment,
+            lines=self.lines,
+            nodes=self.nodes,
+            events=self.events,
+            raw_arrived_t=self.raw_arrived_t,
+            campaign_tons_raw=self.campaign_tons_raw,
+            sold_t=self.sold_t,
+        )

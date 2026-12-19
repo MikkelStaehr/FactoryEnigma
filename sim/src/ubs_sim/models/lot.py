@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Self
 
 from pydantic import Field, model_validator
@@ -33,18 +33,35 @@ class TestResult(SimModel):
 
 
 class Lot(SimModel):
-    """A lot of seed moving through the flow.
+    """A lot of seed moving through the flow (simulation state, not tagged).
 
-    ``stage`` is the lot's position in the flow; ``location_id`` is the line or
-    buffer it occupies (None when not placed, e.g. shipped).
+    * ``stage`` - the step the lot is being processed in, or the last stage it completed.
+    * ``location_id`` - the line or buffer it occupies. None means: on a legacy line
+      (when processing), in the implicit store after ``stage`` (legacy storage or a
+      direct hand-over), or shipped.
+    * ``tons`` - current mass; changes with each step's mass yield.
+    * ``raw_t`` - raw-seed tons the lot arrived with; never changes.
+    * ``progress`` - share of the current step done (only while processing).
+    * ``available_at`` - end of the current germination hold.
     """
 
     id: Id
     tons: float = Field(gt=0)
+    raw_t: float = Field(gt=0)
     genetic_line: str
     origin: Origin
     status: LotStatus
     stage: FlowStage
     location_id: Id | None = None
     needs_steeping: bool | None = None  # None until maturity/fungus is assessed
+    progress: float = Field(default=0.0, ge=0, le=1)
+    available_at: datetime | None = None
     test_history: list[TestResult] = []
+
+    @model_validator(mode="after")
+    def _check_progress(self) -> Self:
+        if self.progress > 0 and self.status is not LotStatus.PROCESSING:
+            raise ValueError(f"lot {self.id!r} has progress but is not processing")
+        if self.status is LotStatus.GERMINATION_HOLD and self.available_at is None:
+            raise ValueError(f"lot {self.id!r} is on germination hold without available_at")
+        return self

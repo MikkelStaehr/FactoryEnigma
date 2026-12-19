@@ -38,6 +38,7 @@ class UtilityUnit(SimModel):
     lead_time_months: NonNegativeFigure
     commissioning_months: NonNegativeFigure = Field(default_factory=_default_commissioning)
     useful_life_years: PositiveFigure
+    maintenance_eur_per_year: NonNegativeFigure | None = None
     zone_id: Id | None = None
     ordered_round: Round | None = None
 

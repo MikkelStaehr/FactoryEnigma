@@ -2,7 +2,7 @@
 
 This document holds the game rules. Rules marked **(locked)** are fixed by the game design: agents and scenarios may not change them. Unresolved questions are collected under [Open points (TODO)](#open-points-todo).
 
-The factory twin in `sim/src/ubs_sim/` implements these rules. Locked numbers are in `rules.py`, and each one points back to the section of this document that defines it (for example `SPEC.md#campaign`).
+The factory twin in `sim/src/ubs_sim/` implements these rules, and the simulator lives in `sim/src/ubs_sim/engine/`. Locked numbers are in `rules.py`, and each one points back to the section of this document that defines it (for example `SPEC.md#campaign`). Simulation parameters are in the scenario's `sim_params` block, and all of them are estimates.
 
 ## Overview
 
@@ -39,6 +39,8 @@ Raw seed arrives from France and Italy, lightly pre-cleaned at origin, in batche
   - The four tests run in parallel, so a lot is held for **14 days** per transition.
   - Tests are done after `cleaning_calibration`, `grinding`, `steeping` (when applied), `pelleting` and `coating`. There are no tests after `packing` or `palletizing`.
 - A lot on hold occupies buffer capacity, so holds must be designed into the buffer layout.
+- The hold time is a parameter on each hold (`GerminationHold.hold_days`, 14 days). Investments such as faster tests or germination prediction may reduce it later. Nothing reduces it yet.
+- All tests pass for now (see [Open points](#open-points-todo)).
 
 ## Campaign
 
@@ -48,6 +50,7 @@ Raw seed arrives from France and Italy, lightly pre-cleaned at origin, in batche
   - 2 lines in cleaning and 2 lines in pelleting.
   - 4 shift crews in the first 3 months of the campaign, then 3.
 - **(locked) Target:** 6,600 t per campaign in the same window.
+- **Tons per campaign** is the raw-seed tons (`raw_t`) of the lots that finish pelleting inside the campaign window. Raw tons are used because pelleting adds mass. This measure is used for both the score and the [calibration](#calibration). TODO: confirm that UBS's 3,300 t measures the same thing.
 - Coating, packing and the steps after them run all year (see [Year-round operations](#year-round-operations)).
 
 ## Lines and coupling
@@ -72,10 +75,16 @@ The ledger keeps capex and opex apart:
 | | Paid from the EUR 30 million? | In cost per unit? | Contents |
 |---|---|---|---|
 | `capex_budget` | Yes | Through depreciation | Machines, construction, utilities, project roles' wages, consultants |
-| `opex` | No | Yes | Operations staff's wages (maintenance manager, shift supervisors, operators), energy, maintenance, raw material |
+| `opex` | No | Yes | Operations staff's wages (maintenance manager, shift supervisors, operators), energy, maintenance, storage, raw material |
 | Depreciation | No (non-cash) | Yes | Straight-line, from capex entries with a useful life |
 
-Budget check: booked capex, plus the price of ordered equipment not yet booked, must be ≤ the budget.
+**Budget check (locked):** committed capex must never exceed the budget. Committed capex is the sum of:
+
+- booked capex,
+- the price of ordered assets that are not booked yet,
+- the project wages of everyone currently employed, from the current round to round 38.
+
+Hiring therefore commits a person's wages to the end of the game, and firing releases them. An order or hire is rejected unless the budget still covers the team's wages. That way, the automatic monthly wage postings can never take the budget over the limit.
 
 ## Legacy equipment
 
@@ -95,6 +104,13 @@ The old equipment may run **campaign 1** as a black box, with today's capacity (
 - A new machine cannot be ordered for a step until that step's removal round is scheduled.
 - All legacy numbers are **estimates**.
 
+How the simulator runs the black box:
+
+- **Rate.** A legacy line runs one lot at a time at a fixed net rate in raw-seed tons per working hour. The rate is `capacity_t_per_campaign` ÷ the working hours of a full campaign (campaign steps) or of a full campaign year (year-round steps), counted on campaign 1's calendar. Breakdowns, OEE and sickness are already part of the net rate, so no random events hit legacy lines.
+- **Storage.** While a step runs on legacy, its output goes to today's storage, which is unlimited. Raw seed is the same while cleaning runs on legacy. After the step is removed, that storage only empties; no new lots go into it.
+- **Staffing and costs.** Staffing is `operators_per_shift` × the shift crews. Energy and maintenance are charged per raw ton (`legacy_energy_kwh_per_t`, `legacy_maintenance_eur_per_t`). Both figures cover the whole plant and are split evenly over the seven steps.
+- **Calibration.** The capacity of the campaign steps is calibrated (see [Calibration](#calibration)).
+
 ## Machines
 
 - **(locked)** A machine can run only after its **lead time + 2 months** of setup and stress test (commissioning).
@@ -103,7 +119,7 @@ The old equipment may run **campaign 1** as a black box, with today's capacity (
   | Step | Round | Status from that round |
   |---|---|---|
   | Order | `ordered_round` | `on_order` |
-  | Delivery | `ordered_round + ceil(lead time)` | `in_storage` (until installation starts) |
+  | Delivery | `ordered_round + ceil(lead time) + delay_rounds` | `in_storage` (until installation starts) |
   | Installation starts | `install_start_round`. The default is the delivery round, and it must be the delivery round or later. | `commissioning` |
   | Operational | `install_start_round + ceil(commissioning)` | `operational` |
 
@@ -119,15 +135,18 @@ The old equipment may run **campaign 1** as a black box, with today's capacity (
   - footprint and height
   - price, lead time and commissioning time
   - maintenance cost per year, useful life and OEE assumptions
+  - optional MTBF and MTTR
   - whether it is a critical machine
   - which Industry 4.5 requirements it contributes to
 
   Each number carries its own provenance.
-- Placement rules:
+- **Line rate.** A line runs when all its process machines are operational. Its rate is the lowest nominal capacity among its process machines × OEE performance × OEE quality. OEE availability is left out of the rate, because breakdowns model it.
+- **Placement rules:**
   - A machine's ATEX rating must cover the zone it stands in.
   - A machine must fit under the building's clear height.
   - Lab instruments stand in an analysis lab zone.
-- The utility demand of operational machines must not exceed the installed utility capacity.
+  - Nothing can be installed in a new building before it is ready (ordered round + construction time).
+- **Utilities.** The utility demand of operational machines must not exceed the installed utility capacity in any round from now to the end of the game. Utilities must therefore be ordered in time for the machines they serve. Demand is the sum of rated demand, with no diversity factor.
 
 ## Quality and analysis
 
@@ -149,7 +168,18 @@ Industry 4.5 consists of seven measurable requirements **(locked)**. The score c
 | 6 | `erp_to_line` | ERP to line without manual entry | Production orders reach the lines from ERP with no manual entry |
 | 7 | `energy_per_ton` | Energy measured per ton | Energy is metered per step/line and reported as kWh per ton |
 
-Machines list the requirements they contribute to (`MachineSpec.industry45`). The rule that decides when a requirement is met is a TODO.
+Machines list the requirements they contribute to (`MachineSpec.industry45`).
+
+### Industry 4.5 evaluation
+
+The simulator evaluates the requirements every round from what operational machines contribute. The rule is an **estimate** until confirmed. A step "runs" in a round when it has equipment and scheduled working time.
+
+| Requirement | Met when |
+|---|---|
+| 2, 3, 4, 7 | No running step uses legacy equipment, and every running step has at least one operational machine on its lines that contributes. |
+| 1 | No running step uses legacy equipment, there is at least one operational critical machine, and all of them contribute. |
+| 5 | The round's bottleneck runs on new equipment, and all its process machines contribute. |
+| 6 | No running step uses legacy equipment, and at least one operational machine or system contributes (for example an MES modelled as a machine of category `other`). |
 
 ## Time
 
@@ -163,7 +193,97 @@ Machines list the requirements they contribute to (`MachineSpec.industry45`). Th
   | 2 | Aug year 2 – Feb year 3 | 20–26 |
   | 3 | Aug year 3 – Feb year 4 | 32–38 |
 
-- A scenario's `start_date` sets the calendar year of round 1 and must be 1 January. Within a round, the simulator (phase 2) works at hour/day resolution, for example for germination holds.
+- A scenario's `start_date` sets the calendar year of round 1 and must be 1 January.
+
+## Simulation
+
+### Rounds
+
+`simulate_round(state, decisions, seed) -> (new_state, RoundReport)` simulates `state.current_round` and does not change the state it is given. A round runs in this order:
+
+1. Random delivery delays are drawn for machines due this round.
+2. The decisions are applied in order (see [Decisions](#decisions)). Rejected decisions are reported with a reason.
+3. Depreciation starts for assets that became ready.
+4. The month is simulated in SimPy, with hours as the time unit.
+5. Opex and project wages are posted, and the Industry 4.5 status is evaluated.
+6. `current_round` moves on. After round 38, `game_over` is set.
+
+Randomness is drawn from generators seeded with the seed, the round and the purpose (arrivals, breakdowns per line, sickness per step, delays). The same state, decisions and seed therefore always give the same result. `run_many` runs the seeds `seed, seed + 1, …` (Monte Carlo) and reports the mean, standard deviation, minimum and maximum per campaign.
+
+The command line prints one table row per round:
+
+```
+uv run --project sim ubs-sim run data/greenfield_start.yaml --rounds 14 [--seed S] [--decisions plan.yaml] [--runs N] [--json out.json]
+```
+
+The decisions file maps each round to a list of actions.
+
+### Raw material arrivals
+
+- Each campaign, `raw_supply_t_per_campaign` arrives (7,000 t). It is split over the months by `arrival_share_by_month` (Aug 30 %, Sep 35 %, Oct 25 %, Nov 10 %). The supply is above the target, so capacity, not raw material, limits the new factory.
+- Batch sizes are uniform between 1 and 35 t, and arrival times are uniform over the month. Each batch becomes a lot. Whether a lot needs steeping (`steeping_share`) and its origin (`origin_fr_share`) are drawn per lot.
+- An arriving lot goes into a raw buffer with room. While cleaning runs on legacy, it can also go into today's raw storage. Otherwise it waits in the yard, which is unlimited and not our cost, and moves into raw buffers as space frees up.
+- Raw seed that is not cleaned in its campaign stays and is cleaned in a later campaign (TODO: ageing).
+
+### Flow and buffers
+
+- **Order.** Lots go through the steps in flow order. Only lots with `needs_steeping` go through steeping. The others go from grinding to pelleting.
+- **Processing.** Each running line processes one lot at a time. Processing time is the lot's tons ÷ the line rate. New lines use the lot's current mass, and legacy lines use its raw tons. Work happens only in scheduled working time.
+- **Mass.** After each step, the lot's mass is multiplied by the step's `mass_yield`. Its `raw_t` never changes.
+- **Holds.** After a tested step, the lot waits `hold_days` in a buffer before it may continue.
+- **Where lots go.** A lot leaving step S goes to a designed buffer whose `from_stage` is S (or empty) and whose `to_stage` is the lot's next step (or empty). The `storage` stage counts as the place between pelleting and coating.
+- **Blocking.** If no suitable buffer has room, the line keeps the lot and waits until space frees up. The waiting time is counted as blocked hours, and nothing else is processed on that line meanwhile.
+- **When no buffer is designed after a step:**
+
+  | Situation | What happens |
+  |---|---|
+  | The step runs on legacy | The lot goes to today's storage (unlimited). |
+  | No hold after the step | Direct coupling: room for one lot to hand over. |
+  | Hold after the step | The step blocks, and a `no_buffer` event is reported. |
+
+- **Picking.** A line takes the lot that has waited longest.
+- **Intake cutoff.** Cleaning starts no new lot later than `days_before_end` days before the campaign ends. This is a team decision per campaign (`set_intake_cutoff`), and the default is `intake_cutoff_days` = 45. Unfinished lots stay where they are and continue in the next campaign.
+- **Sale.** A lot is sold (shipped) when it leaves palletizing.
+- **Carried between rounds:**
+  - a lot's progress on its current step
+  - the end of its hold
+  - lots blocked on a line
+  - repairs in progress
+
+### Shifts
+
+| Months | Steps | Working time (estimate) | Crews (locked) |
+|---|---|---|---|
+| Campaign months 1–3 | All | 24 h, 7 days a week | 4 |
+| Campaign months 4–7 | All | 24 h, Monday–Friday | 3 |
+| Outside the campaign | Coating, packing, palletizing | 16 h from 06:00, Monday–Friday | 2 (estimate) |
+| Outside the campaign | Cleaning, grinding, steeping, pelleting | Closed | 0 |
+
+Operators are not hired one by one. A step that runs employs its shift crews:
+
+- **New lines:** (operators per line per shift + relief operators) × crews. Operators per line come from `Line.operators_per_shift`, with `operators_per_line_per_shift` as the default. Relief operators come from `relief_operators_per_step`.
+- **Legacy:** the legacy line's `operators_per_shift` × crews.
+
+Campaign steps employ crews only in the months they run. Named operations roles (maintenance manager, shift supervisors) are hired as staff.
+
+## Decisions
+
+Decisions are the agents' actions. Each is applied to a copy of the state, and the copy is validated with every rule in [Model validation rules](#model-validation-rules). A decision that fails is rejected with the reason, and the rest are still applied.
+
+| Action | Effect |
+|---|---|
+| `add_machine_spec` | Adds a catalog entry (all numbers as Figures). |
+| `add_line` | Adds a line to a process step (at most 2). |
+| `order_machine` | `ordered_round` = now. The full price is booked as capex in the order round (TODO: payment schedule). |
+| `set_install_start` | Sets `install_start_round`. Not allowed in the past or after installation has started. |
+| `schedule_removal` | Sets a legacy line's `removal_round`. It must be now or later, and it cannot be changed once the line is removed. |
+| `set_intake_cutoff` | Sets a campaign's intake cutoff (days before the campaign ends). Not allowed once the campaign is over. |
+| `add_buffer` | Orders a buffer with price, lead time and useful life. It is booked as construction capex. |
+| `add_zone` | Adds a zone to a building. |
+| `add_building` | Orders a new building with price, construction time and useful life. |
+| `order_utility_unit` | Orders a utility unit. It is booked as utilities capex. |
+| `hire` | Hires a named role or a consultant (with hours per month). Operators cannot be hired one by one. |
+| `fire` | The person leaves after the current round. Notice rules are a TODO. |
 
 ## Staff and wages
 
@@ -189,7 +309,7 @@ Machines list the requirements they contribute to (`MachineSpec.industry45`). Th
 | Consultant | Consultant | Any time | Capex budget |
 | Maintenance manager | Management | Can be hired later | Opex |
 | Shift supervisor | Blue collar | Can be hired later | Opex |
-| Operator | Blue collar | Runs the lines | Opex |
+| Operator | Blue collar | Runs the lines (shift crews) | Opex |
 
 **(locked)** Two groups of roles are paid from different places:
 
@@ -198,16 +318,70 @@ Machines list the requirements they contribute to (`MachineSpec.industry45`). Th
 
 ## Random events
 
-- **(locked)** The game includes random events: machine breakdowns, delayed deliveries and sickness.
-- Probabilities and effects are a TODO (phase 2).
+**(locked)** The game includes random events: machine breakdowns, delayed deliveries and sickness. All probabilities and durations are estimates in `sim_params`.
+
+- **Breakdowns** happen only on new lines, while the line is busy.
+  - The time to failure is exponential, with the combined failure rate of the line's process machines.
+  - A machine's MTBF is its spec's `mtbf_h`. If that is not set, MTBF = MTTR × A ÷ (1 − A), where A is the spec's OEE availability, or `default_availability` when the spec has no OEE.
+  - The repair time is exponential with the machine's MTTR (`mttr_h`, or `default_mttr_h`).
+  - A broken machine stops its line, and a repair can run into the next round.
+- **Delayed deliveries.** When a machine is due for delivery, it is delayed with probability `delivery_delay_probability` by 1 to `delivery_delay_max_months` rounds. If `install_start_round` falls before the new delivery round, it is moved to the delivery round.
+- **Sickness.** On every working day, each operator of a step with new lines is absent with probability `sickness_absence_rate`. Relief operators cover absences. If more are absent than the relief can cover, lines stand still that day, starting with the last line.
+
+## Economics
+
+Per round, the simulator posts:
+
+| Item | How it is computed |
+|---|---|
+| Operations staff (opex) | Shift crews of running steps × blue-collar monthly wage, plus hired operations roles. |
+| Energy (opex) | Electricity kWh × `electricity_eur_per_kwh`, plus heat kWh × `heat_eur_per_kwh`. |
+| Maintenance (opex) | `maintenance_eur_per_year` ÷ 12 for operational machines and ready utility units. Legacy is charged per raw ton. |
+| Storage (opex) | Average tons in buffers and today's storage (not the raw yard) × `storage_eur_per_t_month`. |
+| Raw material (opex) | Not in scope yet (TODO). |
+| Project wages (capex) | Project roles and consultants, every round. |
+| Depreciation (non-cash) | Straight-line from the round an asset becomes ready, over its useful life. Project wages are not depreciated (TODO). |
+
+Energy is computed like this:
+
+- **New lines:** each operational machine on a running line uses, for every busy hour, its power plus its compressed air (× `compressed_air_kwh_per_nm3`) plus its extraction (× `extraction_kwh_per_1000_m3`), all as electricity. Its heat is counted as heat.
+- **Machines that are not on a line** (lab, IT and so on) use their power all month.
+- **Legacy:** kWh per raw ton.
+
+Cost per unit:
+
+- **Units.** 1 unit = 100,000 seeds. Units = tons sold × 10,000 ÷ the pellet's thousand-kernel weight (`pellet_tkw_g`, in grams). With 40 g that is 250 units per ton.
+- **Cost per unit** = (opex + depreciation) ÷ units sold. It is reported per round and per campaign year.
 
 ## Scoring
 
 **(locked)** The score has three components:
 
-1. **Cost per unit**, including depreciation: (opex + depreciation) ÷ tons of finished product, in EUR per ton.
-2. **Tons per campaign**.
-3. **Number of Industry 4.5 requirements met**, from 0 to 7.
+1. **Cost per unit**, including depreciation: (opex + depreciation) ÷ units sold over the campaign year, from August to July. The last campaign year ends with the game in February.
+2. **Tons per campaign**: raw-seed tons finished in pelleting inside the campaign window (see [Campaign](#campaign)).
+3. **Number of Industry 4.5 requirements met**, from 0 to 7, at the last round of the campaign window.
+
+## Calibration
+
+The first sanity check of the simulator: **campaign 1 with legacy lines only and no decisions must give about 3,300 t (±10 %)**, like today's plant. The test is `sim/tests/test_calibration.py`, which runs seeds 1–5.
+
+How the legacy capacities were set:
+
+1. With `capacity_t_per_campaign` = 3,300 t on every step, campaign 1 gave only 2,501 t (mean of seeds 1–5). Each step gets less than a full campaign of working time. Cleaning stops 45 days before the end (intake cutoff), and every lot waits 2–3 × 14 days in holds before pelleting, so pelleting starts late.
+2. A sweep of the capacity of the four campaign steps (cleaning, grinding, steeping, pelleting), with every other parameter at its `greenfield_start` value:
+
+   | Capacity (raw t per campaign of working hours) | Campaign 1, mean of seeds 1–5 |
+   |---|---|
+   | 3,300 | 2,501 t |
+   | 4,200 | 3,252 t |
+   | 4,250 | 3,275 t |
+   | 4,300 | 3,342 t |
+   | 4,500 | 3,505 t |
+
+3. The chosen value is **4,275 t**. Over seeds 1–10 it gives a mean of 3,322 t (range 3,260–3,395 t).
+4. The year-round steps (coating, packing, palletizing) keep 3,300 t per 12 months, because they do not affect tons per campaign.
+
+The calibrated value depends on the intake cutoff, the hold days, the arrival schedule and the shift hours. It must be redone if any of them change, or when UBS confirms what its 3,300 t measures (TODO).
 
 ## Data provenance
 
@@ -225,9 +399,10 @@ budget_eur:       {value: 30000000, source: "SPEC.md#greenfield-and-budget"}
 - **Simulation state is not tagged**, because it is derived from tagged inputs. This covers:
   - the current round
   - order, installation, hire and removal rounds
-  - tons in a lot
-  - measured test results
+  - tons and raw tons in a lot, its progress, the end of its hold, and measured test results
+  - delivery delays and repairs in progress
   - consultant hours
+  - intake cutoffs (team decisions)
   - ledger postings
   - hourly rates, which are copies of the locked rates and are validated against them
 
@@ -237,35 +412,47 @@ Loading a state fails if any of these is broken:
 
 - At most 2 lines per process step. Each process step appears exactly once, and all process steps are present.
 - Ids are unique, and every reference resolves (machine to spec, zone and line; buffer to zone; lot to line or buffer). Lines and buffers do not share ids.
-- Booked capex plus ordered but unbooked equipment ≤ the capex budget.
+- Committed capex (booked + ordered but unbooked + project wages to round 38) ≤ the capex budget.
 - Each staff member's wage class and hourly rate match their role. Consultants have hours per month, and nobody else does.
 - A machine's ATEX rating ≥ its zone's classification, and its height ≤ the building's clear height. Lab instruments are in an analysis lab.
+- Nothing is installed in a new building before the building is ready.
 - Legacy and new equipment never produce on the same step in the same round.
 - A new machine in its step's legacy zone starts installation after the removal round. Every legacy line's zone exists.
 - A machine's `install_start_round` is never before its delivery round and is only set on ordered machines.
-- The utility demand of operational machines ≤ installed utility capacity.
+- The utility demand of operational machines ≤ installed utility capacity, in every round from the current round to round 38.
 - Nothing is ordered, hired or posted after the current round.
+- A lot on germination hold has an end time, and only a lot being processed has progress.
+- An intake cutoff is not longer than its campaign.
 - Every `Figure` has exactly one source or estimate, and every legacy number is an estimate.
 
 "Must be designed in" requirements, such as having an analysis lab, are **not** load-time validation. A fresh greenfield state is valid but incomplete. A design checklist will be added in a later phase.
 
 ## Open points (TODO)
 
-- [ ] **Lots per campaign:** how many lots there are per campaign, and how lots relate to the 1–35 t arrival batches.
-- [ ] **Raw material arrival:** when raw material arrives (schedule and distribution over the campaign).
+- [ ] **What 3,300 t measures:** confirm that UBS's 3,300 t is raw seed finished in pelleting in the campaign window, then re-calibrate if needed.
+- [ ] **Lots per campaign:** how many lots there are per campaign, and how lots relate to the 1–35 t arrival batches (one batch = one lot for now).
+- [ ] **Raw material arrival:** the supply volume, the arrival months and the batch size distribution are estimates.
+- [ ] **Raw seed ageing:** raw seed carried over to a later campaign keeps its quality for now.
 - [ ] **Other tests:** which tests besides germination exist, with their durations and transitions.
-- [ ] **Hiring and firing:** rules for hiring and firing (notice periods, recruitment lead time, limits).
+- [ ] **Test results:** all germination tests pass for now. Add failure rates and what happens to failed lots.
+- [ ] **Faster holds:** `hold_days` can be reduced per step, but no investment does it yet.
+- [ ] **Hiring and firing:** rules for hiring and firing (notice periods, recruitment lead time, limits). Firing takes effect from the next round for now.
 - [ ] **Germination holds:** LAB must confirm that tests run in parallel and which transitions are tested.
 - [ ] **Site measurements:** plot, building footprint, clear height, gates and zone areas are placeholders.
 - [ ] **Seed spectrum:** size fractions and quality bounds per step, including the pellet size that fits the seed drills.
+- [ ] **Pellet figures:** the real thousand-kernel weight of the pellet (40 g now) and the pelleting mass yield (3.0 now). The other mass yields are estimates too.
 - [ ] **Legacy operation:**
   - Today's operators per shift for each step.
   - Which zone each legacy line occupies. All are placed in the production hall (`Z-PROD`) for now.
-  - Legacy operating cost per ton (energy, maintenance) for cost per unit.
+  - Today's energy and maintenance per raw ton (60 kWh/t and 15 EUR/t now).
   - Whether the year-round legacy coating/packing lines may keep processing campaign-1 seed after February of year 2.
-- [ ] **Industry 4.5 evaluation:** the exact rule for when each requirement counts as met, including the list of key parameters for requirement 4.
-- [ ] **Random events:** probabilities and effects of breakdowns, delayed deliveries and sickness.
+- [ ] **Starting stock:** the game starts with no pelleted stock, so coating and packing are idle until campaign 1 delivers.
+- [ ] **Shifts and seasonal staff:** the working hours of each shift pattern, and whether campaign crews are paid outside the months their step runs (they are not, for now).
+- [ ] **Industry 4.5 evaluation:** confirm the rule in [Industry 4.5 evaluation](#industry-45-evaluation), including the list of key parameters for requirement 4.
+- [ ] **Random events:** confirm the probabilities and durations. Add delays for utility units, buildings and buffers.
+- [ ] **Energy:** prices, the compressed air and extraction conversion factors, a diversity factor for utility demand, the energy profile of machines that are not on a line, and energy used during commissioning.
 - [ ] **Scoring:** how the three score components are weighted or combined.
 - [ ] **Depreciation:** useful lives per asset class, and whether project team costs are capitalised (depreciated) or left out of cost per unit.
+- [ ] **Payments:** orders book their full price in the order round. A payment schedule (deposit, delivery, acceptance) may follow.
 - [ ] **Raw material cost:** the price per ton of raw seed for opex.
 - [ ] **Storage of delivered machines:** a machine waiting between delivery and `install_start_round` takes no space now. It may later need to occupy (and pay for) warehouse space.

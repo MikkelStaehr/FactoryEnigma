@@ -45,6 +45,7 @@ class Line(SimModel):
 
     id: Id
     name: str | None = None
+    operators_per_shift: NonNegativeFigure | None = None  # None: SimParams default
 
 
 class LegacyLine(SimModel):
@@ -113,6 +114,9 @@ class GerminationHold(SimModel):
     tests: list[GerminationTest] = Field(min_length=1)
     parallel: bool = True
     basis: Provenance  # why these tests apply at this transition and how they run
+    # How long the lot is held. Starts at the test duration; investments such as faster
+    # tests or germination prediction may reduce it later (SPEC.md#germination-tests).
+    hold_days: PositiveFigure
 
     @model_validator(mode="after")
     def _check_hold(self) -> Self:
@@ -126,6 +130,7 @@ class GerminationHold(SimModel):
         return self
 
     @property
-    def hold_days(self) -> float:
+    def test_days(self) -> float:
+        """Duration of the tests themselves (longest if parallel, else the sum)."""
         durations = [t.duration_days.value for t in self.tests]
         return max(durations) if self.parallel else sum(durations)
