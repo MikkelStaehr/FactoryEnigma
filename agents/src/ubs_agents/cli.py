@@ -12,7 +12,7 @@ from ubs_agents.budget import BudgetGuard
 from ubs_agents.calls import AgentCaller
 from ubs_agents.config import AgentConfig
 from ubs_agents.env import load_env_files
-from ubs_agents.llm.types import LLMClient
+from ubs_agents.llm.types import AccountBlocked, LLMClient
 from ubs_agents.orchestrator import (
     QUESTIONS_PATH,
     REPO_ROOT,
@@ -62,6 +62,12 @@ def _print_run(run: RunRecord, runs_dir: Path) -> None:
     print(f"logs: {runs_dir / run.id / 'log'}")
     if run.status == "budget_exhausted":
         print(f"resume with: ubs-agents resume {run.id} --max-usd <new total>")
+    if run.status == "account_blocked":
+        print(
+            "The API refuses this account's calls (see the note): raise the usage limit, "
+            "fix billing or the key in the Claude Console, then resume with: "
+            f"ubs-agents resume {run.id}"
+        )
 
 
 def _display(path: Path) -> str:
@@ -99,7 +105,11 @@ def apply_answers(args: argparse.Namespace) -> int:
             spec_text="",
             briefing="",
         )
-        fresh, errors = answers.make_plan(caller, pending, scenario_text)
+        try:
+            fresh, errors = answers.make_plan(caller, pending, scenario_text)
+        except AccountBlocked as exc:
+            print(f"Intet er ændret: {exc}")
+            return 1
         cost = sum(r.cost_usd for r in caller.records)
         print(answers.preview(fresh, values, _display(args.scenario)))
         print(f"\nPris for at læse svarene: ${cost:.4f}")
@@ -149,6 +159,9 @@ def diagnose_web(args: argparse.Namespace) -> int:
             outcomes.append(diagnose.run_one(config, tool, target, args.uses, model, budget))
         except BudgetExceeded as exc:
             print(f"{tool}: ikke kørt ({exc})")
+        except AccountBlocked as exc:
+            print(f"{tool}: stoppet, {exc}")
+            break
     if not outcomes:
         return 1
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")

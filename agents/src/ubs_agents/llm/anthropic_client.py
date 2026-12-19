@@ -7,14 +7,42 @@ fetch) run on Anthropic's side; the submit tool is the only client tool.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import anthropic
 
 from ubs_agents.config import AgentConfig
-from ubs_agents.llm.types import LLMError, LLMRequest, LLMResult, ToolCall, Usage, WebResult
+from ubs_agents.llm.types import (
+    AccountBlocked,
+    LLMError,
+    LLMRequest,
+    LLMResult,
+    ToolCall,
+    Usage,
+    WebResult,
+)
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
+# A 400 or 429 whose message says the account is out of credit, quota or its usage limit
+# (e.g. "You have reached your specified API usage limits", "Your credit balance is too
+# low"). A plain 429 rate limit is not: the SDK retries it, and the call fails alone.
+_ACCOUNT_MESSAGE = re.compile(
+    r"usage limit|spend(ing)? limit|credit balance|billing|quota|purchase credits", re.I
+)
+
+
+def account_block_reason(status: int, message: str) -> str | None:
+    """Why the API refuses the account itself, or None for an error of this request."""
+    if status == 401:
+        return "authentication failed (check ANTHROPIC_API_KEY)"
+    if status == 403:
+        return "permission denied for this API key"
+    if status in (400, 402, 429) and _ACCOUNT_MESSAGE.search(message):
+        return "the account's usage limit, quota or billing"
+    return None
 
 
 def _get(obj: Any, key: str, default: Any = None) -> Any:
@@ -216,13 +244,16 @@ class AnthropicLLM:
             if "betas" in kwargs:
                 return self.client.beta.messages.create(**kwargs)
             return self.client.messages.create(**kwargs)
-        except anthropic.BadRequestError as exc:
-            raise LLMError(f"bad request: {exc.message}") from exc
-        except anthropic.AuthenticationError as exc:
-            raise LLMError("authentication failed: check ANTHROPIC_API_KEY") from exc
-        except anthropic.RateLimitError as exc:
-            raise LLMError(f"rate limited after retries: {exc.message}") from exc
         except anthropic.APIStatusError as exc:
+            reason = account_block_reason(exc.status_code, exc.message)
+            if reason:
+                raise AccountBlocked(
+                    f"the API refuses the account: {reason} (HTTP {exc.status_code}: {exc.message})"
+                ) from exc
+            if isinstance(exc, anthropic.BadRequestError):
+                raise LLMError(f"bad request: {exc.message}") from exc
+            if isinstance(exc, anthropic.RateLimitError):
+                raise LLMError(f"rate limited after retries: {exc.message}") from exc
             raise LLMError(f"API error {exc.status_code}: {exc.message}") from exc
         except anthropic.APIConnectionError as exc:
             raise LLMError(f"connection error: {exc}") from exc

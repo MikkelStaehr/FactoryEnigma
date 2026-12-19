@@ -15,7 +15,8 @@ uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 3 --s
 # Real run on the Anthropic API (needs ANTHROPIC_API_KEY, or `ant auth login`)
 uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 1 --seed 1 --max-usd 3
 
-# Continue a run that stopped on its budget, with a new total cap
+# Continue a run that stopped on its budget (with a new total cap), or after the API
+# refused the account (status account_blocked) once the account works again
 uv run --project agents ubs-agents resume <run_id> --max-usd 10
 
 # Show which model values UBS's answers change (nothing changes), then make exactly those changes
@@ -51,7 +52,7 @@ When UBS answers, write the answer after `Svar fra UBS:` and run `ubs-agents app
 `src/ubs_agents/config.yaml` holds:
 
 - models per role (`claude-sonnet-5-5` by default, `claude-haiku-5-5` for summaries)
-- effort per stage
+- effort per stage, and per role and stage (`effort.roles`)
 - USD caps per round
 - web tools: the tool versions (`web_search_20250305` and `web_fetch_20250910`, chosen with `diagnose-web`), a cap on fetched content, and searches and fetches per agent call (6 and 6)
 - supplier websites for seed processing (`suppliers`), shown in every briefing so agents can fetch them directly
@@ -72,7 +73,7 @@ Pass your own file with `--config`.
 
 | Module | Contents |
 |---|---|
-| `orchestrator.py` | The run loop: team work, simulation, log, notebook, budget stop and resume |
+| `orchestrator.py` | The run loop: team work, simulation, log, notebook, budget and account stops, and resume |
 | `stages.py` | Triage, research plan, proposals, discussion, decision and the controller's review |
 | `estimates.py` | Estimate checks and the reserve for estimated prices |
 | `ubs_questions.py`, `scenario_values.py`, `answers.py` | The questions file, scenario values by path, and `apply-answers` |

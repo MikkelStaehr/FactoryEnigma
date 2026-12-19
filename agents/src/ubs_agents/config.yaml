@@ -13,6 +13,11 @@ effort:                             # output_config.effort per stage
   decision: high
   review: medium
   summarizer: low
+  roles:                            # per role and stage, over the stage's effort above
+    # Research calls of the engineers: in round 1 they stopped with most of their
+    # searches and fetches unused, before their equipment tasks were done.
+    process_engineer: {proposals: high}
+    automation_ot_engineer: {proposals: high}
 
 limits:
   max_usd_per_round: 2.5            # hard cap per round (the run cap is --max-usd)

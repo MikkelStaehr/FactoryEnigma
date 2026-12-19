@@ -19,7 +19,7 @@ from ubs_agents.budget import BudgetExceeded, BudgetGuard
 from ubs_agents.calls import AgentCaller
 from ubs_agents.config import AgentConfig
 from ubs_agents.estimates import free_budget_eur, open_reserves
-from ubs_agents.llm.types import LLMClient
+from ubs_agents.llm.types import AccountBlocked, LLMClient
 from ubs_agents.notebook import update_notebook
 from ubs_agents.roles import active_agents
 from ubs_agents.scenario_values import ScenarioValue, catalog, format_number
@@ -206,6 +206,11 @@ class Orchestrator:
         except BudgetExceeded as exc:
             run.status = "budget_exhausted"
             run.note = str(exc)
+        except AccountBlocked as exc:
+            # The round under way is neither finished nor simulated; its paid calls are
+            # recorded. `resume` continues after the last completed round.
+            run.status = "account_blocked"
+            run.note = str(exc)
         except Exception as exc:
             run.status = "failed"
             run.note = f"{type(exc).__name__}: {exc}"
@@ -267,16 +272,19 @@ class Orchestrator:
         new_state, new_report = simulate_round(state, work.decisions, seed=run.seed)
 
         material = monthlog.gather(work, new_report)
-        story = monthlog.narrative(
-            caller,
-            material,
-            run.log_language,
-            self.config.limits.log_max_questions,
-            existing=[q.text for q in questions.all],
-            values=values,
-        )
-        new_notebook = update_notebook(caller, notebook, work, new_report)
-        self.store.add_messages(caller.records)
+        try:
+            story = monthlog.narrative(
+                caller,
+                material,
+                run.log_language,
+                self.config.limits.log_max_questions,
+                existing=[q.text for q in questions.all],
+                values=values,
+            )
+            new_notebook = update_notebook(caller, notebook, work, new_report)
+        finally:  # recorded even if the round stops here (nothing else is saved)
+            self.store.add_messages(caller.records)
+            caller.records = []
         messages = self.store.list_messages(run.id, r)
 
         ubs = []

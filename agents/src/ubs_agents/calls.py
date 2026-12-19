@@ -12,7 +12,14 @@ from ubs_agents.budget import BudgetExceeded, BudgetGuard
 from ubs_agents.config import AgentConfig
 from ubs_agents.llm.anthropic_client import web_errors
 from ubs_agents.llm.pricing import cost_usd, worst_case_usd
-from ubs_agents.llm.types import LLMClient, LLMError, LLMRequest, LLMResult, ToolSpec
+from ubs_agents.llm.types import (
+    AccountBlocked,
+    LLMClient,
+    LLMError,
+    LLMRequest,
+    LLMResult,
+    ToolSpec,
+)
 from ubs_agents.roles import Agent, common_prompt, role_prompt
 from ubs_agents.schemas import tool_schema
 from ubs_agents.sources import RetrievedSource, SourceRegistry
@@ -106,6 +113,7 @@ class AgentCaller:
             agent_id, role = agent.staff_id, agent.role.value
         if override is not None:
             max_tokens = override
+        effort = self.config.effort.for_call(agent.role if agent else None, stage, effort)
         if system is None:
             system = (self.team_system(), role_prompt(agent) if agent else "")
         web_ok = web and model in self.config.web_tools.models
@@ -134,6 +142,9 @@ class AgentCaller:
             request = self._fit_web_uses(request, reserve)
             try:
                 result = self.llm.complete(request)
+            except AccountBlocked as exc:  # no call can succeed: stop the run
+                self._record(request, None, 0.0, {"error": str(exc), "account_blocked": True})
+                raise
             except LLMError as exc:
                 self._record(request, None, 0.0, {"error": str(exc)})
                 self.notes.append(f"{agent_id} {stage}: call failed ({exc})")
@@ -147,6 +158,8 @@ class AgentCaller:
             self.call_queries += result.queries
             parsed, errors, followup = self._check(result, submission, tool_name, validate)
             content_record: dict[str, Any] = {"task": task if attempt == 1 else "(retry)"}
+            if request.effort:
+                content_record["effort"] = request.effort
             content_record["submission"] = (
                 parsed.model_dump(mode="json") if parsed is not None else result.text[:4000]
             )

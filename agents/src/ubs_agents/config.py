@@ -24,6 +24,19 @@ class ModelsConfig(_Model):
     roles: dict[StaffRole, str] = {}
 
 
+# The stages of an agent's calls (the `stage` of AgentCaller.call), for effort per role.
+AGENT_STAGES = (
+    "triage",
+    "research_plan",
+    "proposals",
+    "discussion",
+    "replies",
+    "risk",
+    "decision",
+    "review",
+)
+
+
 class EffortConfig(_Model):
     research_plan: str
     proposals: str
@@ -31,6 +44,26 @@ class EffortConfig(_Model):
     decision: str
     review: str
     summarizer: str
+    # Per role and stage, over the stage's effort, e.g. {process_engineer: {proposals: high}}.
+    roles: dict[StaffRole, dict[str, str]] = {}
+
+    @field_validator("roles")
+    @classmethod
+    def _known_stages(cls, v: dict[StaffRole, dict[str, str]]) -> dict[StaffRole, dict[str, str]]:
+        for role, stages in v.items():
+            unknown = sorted(set(stages) - set(AGENT_STAGES))
+            if unknown:
+                raise ValueError(
+                    f"effort.roles.{role.value}: unknown stage(s) {unknown}; "
+                    f"use {', '.join(AGENT_STAGES)}"
+                )
+        return v
+
+    def for_call(self, role: StaffRole | None, stage: str, default: str | None) -> str | None:
+        """The effort of one call: the role's own setting for the stage, else ``default``."""
+        if role is None:
+            return default
+        return self.roles.get(role, {}).get(stage, default)
 
 
 class Limits(_Model):

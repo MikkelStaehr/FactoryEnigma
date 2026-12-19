@@ -16,7 +16,7 @@ class Record(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-RunStatus = Literal["running", "completed", "budget_exhausted", "failed"]
+RunStatus = Literal["running", "completed", "budget_exhausted", "account_blocked", "failed"]
 
 
 class RunRecord(Record):

@@ -88,6 +88,12 @@ class LLMError(RuntimeError):
     """A provider call failed after the client's own retries."""
 
 
+class AccountBlocked(LLMError):
+    """The API refuses calls for the account (usage limit, authentication, permission,
+    billing, quota). Every further call would fail too, so the run stops after its last
+    completed round and can be resumed once the account works again."""
+
+
 class LLMClient(Protocol):
     # Keeps caches of model output apart: a mock's answers must never be reused
     # by a real run (or the other way round).

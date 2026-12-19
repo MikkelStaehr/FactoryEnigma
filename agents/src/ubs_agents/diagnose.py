@@ -21,7 +21,7 @@ from ubs_agents.budget import BudgetGuard
 from ubs_agents.config import AgentConfig
 from ubs_agents.llm.anthropic_client import AnthropicLLM, web_errors
 from ubs_agents.llm.pricing import cost_usd, worst_case_usd
-from ubs_agents.llm.types import LLMError, LLMRequest, ToolSpec, Usage
+from ubs_agents.llm.types import AccountBlocked, LLMError, LLMRequest, ToolSpec, Usage
 from ubs_agents.schemas import tool_schema
 
 Kind = Literal["search", "fetch"]
@@ -156,6 +156,8 @@ def run_one(
     start = time.monotonic()
     try:
         result = client.complete(request)
+    except AccountBlocked:  # the next tool version would be refused too
+        raise
     except LLMError as exc:
         outcome.failure = str(exc)
         outcome.seconds = time.monotonic() - start
