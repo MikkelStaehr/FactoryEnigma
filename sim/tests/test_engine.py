@@ -555,3 +555,33 @@ def test_unscheduled_legacy_is_removed_in_round_19(greenfield: FactoryState) -> 
     # Doing nothing costs the whole campaign: nothing is pelleted.
     assert sum(r.campaign_tons_raw for r in reports) == 0
     assert sum(r.raw_arrived_t for r in reports) == pytest.approx(6600, abs=0.5)
+
+
+def test_unpelleted_seed_is_written_off_when_the_game_ends(greenfield: FactoryState) -> None:
+    data = at_round(greenfield, 38).model_dump()  # February, year 4: the last round
+    data["lots"] += [
+        raw_lot("LATE-RAW", 20.0),
+        {
+            **raw_lot("LATE-PELLETING", 10.0),
+            "tons": 7.65,
+            "stage": "pelleting",
+            "status": "processing",
+            "progress": 0.5,
+        },
+    ]
+    final, report = simulate_round(FactoryState.model_validate(data), seed=1)
+
+    assert final.game_over
+    for lot_id in ("LATE-RAW", "LATE-PELLETING"):
+        assert lot_by_id(final, lot_id).status is LotStatus.WRITTEN_OFF
+    assert lot_by_id(final, "STOCK-001").status is not LotStatus.WRITTEN_OFF  # pelleted
+    [write_off] = report.write_offs
+    assert (write_off.campaign, write_off.kind, write_off.lots) == (3, "end_of_game", 2)
+    assert report.raw_written_off_t == pytest.approx(30.0)
+    assert report.economics.opex_by_category[OpexCategory.WRITE_OFF] == pytest.approx(30 * 4000)
+    assert [e.kind for e in report.events if "write_off" in e.kind] == ["end_of_game_write_off"]
+
+    [campaign_3] = campaign_results([report])
+    assert campaign_3.campaign == 3
+    assert campaign_3.raw_written_off_t == pytest.approx(30.0)
+    assert campaign_3.opex_eur == pytest.approx(report.economics.opex_eur)

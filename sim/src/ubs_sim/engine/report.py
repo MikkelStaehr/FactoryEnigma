@@ -52,10 +52,21 @@ class SimEvent(ReportModel):
         "waiting_for_utilities",
         "raw_write_off",
         "forced_legacy_removal",
+        "end_of_game_write_off",
     ]
     at: datetime | None = None
     subject: str
     detail: str
+
+
+class WriteOffReport(ReportModel):
+    """Raw seed written off in a round, and the campaign it belonged to."""
+
+    campaign: int  # the campaign whose raw seed was lost
+    kind: Literal["next_campaign", "end_of_game"]
+    lots: int
+    raw_t: float
+    eur: float  # raw_t x raw_material_eur_per_t, booked as opex
 
 
 class DecisionOutcome(ReportModel):
@@ -93,7 +104,8 @@ class RoundReport(ReportModel):
 
     raw_arrived_t: float
     raw_waiting_t: float  # raw seed not yet cleaned, at the end of the round
-    raw_written_off_t: float  # raw t lost: not pelleted before this campaign's raw arrived
+    raw_written_off_t: float  # raw t lost this round (sum of write_offs)
+    write_offs: list[WriteOffReport]
     campaign_tons_raw: float  # raw t that finished pelleting in the campaign window
     steps: list[StepReport]
     bottleneck: FlowStage | None

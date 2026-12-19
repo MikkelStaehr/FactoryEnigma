@@ -218,8 +218,9 @@ The simulator evaluates the requirements every round from what operational machi
 5. Depreciation starts for assets that entered service. A machine enters service when it first becomes operational.
 6. Every machine waiting for utilities is reported.
 7. The month is simulated in SimPy, with hours as the time unit.
-8. Opex (including any write-off) and project wages are posted, and the Industry 4.5 status is evaluated.
-9. `current_round` moves on. After round 38, `game_over` is set.
+8. In round 38, after the month, all seed that has not finished pelleting is written off (`end_of_game_write_off`, see [Raw material arrivals](#raw-material-arrivals)).
+9. Opex (including any write-off) and project wages are posted, and the Industry 4.5 status is evaluated.
+10. `current_round` moves on. After round 38, `game_over` is set.
 
 Randomness is drawn from generators seeded with the seed, the round and the purpose (arrivals, breakdowns per line, sickness per step, delays). The same state, decisions and seed therefore always give the same result. `run_many` runs the seeds `seed, seed + 1, …` (Monte Carlo) and reports the mean, standard deviation, minimum and maximum per campaign.
 
@@ -244,13 +245,19 @@ The decisions file maps each round to a list of actions.
 - **Arrival months.** The supply is split over the months by `arrival_share_by_month` (Aug 30 %, Sep 35 %, Oct 25 %, Nov 10 %). Each month's contracted volume arrives in full.
 - **Batches.** Batch sizes are between 1 and 35 t: each draw is uniform but leaves room for at least one more minimum batch, and the month's last batch takes the rest. Arrival times are uniform over the month. Each batch becomes a lot. Whether a lot needs steeping (`steeping_share`) and its origin (`origin_fr_share`) are drawn per lot.
 - **Where arrivals go.** An arriving lot goes into a raw buffer with room. While cleaning runs on legacy, it can also go into today's raw storage. Otherwise it waits in the yard, which is unlimited and not our cost, and moves into raw buffers as space frees up.
-- **Write-off.** Raw seed that has not finished pelleting when the next campaign's raw seed starts to arrive is written off as lost. This covers raw, cleaned, ground and steeped lots, and lots still in pelleting.
-  - It happens at the start of that round (August of the next year).
+- **Write-off.** Seed that has not finished pelleting is written off as lost at two moments. This covers raw, cleaned, ground and steeped lots, and lots still in pelleting.
+
+  | When | Event | Belongs to |
+  |---|---|---|
+  | At the start of the round in which the next campaign's raw seed starts to arrive (August of the next year) | `raw_write_off` | The previous campaign |
+  | At the end of round 38, when the game ends | `end_of_game_write_off` | Campaign 3 |
+
+  Both work the same way:
   - The lots get status `written_off`.
-  - Their raw tons are reported as `raw_written_off_t`.
+  - Their raw tons are reported as `raw_written_off_t`, and each write-off is listed in the report's `write_offs` with the campaign it belongs to.
   - The value (raw tons × `raw_material_eur_per_t`, an estimate) is booked as opex.
 
-  Raw stock therefore never grows from campaign to campaign. Pelleted seed is finished and is never written off.
+  Raw stock therefore never grows from campaign to campaign, and every campaign's lost seed is counted. Pelleted seed is finished and is never written off.
 
 ### Opening stock
 
@@ -389,7 +396,7 @@ Cost per unit:
 
 **(locked)** The score has three components:
 
-1. **Cost per unit**, including depreciation: (opex + depreciation) ÷ units sold over the campaign year, from August to July. The last campaign year ends with the game in February. A write-off counts towards the campaign whose raw seed was lost, even though it is booked in the next campaign year.
+1. **Cost per unit**, including depreciation: (opex + depreciation) ÷ units sold over the campaign year, from August to July. The last campaign year ends with the game in February. A write-off counts towards the campaign whose raw seed was lost, even when it is booked in the next campaign year. The end-of-game write-off in round 38 counts towards campaign 3.
 2. **Tons per campaign**: raw-seed tons finished in pelleting inside the campaign window (see [Campaign](#campaign)).
 3. **Number of Industry 4.5 requirements met**, from 0 to 7, at the last round of the campaign window.
 
