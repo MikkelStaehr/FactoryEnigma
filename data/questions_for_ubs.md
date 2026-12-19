@@ -71,6 +71,20 @@ teamet med sit estimat og får svaret i briefingen.
 - Påvirker: ingen tal i modellen (nye buffere besluttes af teamet)
 - Svar fra UBS:
 
+### Q-010: Har UBS et eksisterende ERP- eller MES-system, som produktionsordrer og lotdata skal forbindes til? I bekræftende fald, hvilket produkt og hvilke grænseflader (OPC UA, REST, filer)?
+
+- Først stillet: kørsel `20261219-1236-greenfield_start-s1-cc23`, runde 1
+- Teamets estimat imens: Intet eksisterende MES. Der findes et standard-ERP. Teamet køber et MES som maskinkategori 'other' og bruger en standardgrænseflade (OPC UA / REST). Grundlag: typiske frøfabrikker af denne størrelse.
+- Påvirker: ingen tal i modellen
+- Svar fra UBS:
+
+### Q-011: Hvilket størrelsesspektrum (diameter i mm) og hvilken TKW skal pillen have, for at passe i kundernes såmaskiner?
+
+- Først stillet: kørsel `20261219-1236-greenfield_start-s1-cc23`, runde 1
+- Teamets estimat imens: Pillediameter ca. 3,5–4,75 mm, TKW 40 g (scenarioværdi). Grundlag: almindelige standardstørrelser for sukkerroefrø-piller. Ikke verificeret.
+- Påvirker: `sim_params.pellet_tkw_g` (nu 40)
+- Svar fra UBS:
+
 ## Besvaret
 
 ### Q-001: Hvad er råvarens værdi pr. ton?
