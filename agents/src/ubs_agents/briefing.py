@@ -1,14 +1,17 @@
 """What every agent sees at the start of a round: a compact view of the state, last
-month's report, the team notebook, the questions for UBS with their answers and the
-supplier websites to fetch. All deterministic (no LLM)."""
+month's report, the team notebook (numbered, so the project manager can close items),
+the questions for UBS with their answers, the research catalog and the supplier websites
+to fetch. All deterministic (no LLM)."""
 
 from __future__ import annotations
 
 from collections import Counter, defaultdict
 from datetime import timedelta
 
-from ubs_agents.config import Supplier
+from ubs_agents.config import AgentConfig, Supplier
 from ubs_agents.estimates import open_reserves
+from ubs_agents.research_catalog import ResearchCatalog
+from ubs_agents.research_catalog import briefing_text as catalog_text
 from ubs_agents.schemas import Notebook
 from ubs_agents.ubs_questions import QuestionsFile
 from ubs_sim import FactoryState
@@ -246,16 +249,20 @@ def report_summary(report: RoundReport | None) -> str:
 
 
 def notebook_text(notebook: Notebook) -> str:
+    """The notebook; plan items and open questions are numbered (P1, O1, ...)."""
     sections = [
-        ("Plan", notebook.plan),
-        ("Open questions", notebook.open_questions),
-        ("Assumptions", notebook.assumptions),
-        ("Earlier decisions", notebook.decisions),
+        ("Plan", "P", notebook.plan),
+        ("Open questions", "O", notebook.open_questions),
+        ("Assumptions", "", notebook.assumptions),
+        ("Earlier decisions", "", notebook.decisions),
     ]
     lines = ["## Team notebook"]
-    for title, items in sections:
+    for title, prefix, items in sections:
         lines.append(f"### {title}")
-        lines += [f"- {item}" for item in items] or ["- (empty)"]
+        lines += [
+            f"- [{prefix}{i}] {item}" if prefix else f"- {item}"
+            for i, item in enumerate(items, start=1)
+        ] or ["- (empty)"]
     return "\n".join(lines)
 
 
@@ -296,10 +303,16 @@ def briefing(
     questions: QuestionsFile | None = None,
     reserve_shares: dict[str, float] | None = None,
     suppliers: list[Supplier] | None = None,
+    catalog: ResearchCatalog | None = None,
+    config: AgentConfig | None = None,
 ) -> str:
     parts = [state_summary(state, reserve_shares), report_summary(report), notebook_text(notebook)]
     if questions is not None:
         parts.append(ubs_text(questions))
+    if catalog is not None:
+        entries = config.limits.catalog_briefing_entries if config else 30
+        figures = config.limits.catalog_briefing_figures if config else 10
+        parts.append(catalog_text(catalog, state, entries, figures))
     if suppliers:
         parts.append(suppliers_text(suppliers))
     return "\n\n".join(parts)

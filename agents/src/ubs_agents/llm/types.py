@@ -52,6 +52,20 @@ class WebResult:
     kind: Literal["search", "fetch", "citation"]
 
 
+@dataclass(frozen=True)
+class FetchedDocument:
+    """A page or PDF that web_fetch returned, in full (for the research catalog)."""
+
+    url: str
+    title: str | None
+    media_type: str  # "text/plain" or "application/pdf"
+    data: str  # the text, or the PDF as base64
+
+    @property
+    def is_pdf(self) -> bool:
+        return self.media_type == "application/pdf"
+
+
 @dataclass
 class Usage:
     input_tokens: int = 0
@@ -79,6 +93,7 @@ class LLMResult:
     queries: list[str] = field(default_factory=list)  # web_search queries the model ran
     # Raw server-tool blocks (calls and results, error codes included), trimmed.
     web_log: list[dict[str, Any]] = field(default_factory=list)
+    documents: list[FetchedDocument] = field(default_factory=list)  # what web_fetch returned
 
     def submission(self, tool_name: str) -> ToolCall | None:
         return next((c for c in self.tool_calls if c.name == tool_name), None)

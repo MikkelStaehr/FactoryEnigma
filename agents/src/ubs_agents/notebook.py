@@ -1,4 +1,9 @@
-"""The team notebook: shared memory across rounds, updated and compressed each round."""
+"""The team notebook: shared memory across rounds, updated and compressed each round.
+
+Each round the project manager closes plan items that are done or out of date and open
+questions that are answered or no longer relevant (in its decision). Those are removed
+first; then the summarizer model merges in the round, within the caps on plan items and
+open questions, which the code enforces."""
 
 from __future__ import annotations
 
@@ -8,7 +13,7 @@ from typing import Any
 from ubs_agents.budget import BudgetExceeded
 from ubs_agents.calls import AgentCaller
 from ubs_agents.schemas import Notebook
-from ubs_agents.stages import RoundWork, dump_decision
+from ubs_agents.stages import RoundWork, dump_decision, notebook_index
 from ubs_sim.engine import RoundReport
 
 NOTEBOOK_SYSTEM = (
@@ -24,8 +29,41 @@ This round (JSON):
 {digest}
 
 Rewrite the notebook: the plan ahead, open questions, important assumptions and earlier
-decisions (newest last, one line each, with the round). Drop what is done or obsolete and
-merge duplicates. Keep the whole notebook under {words} words. Call submit_notebook."""
+decisions (newest last, one line each, with the round). The items the project manager
+closed this round ("closed" above) are already removed: do not bring them back. Merge
+duplicates. At most {max_plan} plan items and {max_questions} open questions, most
+important first. No plan item may wait for a supplier quote (there are none in this
+simulation). Keep the whole notebook under {words} words. Call submit_notebook."""
+
+
+def apply_closures(notebook: Notebook, work: RoundWork) -> tuple[Notebook, list[str]]:
+    """The notebook without the items the project manager closed, and what was closed."""
+    sub = work.submission
+    if sub is None:
+        return notebook, []
+    closed: list[str] = []
+    nb = notebook.model_copy(deep=True)
+    for prefix, field, closures in (
+        ("P", "plan", sub.close_plan),
+        ("O", "open_questions", sub.close_questions),
+    ):
+        items: list[str] = getattr(notebook, field)
+        drop = set()
+        for closure in closures:
+            index = notebook_index(closure.item, prefix, len(items))
+            if index is not None and index not in drop:
+                drop.add(index)
+                closed.append(f"{prefix}{index + 1} ({closure.reason}): {items[index]}")
+        setattr(nb, field, [item for i, item in enumerate(items) if i not in drop])
+    return nb, closed
+
+
+def cap(notebook: Notebook, max_plan: int, max_questions: int) -> Notebook:
+    """Keep the first (most important) plan items and open questions within the caps."""
+    nb = notebook.model_copy(deep=True)
+    nb.plan = nb.plan[:max_plan]
+    nb.open_questions = nb.open_questions[:max_questions]
+    return nb
 
 
 def round_digest(round_: int, work: RoundWork, report: RoundReport) -> dict[str, Any]:
@@ -77,10 +115,30 @@ def update_notebook(
     caller: AgentCaller, notebook: Notebook, work: RoundWork, report: RoundReport
 ) -> Notebook:
     config = caller.config
+    limits = config.limits
+    notebook, closed = apply_closures(notebook, work)
+    if closed:
+        work.notes.append(f"notebook: the project manager closed {'; '.join(closed)}"[:1500])
     digest = round_digest(caller.round, work, report)
-    words = int(config.limits.notebook_max_tokens * 0.7)
+    digest["closed"] = closed
+    words = int(limits.notebook_max_tokens * 0.7)
+
+    def check(nb: Notebook) -> list[str]:
+        problems = []
+        if len(nb.plan) > limits.notebook_max_plan:
+            problems.append(
+                f"{len(nb.plan)} plan items: keep at most {limits.notebook_max_plan}, the most "
+                "important first (merge or drop the rest)"
+            )
+        if len(nb.open_questions) > limits.notebook_max_open_questions:
+            problems.append(
+                f"{len(nb.open_questions)} open questions: keep at most "
+                f"{limits.notebook_max_open_questions}, the most important first"
+            )
+        return problems
+
     try:
-        sub, errors = caller.call(
+        sub, _ = caller.call(
             agent=None,
             stage="notebook",
             task=NOTEBOOK_TASK.format(
@@ -88,6 +146,8 @@ def update_notebook(
                 notebook=notebook.model_dump_json(),
                 digest=json.dumps(digest),
                 words=words,
+                max_plan=limits.notebook_max_plan,
+                max_questions=limits.notebook_max_open_questions,
             ),
             submission=Notebook,
             tool_name="submit_notebook",
@@ -101,8 +161,11 @@ def update_notebook(
                 "questions": digest["open_questions"],
                 "notes": digest["plan_notes"],
             },
+            validate=check,
         )
     except BudgetExceeded:
-        sub, errors = None, ["budget"]
-    updated = sub if sub is not None and not errors else _fallback(notebook, digest)
-    return trim(updated, config.limits.notebook_max_tokens, config.estimates.chars_per_token)
+        sub = None
+    # A parsed notebook can only be wrong on the caps, and capping fixes that below.
+    updated = sub if sub is not None else _fallback(notebook, digest)
+    updated = cap(updated, limits.notebook_max_plan, limits.notebook_max_open_questions)
+    return trim(updated, limits.notebook_max_tokens, config.estimates.chars_per_token)

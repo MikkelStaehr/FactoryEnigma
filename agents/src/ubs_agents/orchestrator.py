@@ -21,6 +21,7 @@ from ubs_agents.config import AgentConfig
 from ubs_agents.estimates import free_budget_eur, open_reserves
 from ubs_agents.llm.types import AccountBlocked, LLMClient
 from ubs_agents.notebook import update_notebook
+from ubs_agents.research_catalog import ResearchCatalog
 from ubs_agents.roles import active_agents
 from ubs_agents.scenario_values import ScenarioValue, catalog, format_number
 from ubs_agents.schemas import Notebook, TextSubmission
@@ -35,6 +36,7 @@ from ubs_sim.engine import RoundReport, simulate_round
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SPEC_PATH = REPO_ROOT / "SPEC.md"
 QUESTIONS_PATH = REPO_ROOT / "data" / "questions_for_ubs.md"
+CATALOG_PATH = REPO_ROOT / "data" / "research_catalog"
 
 SPEC_SYSTEM = "You compress game rules for an AI team without losing any rule or number."
 SPEC_TASK = """# Compress these game rules
@@ -107,6 +109,7 @@ class Orchestrator:
         runs_dir: Path,
         on_round: Callable[[RoundSummary], None] | None = None,
         questions_file: Path | None = None,
+        catalog_dir: Path | None = None,
     ) -> None:
         self.config = config
         self.llm = llm
@@ -115,6 +118,11 @@ class Orchestrator:
         self.on_round = on_round
         # The shared data/questions_for_ubs.md; None keeps a copy per run (mock runs, tests).
         self.questions_file = questions_file
+        # The shared data/research_catalog; None keeps a catalog per run (mock runs, tests).
+        self.catalog_dir = catalog_dir
+
+    def catalog_path(self, run_id: str) -> Path:
+        return self.catalog_dir or self.runs_dir / run_id / "research_catalog"
 
     def questions_path(self, run_id: str) -> Path:
         return self.questions_file or self.runs_dir / run_id / "questions_for_ubs.md"
@@ -177,8 +185,10 @@ class Orchestrator:
             )
             if row.kind == "fetch":
                 registry.fetched.add(normalize(row.url))
+        research = ResearchCatalog.load(self.catalog_path(run.id))
+        for entry in research.entries.values():  # valid sources without a new fetch
+            registry.add_catalog(entry.url, entry.title, entry.round, entry.agent_id)
         last_round = run.start_round + run.target_rounds - 1
-        first_round = state.current_round
         values = catalog(Path(run.scenario).read_text(encoding="utf-8"))
         try:
             budget.start_round()
@@ -196,7 +206,8 @@ class Orchestrator:
                     registry,
                     spec_text,
                     values,
-                    first=played == first_round,
+                    research,
+                    first=played == run.start_round,  # not the first round after a resume
                 )
                 run.last_completed_round = played
                 run.spent_usd = budget.spent_run
@@ -251,6 +262,7 @@ class Orchestrator:
         registry: SourceRegistry,
         spec_text: str,
         values: dict[str, ScenarioValue],
+        research: ResearchCatalog,
         first: bool,
     ) -> tuple[FactoryState, RoundReport, Notebook]:
         r = state.current_round
@@ -259,10 +271,28 @@ class Orchestrator:
         questions_path = self.questions_path(run.id)
         questions = QuestionsFile.load(questions_path)
         shares = self.config.estimate_reserve
-        brief = briefing(state, report, notebook, questions, shares, self.config.suppliers)
+        brief = briefing(
+            state,
+            report,
+            notebook,
+            questions,
+            shares,
+            self.config.suppliers,
+            research,
+            self.config,
+        )
         caller = self._caller(run, r, budget, registry, spec_text, brief)
         agents = active_agents(state)
-        team = TeamRound(caller, state, report, agents, self.config, first_round_of_run=first)
+        team = TeamRound(
+            caller,
+            state,
+            report,
+            agents,
+            self.config,
+            first_round_of_run=first,
+            notebook=notebook,
+            catalog=research,
+        )
         try:
             work = team.run()
         finally:  # what was spent is recorded even if the round is aborted

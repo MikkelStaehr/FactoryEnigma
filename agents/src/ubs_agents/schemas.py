@@ -107,7 +107,10 @@ class ResearchResult(BaseModel):
     queries: list[str] = Field(
         default=[], description="The web_search queries you ran for this task, exactly as run"
     )
-    sources: list[str] = Field(default=[], description="URLs retrieved this round")
+    sources: list[str] = Field(
+        default=[],
+        description="URLs you used: retrieved in this run, or listed in the research catalog",
+    )
     datasheets: list[str] = Field(
         default=[],
         description="Equipment task: the datasheets or product pages you fetched with "
@@ -119,9 +122,21 @@ class ResearchResult(BaseModel):
     )
 
 
+class Refetch(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    url: str
+    missing: str = Field(description="What was missing in the catalog's extract of this page")
+
+
 class ProposalsSubmission(Submission):
     research: list[ResearchResult] = Field(
         default=[], description="One result per research task assigned to you"
+    )
+    refetched: list[Refetch] = Field(
+        default=[],
+        description="Every research catalog page you fetched again, with what its extract "
+        "was missing",
     )
     proposals: list[Proposal] = []
     questions: list[str] = Field(default=[], description="Questions you could not answer")
@@ -195,6 +210,13 @@ class UbsQuestionDraft(BaseModel):
     )
 
 
+class NotebookClosure(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    item: str = Field(description="The notebook item's number in the briefing, e.g. 'P3' or 'O2'")
+    reason: str = Field(description="Done, answered (with the answer), out of date, or merged")
+
+
 class DecisionSubmission(Submission):
     decisions: list[DecisionItem] = []
     rejected: list[RejectedProposal] = []
@@ -204,6 +226,13 @@ class DecisionSubmission(Submission):
         default=[], description="New questions for UBS, each with the team's working estimate"
     )
     notebook_notes: list[str] = Field(default=[], description="Plan points to remember")
+    close_plan: list[NotebookClosure] = Field(
+        default=[], description="Notebook plan items (P1, P2, ...) that are done or out of date"
+    )
+    close_questions: list[NotebookClosure] = Field(
+        default=[],
+        description="Notebook open questions (O1, O2, ...) that are answered or no longer relevant",
+    )
 
 
 class ReviewItem(BaseModel):

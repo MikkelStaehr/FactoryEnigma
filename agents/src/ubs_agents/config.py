@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from ubs_sim.enums import StaffRole
 from ubs_sim.figure import Confidence
@@ -18,13 +18,8 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class ModelsConfig(_Model):
-    default: str
-    summarizer: str
-    roles: dict[StaffRole, str] = {}
-
-
-# The stages of an agent's calls (the `stage` of AgentCaller.call), for effort per role.
+# The stages of an agent's calls (the `stage` of AgentCaller.call), for models and effort
+# per role and stage.
 AGENT_STAGES = (
     "triage",
     "research_plan",
@@ -35,6 +30,33 @@ AGENT_STAGES = (
     "decision",
     "review",
 )
+
+
+def _check_stages(field: str, v: dict[StaffRole, dict[str, str]]) -> None:
+    for role, stages in v.items():
+        unknown = sorted(set(stages) - set(AGENT_STAGES))
+        if unknown:
+            raise ValueError(
+                f"{field}.{role.value}: unknown stage(s) {unknown}; use {', '.join(AGENT_STAGES)}"
+            )
+
+
+class ModelsConfig(_Model):
+    default: str
+    summarizer: str
+    roles: dict[StaffRole, str] = {}  # a role's model for all its stages
+    # Per role and stage, over the role's model, e.g. {project_manager: {triage: haiku}}.
+    stages: dict[StaffRole, dict[str, str]] = {}
+
+    @field_validator("stages")
+    @classmethod
+    def _known_stages(cls, v: dict[StaffRole, dict[str, str]]) -> dict[StaffRole, dict[str, str]]:
+        _check_stages("models.stages", v)
+        return v
+
+    def all(self) -> set[str]:
+        models = {self.default, self.summarizer, *self.roles.values()}
+        return models | {m for stages in self.stages.values() for m in stages.values()}
 
 
 class EffortConfig(_Model):
@@ -50,13 +72,7 @@ class EffortConfig(_Model):
     @field_validator("roles")
     @classmethod
     def _known_stages(cls, v: dict[StaffRole, dict[str, str]]) -> dict[StaffRole, dict[str, str]]:
-        for role, stages in v.items():
-            unknown = sorted(set(stages) - set(AGENT_STAGES))
-            if unknown:
-                raise ValueError(
-                    f"effort.roles.{role.value}: unknown stage(s) {unknown}; "
-                    f"use {', '.join(AGENT_STAGES)}"
-                )
+        _check_stages("effort.roles", v)
         return v
 
     def for_call(self, role: StaffRole | None, stage: str, default: str | None) -> str | None:
@@ -76,6 +92,10 @@ class Limits(_Model):
     max_exchanges: int
     risk_challenges: int
     notebook_max_tokens: int
+    notebook_max_plan: int
+    notebook_max_open_questions: int
+    catalog_briefing_entries: int
+    catalog_briefing_figures: int
     consultant_tokens_per_hour: int
     max_continuations: int
     agent_max_tokens: int
@@ -89,6 +109,7 @@ class Estimates(_Model):
     tokens_per_web_search: int
     tokens_per_web_fetch: int
     web_tool_tokens: int
+    tokens_per_pdf_page: int  # a PDF in the conversation is priced by its pages
 
 
 # web_search_20260209 / web_fetch_20260209 filter results with code (dynamic
@@ -119,10 +140,27 @@ class Supplier(_Model):
         return v
 
 
+class LongContextPrice(_Model):
+    """A higher price per million tokens for prompts above ``above_tokens``."""
+
+    above_tokens: int
+    input: float
+    output: float
+    cache_read: float
+
+
 class ModelPrice(_Model):
     input: float
     output: float
     cache_read: float
+    long_context: LongContextPrice | None = None
+
+    def for_prompt(self, prompt_tokens: float) -> ModelPrice:
+        """The price that applies to a prompt of this size."""
+        long = self.long_context
+        if long is None or prompt_tokens <= long.above_tokens:
+            return self
+        return ModelPrice(input=long.input, output=long.output, cache_read=long.cache_read)
 
 
 class Pricing(_Model):
@@ -162,7 +200,19 @@ class AgentConfig(_Model):
         data = yaml.safe_load(Path(path or DEFAULT_CONFIG).read_text(encoding="utf-8"))
         return cls.model_validate(data)
 
-    def model_for(self, role: StaffRole) -> str:
+    @model_validator(mode="after")
+    def _every_model_priced(self) -> AgentConfig:
+        missing = sorted(self.models.all() - set(self.pricing.models))
+        if missing:
+            raise ValueError(f"no price configured for model(s) {missing}")
+        return self
+
+    def model_for(self, role: StaffRole, stage: str | None = None) -> str:
+        """The model of a role's call: per role and stage, else per role, else default."""
+        if stage is not None:
+            by_stage = self.models.stages.get(role, {}).get(stage)
+            if by_stage:
+                return by_stage
         return self.models.roles.get(role, self.models.default)
 
     def price(self, model: str) -> ModelPrice:

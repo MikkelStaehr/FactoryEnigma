@@ -12,9 +12,22 @@ import re
 from collections.abc import Callable
 from typing import Any
 
-from ubs_agents.llm.types import LLMRequest, LLMResult, ToolCall, Usage, WebResult
+from ubs_agents.llm.types import (
+    FetchedDocument,
+    LLMRequest,
+    LLMResult,
+    ToolCall,
+    Usage,
+    WebResult,
+)
 
 MOCK_URL = "https://example.com/mock-cleaner-datasheet"
+MOCK_PAGE = FetchedDocument(
+    MOCK_URL,
+    "Mock cleaner datasheet",
+    "text/plain",
+    "Mock cleaner MC-4: capacity 4 t/h (wheat), 15 kW, 3 x 2 x 2.5 m, aspiration 4,500 m3/h.",
+)
 
 
 def _est(
@@ -241,6 +254,7 @@ class MockLLM:
             model=request.model,
             conversation=[*request.messages, {"role": "assistant", "content": assistant}],
             queries=queries,
+            documents=[MOCK_PAGE] if searching else [],
         )
 
     # ------------------------------------------------------------------ answers
@@ -449,6 +463,24 @@ class MockLLM:
             else:
                 items.append({"question_id": q["id"], "note": "Mock: no number for the model."})
         return {"items": items}
+
+    def _default_catalog(self, request: LLMRequest) -> dict[str, Any]:
+        return {
+            "supplier": "Mock Machines",
+            "products": [
+                {
+                    "model": "MC-4",
+                    "kind": "fine cleaner",
+                    "stages": ["cleaning_calibration"],
+                    "figures": [
+                        {"name": "capacity", "value": 4, "unit": "t/h", "note": "wheat"},
+                        {"name": "power", "value": 15, "unit": "kW"},
+                        {"name": "length", "value": 3, "unit": "m"},
+                    ],
+                }
+            ],
+            "notes": "Mock datasheet; no price.",
+        }
 
     def _default_notebook(self, request: LLMRequest) -> dict[str, Any]:
         notebook = dict(request.meta.get("notebook", {}))

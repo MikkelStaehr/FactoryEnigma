@@ -2,9 +2,14 @@
 # Override with `ubs-agents run ... --config my.yaml` (a full file in this shape).
 
 models:
-  default: claude-sonnet-5-5        # every role unless overridden below
-  summarizer: claude-haiku-5-5      # triage, SPEC compression, month log, notebook
-  roles: {}                         # e.g. {controller: claude-sonnet-5-5}
+  default: claude-sonnet-5-5        # every role and stage unless set below
+  summarizer: claude-haiku-5-5      # SPEC compression, research catalog, month log, notebook
+  roles:                            # a role's model for all its stages
+    controller: claude-haiku-5-5    # research (proposals) and the spending review
+  stages:                           # per role and stage, over the role's model
+    project_manager: {triage: claude-haiku-5-5, research_plan: claude-haiku-5-5}
+    # The project manager's proposals, discussion and decision stay on the default;
+    # so do the process engineer and the automation/OT engineer.
 
 effort:                             # output_config.effort per stage
   research_plan: medium
@@ -20,7 +25,7 @@ effort:                             # output_config.effort per stage
     automation_ot_engineer: {proposals: high}
 
 limits:
-  max_usd_per_round: 2.5            # hard cap per round (the run cap is --max-usd)
+  max_usd_per_round: 3.0            # hard cap per round (the run cap is --max-usd)
   decision_reserve_usd: 0.6         # kept free in a round for decision, review and log
   max_web_searches_per_agent: 6     # per agent call (each retry gets its own)
   max_web_fetches_per_agent: 6      # per agent call
@@ -29,6 +34,10 @@ limits:
   max_exchanges: 1                  # discussion rounds led by the project manager
   risk_challenges: 3                # largest proposals the risk manager must challenge
   notebook_max_tokens: 2500
+  notebook_max_plan: 10             # plan items in the notebook; the PM closes the rest
+  notebook_max_open_questions: 10
+  catalog_briefing_entries: 30      # research catalog entries shown in the briefing
+  catalog_briefing_figures: 10      # figures shown per product
   consultant_tokens_per_hour: 1500  # output-token cap per paid consultant hour
   max_continuations: 3              # pause_turn resumes per call
   agent_max_tokens: 16000
@@ -43,6 +52,7 @@ estimates:                          # used for the worst-case cost check before 
   tokens_per_web_fetch: 18000       # one fetch: a page is capped (fetch_max_content_tokens),
                                     # a PDF is not (a 7-page PDF measured 17,500)
   web_tool_tokens: 4000             # the web tools' own definitions (search 2,900, fetch 1,100)
+  tokens_per_pdf_page: 3000         # a PDF in a retry's conversation (measured: 2,500 per page)
 
 # Tool versions. web_search_20260209 / web_fetch_20260209 filter results with code the
 # model writes (dynamic filtering); in the diagnostic of 19-12-2026 that code failed on
@@ -53,7 +63,8 @@ web_tools:
   search: web_search_20250305       # or web_search_20260209 (dynamic filtering)
   fetch: web_fetch_20250910         # or web_fetch_20260209 (dynamic filtering)
   fetch_max_content_tokens: 15000   # cap on one fetched page in the context (not PDFs)
-  models: [claude-sonnet-5-5, claude-opus-5-5]   # models that get web tools
+  # Models that get web tools. Haiku gets the basic versions only (not *_20260209).
+  models: [claude-sonnet-5-5, claude-opus-5-5, claude-haiku-5-5]
 
 # Server-side refusal fallback (beta server-side-fallback-2026-07-01) for these models.
 refusal_fallback_models: [claude-sonnet-5-5]
@@ -121,7 +132,11 @@ pricing:                            # USD per million tokens (Anthropic list pri
   models:
     claude-sonnet-5-5: {input: 2.00, output: 10.00, cache_read: 0.20}
     claude-opus-5-5: {input: 4.00, output: 20.00, cache_read: 0.20}
-    claude-haiku-5-5: {input: 0.10, output: 0.50, cache_read: 0.01}
+    # Haiku 5.5 costs more for prompts above 100K tokens ($0.50 / $2.50); its long-prompt
+    # cache read (0.05) is an estimate at 0.1x input, like the short-prompt price.
+    claude-haiku-5-5:
+      {input: 0.10, output: 0.50, cache_read: 0.01,
+       long_context: {above_tokens: 100000, input: 0.50, output: 2.50, cache_read: 0.05}}
   cache_write_multiplier_5m: 1.25
   cache_write_multiplier_1h: 2.0
   web_search_per_1000: 10.00

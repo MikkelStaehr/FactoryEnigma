@@ -10,17 +10,20 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any, Literal
 
 from ubs_agents.budget import BudgetExceeded
 from ubs_agents.calls import AgentCaller
 from ubs_agents.config import AgentConfig
 from ubs_agents.estimates import estimate_problems, free_budget_eur, open_reserves, price_reserve
+from ubs_agents.research_catalog import ResearchCatalog, extract
 from ubs_agents.roles import Agent, find
 from ubs_agents.schemas import (
     DecisionItem,
     DecisionSubmission,
     DiscussionSubmission,
+    Notebook,
     Proposal,
     ProposalsSubmission,
     RepliesSubmission,
@@ -34,6 +37,7 @@ from ubs_agents.sources import (
     FigureUse,
     figures_in_claims,
     figures_in_decision,
+    normalize,
     unknown_sources,
 )
 from ubs_sim import FactoryState
@@ -94,6 +98,15 @@ class RoundWork:
         return [item.decision for item in self.final]
 
 
+def notebook_index(item: str, prefix: str, count: int) -> int | None:
+    """The 0-based index of a notebook item number such as 'P3' or 'O2', if it exists."""
+    match = re.fullmatch(rf"\[?{prefix}(\d+)\]?", item.strip().upper())
+    if match is None:
+        return None
+    index = int(match.group(1)) - 1
+    return index if 0 <= index < count else None
+
+
 def dump_decision(decision: Any) -> dict[str, Any]:
     return decision.model_dump(mode="json", exclude_none=True)
 
@@ -116,19 +129,27 @@ equipment, legacy removal timing, hires, buffers or utilities for coming campaig
 reacting to problems in last month's report. Otherwise choose light. Call submit_triage."""
 
 RESEARCH_PLAN_TASK = """# Your task: plan this round's research
-Data the team is missing (from the catalog and the state):
+LIMITS (a plan over them is sent back): at most {max_tasks} tasks in total, and at most
+{per_agent} tasks per member. When a member already has {per_agent}, give the next task to
+another member or leave it for next round.
+Data the team is missing (from the machine catalog and the state):
 {gaps}
-The notebook's open questions are in the briefing above.
-Hand out up to {max_tasks} concrete research tasks, at most {per_agent} per member, to
-the member whose area it is (any staff id: {agents}). For each: who, exactly what to find
-(e.g. "capacity, price, lead time and power of seed cleaning/calibration lines for 2-4
-t/h") and why: which decision it unblocks now. Mark a task `equipment: true` when it asks
-for data on machines or units (capacity, power, dimensions, price). Prefer tasks that let
-the team order the long-lead items in time for campaign 2. Call submit_research_plan."""
+The notebook's open questions and the research catalog are in the briefing above: do not
+hand out what the research catalog already answers.
+Hand out concrete research tasks to the member whose area it is (any staff id:
+{agents}). For each: who, exactly what to find (e.g. "capacity, price, lead time and
+power of seed cleaning/calibration lines for 2-4 t/h") and why: which decision it
+unblocks now. Mark a task `equipment: true` when it asks for data on machines or units
+(capacity, power, dimensions, price). Prefer tasks that let the team order the long-lead
+items in time for campaign 2. Call submit_research_plan."""
 
 RESEARCH_DUTY = """
 Research tasks assigned to you this round ([equipment]: data on machines or units):
 {tasks}
+Start from the research catalog in the briefing: its extracts are valid sources (cite the
+URL) and need no new fetch. Fetch a catalog page again only if something specific is
+missing in its extract, and then list it in `refetched` with what was missing. Every page
+you fetch is added to the catalog after your call.
 Run at least one web_search of its own for every task, and search again with other words
 if the first finds nothing useful.
 An equipment task is done when, for the machine or unit it asks about, you have:
@@ -206,16 +227,17 @@ Decide the final decision list, in the order it must be applied (a spec before a
 ordered from it, a line before machines on it). For each decision say which proposal refs
 (or staff ids) it comes from. Reject the proposals you do not take, with a reason. Record
 real disagreements honestly (who argued what, who won, why). List open questions and plan
-points for the team notebook. Questions only UBS (the plant's owner) can answer go in
-`ubs_questions`, each with the estimate the team works with until UBS answers; skip those
-already listed under "Questions for UBS" in the briefing. The controller must approve
+points for the team notebook. {notebook_rule}
+Questions only UBS (the plant's owner) can answer go in `ubs_questions`, each with the
+estimate the team works with until UBS answers; skip those already listed under
+"Questions for UBS" in the briefing. The controller must approve
 every decision that costs money, and keeps a reserve for prices that are estimates.
 Call submit_decisions."""
 
 LIGHT_DECISION_TASK = """# Your task: light round {round} ({reason})
 No research and no discussion this round. Decide only what cannot wait; an empty list is
 fine. Add open questions and plan points for the notebook, and new questions for UBS
-with the team's working estimate. Call submit_decisions."""
+with the team's working estimate. {notebook_rule} Call submit_decisions."""
 
 REVIEW_TASK = """# Your task: approve or reject spending (round {round})
 Budget: {budget}
@@ -229,6 +251,15 @@ Approve or reject each index, with a reason you would defend to the board.
 Call submit_review with one item per index."""
 
 
+NOTEBOOK_RULE = """Keep the notebook in the briefing current: close the open
+questions that are answered or no longer relevant and the plan items that are done or out
+of date (`close_questions`, `close_plan`, by number, with a reason). The notebook keeps at
+most {max_plan} plan items and {max_questions} open questions: close or merge the least
+important ones rather than adding past that. No plan item may wait for a supplier quote:
+there are none in this simulation, so decide on estimates with the controller's
+reserve."""
+
+
 class TeamRound:
     def __init__(
         self,
@@ -238,8 +269,12 @@ class TeamRound:
         agents: list[Agent],
         config: AgentConfig,
         first_round_of_run: bool,
+        notebook: Notebook | None = None,
+        catalog: ResearchCatalog | None = None,
     ) -> None:
         self.caller = caller
+        self.notebook = notebook or Notebook()
+        self.catalog = catalog
         self.state = state
         self.report = report
         self.agents = agents
@@ -493,7 +528,7 @@ class TeamRound:
                 estimated += sum(1 for f in figures_in_decision(decision, "") if f.estimate)
         web = (
             self.config.limits.max_web_searches_per_agent > 0
-            and self.config.model_for(agent.role) in self.config.web_tools.models
+            and self.config.model_for(agent.role, "proposals") in self.config.web_tools.models
         )
         if estimated and web and self.caller.call_searches == 0:
             problems.append(
@@ -519,6 +554,7 @@ class TeamRound:
                 if tasks
                 else ""
             )
+            in_catalog = set(self.catalog.entries) if self.catalog else set()
             try:
                 sub, errors = self.caller.call(
                     agent=agent,
@@ -551,6 +587,7 @@ class TeamRound:
                 )
                 return
             self._record_research(agent, sub)
+            self._catalog_pages(agent, sub, in_catalog)
             if sub is None:
                 continue
             invented = self._check_sources(sub, agent)
@@ -570,6 +607,48 @@ class TeamRound:
                 self.work.figures += figures_in_claims(proposal.figures, agent.staff_id)
             self.work.questions += [(agent.staff_id, q) for q in sub.questions]
             self.work.concerns += [(agent.staff_id, c) for c in sub.concerns]
+
+    def _catalog_pages(
+        self, agent: Agent, sub: ProposalsSubmission | None, in_catalog: set[str]
+    ) -> None:
+        """Add every page the agent fetched to the research catalog. A catalog page
+        fetched again is extracted again only when the agent said what was missing."""
+        if self.catalog is None:
+            return
+        documents = list(self.caller.call_documents)  # the extraction calls reset them
+        missing = {
+            normalize(r.url): r.missing.strip()
+            for r in (sub.refetched if sub else [])
+            if r.missing.strip()
+        }
+        added, seen = 0, set()
+        for document in documents:
+            key = normalize(document.url)
+            if key in seen:
+                continue
+            seen.add(key)
+            focus = None
+            if key in in_catalog:
+                focus = missing.get(key)
+                if focus is None:
+                    self.work.notes.append(
+                        f"{agent.staff_id} fetched research catalog page {document.url} again "
+                        "without saying what its extract was missing"
+                    )
+                    continue
+            entry, problem = extract(
+                self.caller, document, agent.staff_id, date.today(), focus, self.reserve
+            )
+            if entry is None:
+                self.work.notes.append(f"research catalog: {problem}")
+                continue
+            self.catalog.save(entry)
+            self.caller.registry.add_catalog(entry.url, entry.title, entry.round, agent.staff_id)
+            added += 1
+        if added:
+            self.work.notes.append(
+                f"research catalog: {added} page(s) from {agent.staff_id} added or updated"
+            )
 
     def _check_sources(self, sub: ProposalsSubmission, agent: Agent) -> list[str]:
         uses: list[FigureUse] = []
@@ -736,7 +815,24 @@ class TeamRound:
         errors += unknown_sources(uses, self.caller.registry)
         _, _, rejected = apply_decisions(self.state, [i.decision for i in sub.decisions])
         errors += [f"decision #{o.index} ({o.action}): {o.detail}" for o in rejected]
-        return errors
+        return errors + self._closure_problems(sub)
+
+    def _closure_problems(self, sub: DecisionSubmission) -> list[str]:
+        problems = []
+        nb = self.notebook
+        for prefix, what, items, closures in (
+            ("P", "plan item", nb.plan, sub.close_plan),
+            ("O", "open question", nb.open_questions, sub.close_questions),
+        ):
+            for closure in closures:
+                if notebook_index(closure.item, prefix, len(items)) is None:
+                    problems.append(
+                        f"notebook: {closure.item!r} is not a {what} "
+                        f"({prefix}1-{prefix}{len(items)})"
+                        if items
+                        else f"notebook: there is no {what} to close ({closure.item!r})"
+                    )
+        return problems
 
     def decide(self) -> list[DecisionItem]:
         if self.pm is None:
@@ -744,14 +840,21 @@ class TeamRound:
             return []
         light = self.work.mode == "light"
         questions = "\n".join(f"- {a}: {q}" for a, q in self.work.questions) or "(none)"
+        limits = self.config.limits
+        rule = NOTEBOOK_RULE.format(
+            max_plan=limits.notebook_max_plan, max_questions=limits.notebook_max_open_questions
+        )
         task = (
-            LIGHT_DECISION_TASK.format(round=self.state.current_round, reason=self.work.mode_reason)
+            LIGHT_DECISION_TASK.format(
+                round=self.state.current_round, reason=self.work.mode_reason, notebook_rule=rule
+            )
             if light
             else DECISION_TASK.format(
                 round=self.state.current_round,
                 proposals=self._digest(),
                 discussion=self._discussion_text(),
                 questions=questions,
+                notebook_rule=rule,
             )
         )
         meta = {

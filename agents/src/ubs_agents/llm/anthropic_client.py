@@ -15,6 +15,7 @@ import anthropic
 from ubs_agents.config import AgentConfig
 from ubs_agents.llm.types import (
     AccountBlocked,
+    FetchedDocument,
     LLMError,
     LLMRequest,
     LLMResult,
@@ -221,6 +222,31 @@ def web_errors(log: list[dict[str, Any]]) -> list[str]:
     return out
 
 
+def fetched_documents(content: list[Any]) -> list[FetchedDocument]:
+    """The pages and PDFs web_fetch returned, in full (not kept in the message record)."""
+    documents = []
+    for block in content:
+        if _get(block, "type") != "web_fetch_tool_result":
+            continue
+        result = _get(block, "content")
+        document = _get(result, "content")
+        source = _get(document, "source")
+        url = _get(result, "url")
+        if not url or source is None:
+            continue  # an error result
+        pdf = _get(source, "type") == "base64"
+        documents.append(
+            FetchedDocument(
+                url=url,
+                title=_get(document, "title"),
+                media_type=_get(source, "media_type")
+                or ("application/pdf" if pdf else "text/plain"),
+                data=_get(source, "data") or "",
+            )
+        )
+    return documents
+
+
 def search_queries(content: list[Any]) -> list[str]:
     """The queries of every web_search the model ran (server tool calls)."""
     queries = []
@@ -286,4 +312,5 @@ class AnthropicLLM:
             api_calls=calls,
             queries=search_queries(content),
             web_log=web_tool_log(content),
+            documents=fetched_documents(content),
         )

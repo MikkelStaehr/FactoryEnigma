@@ -14,6 +14,7 @@ from ubs_agents.config import AgentConfig
 from ubs_agents.env import load_env_files
 from ubs_agents.llm.types import AccountBlocked, LLMClient
 from ubs_agents.orchestrator import (
+    CATALOG_PATH,
     QUESTIONS_PATH,
     REPO_ROOT,
     SPEC_PATH,
@@ -263,6 +264,7 @@ def main(argv: list[str] | None = None) -> int:
         runs_dir=args.runs_dir,
         on_round=_print_round,
         questions_file=None if args.mock else QUESTIONS_PATH,
+        catalog_dir=None if args.mock else CATALOG_PATH,
     )
     if not args.mock:
         waiting = QuestionsFile.load(QUESTIONS_PATH).pending()

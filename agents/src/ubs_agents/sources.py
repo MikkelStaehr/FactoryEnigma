@@ -61,6 +61,12 @@ class SourceRegistry:
     def was_fetched(self, url: str) -> bool:
         return normalize(url) in self.fetched
 
+    def add_catalog(self, url: str, title: str | None, round_: int, agent_id: str) -> None:
+        """A research catalog page: a valid source, read in full, without a new fetch."""
+        key = normalize(url)
+        self.retrieved.setdefault(key, RetrievedSource(url, title, "catalog", round_, agent_id))
+        self.fetched.add(key)
+
     def title(self, url: str) -> str | None:
         source = self.retrieved.get(normalize(url))
         return source.title if source else None

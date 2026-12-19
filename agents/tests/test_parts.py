@@ -67,8 +67,10 @@ def test_request_kwargs(config: AgentConfig) -> None:
     assert kwargs["betas"] == [FALLBACK_BETA] and kwargs["fallbacks"] == "default"
 
     haiku = build_kwargs(request("claude-haiku-5-5"), [], config)
-    assert [t["name"] for t in haiku["tools"]] == ["submit_proposals"]  # no web tools
-    assert "fallbacks" not in haiku
+    assert [t["name"] for t in haiku["tools"]] == ["web_search", "web_fetch", "submit_proposals"]
+    assert "fallbacks" not in haiku  # Haiku has no server-side fallback
+    other = build_kwargs(request("claude-other-model"), [], config)
+    assert [t["name"] for t in other["tools"]] == ["submit_proposals"]  # no web tools
 
 
 def test_parse_content_collects_calls_and_every_url() -> None:

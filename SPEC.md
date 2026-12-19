@@ -341,18 +341,20 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
 - Every staff member employed in the round is an agent with its own system prompt (responsibilities, expertise and what to be sceptical of). Operators are shift crews, not agents. Roles that are not employed take no part.
 - Consultants are temporary agents with a specialty (`Hire.specialty`). Their paid hours (`hours_per_month`) are booked by the simulator and cap their output tokens.
 - **The project manager makes the final decision.**
+- **Models.** The default model plays every role and stage unless the agent config sets a model per role or per role and stage. The controller runs on the small model for all its calls, and so do the project manager's triage and research plan; the process engineer, the automation/OT engineer and the project manager's proposals, discussion and decision use the default.
 - **The controller must approve every decision that costs money:** `order_machine`, `add_buffer`, `add_building`, `order_utility_unit` and `hire`. Unapproved spending is removed and logged. Without a controller, nothing that costs money passes.
 
 ### A round
 
-1. **Triage.** A full round has research, proposals and discussion. A light round has the project manager alone, with no research. The first round of a run, configured rounds and rounds after certain events or rejected decisions are always full. Otherwise the project manager chooses, using the summarizer model.
+1. **Triage.** A full round has research, proposals and discussion. A light round has the project manager alone, with no research. The first round of a run (not the first round after a resume), configured rounds and rounds after certain events or rejected decisions are always full. Otherwise the project manager chooses.
 2. **Briefing.** Every agent gets:
    - the compressed SPEC,
    - a summary of the state, including the campaign windows, intake cutoff dates, the raw material value, the reserve for estimated prices and each legacy line's capacity (raw t per campaign or year, and per working hour), to compare found machines with,
-   - last month's report and the team notebook,
+   - last month's report and the team notebook, with its plan items and open questions numbered (P1, O1, ...),
    - the questions for UBS, with the team's estimates and UBS's answers,
+   - the research catalog's entries for steps that still need equipment (see [Research catalog](#research-catalog)),
    - the supplier websites for seed processing (agent config), which agents fetch directly.
-3. **Research plan (full rounds).** The project manager hands out concrete research tasks (who, what, why), based on the notebook and the data the catalog still lacks, and marks the equipment tasks (data on machines or units). There is a cap on tasks per round and per member.
+3. **Research plan (full rounds).** The project manager hands out concrete research tasks (who, what, why), based on the notebook and the data the machine catalog and the research catalog still lack, and marks the equipment tasks (data on machines or units). There is a cap on tasks per round and per member; the task states both caps first, and a plan over them is sent back once.
 4. **Proposals (full rounds).** Each agent researches with web search and web fetch, up to a quota per round, and proposes decisions with rationales and figures.
    - An agent with research tasks runs at least one web search of its own per task. For equipment data it fetches the supplier websites and searches for datasheets and product pages, not general overviews.
    - For each task it reports its own status (found, partial or nothing found), the findings, the search queries it ran for the task and the sources it used. The queries are checked against the searches the agent actually ran.
@@ -360,6 +362,8 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
    - **When an equipment task is done.** It is found when the agent has capacity, power (kW) and dimensions from a datasheet or product page it fetched with web_fetch, and a price (from a source, or an estimate with an interval). Until then it is partial, and the agent keeps searching and fetching until the task is done or its quota is used. The prompt states this as a goal, not as a number of searches or fetches.
    - The code checks only that an equipment task reported as found names fetched pages for its technical numbers (`datasheets`). If not, the agent gets one retry; after that the task counts as partial, with a note.
    - The process engineer compares every capacity it finds with the legacy line for that step, flags machines that look out of scale with today's plant, and checks whether they are laboratory or pilot models.
+   - Agents start from the research catalog. Every page an agent fetches is added to it after the agent's call.
+   - There are no supplier quotes in the simulation: nobody answers a request for quotation. When a price or lead time is not public, the team estimates it and decides, and the controller keeps a reserve.
    - If a report breaks these rules, the agent gets one retry. After that, the task is logged as not done.
 5. **Discussion (full rounds).** The project manager challenges proposals over up to N exchanges, but never their own proposals. A risk manager, if employed, first challenges the largest proposals.
 6. **Decision.** The project manager submits the decision list.
@@ -367,14 +371,28 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
    - Errors are sent back for one retry.
    - Decisions that are still invalid are dropped and logged.
    - The project manager also lists new questions for UBS, each with the estimate the team works with until UBS answers (see [Questions for UBS](#questions-for-ubs)).
+   - The project manager closes the notebook's open questions that are answered or no longer relevant and its plan items that are done or out of date, by number and with a reason. Numbers that do not exist are sent back for the retry.
 7. **Review.** The controller approves or rejects each decision that costs money, and keeps a reserve for estimated prices (see [Estimates and the reserve](#estimates-and-the-reserve)).
 8. **Simulation.** `simulate_round` plays the month with the approved list.
-9. **Log and notebook.** The month log is written, and the shared notebook (plan, open questions, assumptions, earlier decisions) is updated and trimmed to its token limit.
+9. **Log and notebook.** The month log is written. The shared notebook (plan, open questions, assumptions, earlier decisions) drops the items the project manager closed, then takes in the round. It keeps at most 10 plan items and 10 open questions (configurable), the most important first, and is trimmed to its token limit.
 
 ### Sources
 
-- A figure's source must be a URL retrieved with web search or web fetch in the run, or `SPEC.md#<section>`. Anything else must be an estimate with a rationale.
+- A figure's source must be a URL retrieved with web search or web fetch in the run, a URL in the research catalog, or `SPEC.md#<section>`. Anything else must be an estimate with a rationale.
 - A proposal citing a source that was never retrieved is sent back once. If it still cites one, all of that agent's proposals for the round are dropped.
+
+### Research catalog
+
+`data/research_catalog/` is shared across rounds and runs, and kept in git.
+
+- **What it holds.** One YAML file per fetched datasheet or product page:
+  - the supplier,
+  - the products on the page, each with its kind, the steps or areas it serves, and its figures (number, unit and conditions, copied from the page),
+  - notes (scale, ATEX, what the page does not give),
+  - the URL and the date it was fetched.
+- **How it grows.** After each agent's research call, the summarizer model extracts every page the agent fetched, from the full page (a PDF as a document). Pages without technical data are kept too, so they are not fetched again.
+- **How it is used.** The briefing shows the entries for steps that still need equipment (a step drops out once a line of it has machines), and the pages read without technical data. Catalog URLs are valid sources, and count as fetched datasheets, without a new fetch.
+- **Fetching again.** An agent fetches a catalog page again only if something specific is missing in its extract, and lists the page with what was missing. The page is then extracted again with that in focus. A catalog page fetched again without a reason is noted in the month log and its extract is kept.
 
 ### Estimates and the reserve
 
@@ -416,7 +434,7 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
 
 ### Cost control
 
-- **Run cap.** `--max-usd` is a hard cap for the run. Before every call, its worst case must fit in what is left. The worst case is priced the way the API bills a call with web tools: full output, every allowed search and fetch returning a full-size result (sizes measured in the agent config), the prompt and the results written to the cache, and every step of the server-side tool loop reading what came before. If the full quota of searches and fetches does not fit, the call gets fewer (fetches first, at least one search) and the month log notes it. If even that does not fit, the run stops cleanly: the state of the last completed round is saved, and `resume` continues from there.
+- **Run cap.** `--max-usd` is a hard cap for the run. Before every call, its worst case must fit in what is left. The worst case is priced the way the API bills a call with web tools: full output, every allowed search and fetch returning a full-size result (sizes measured in the agent config), the prompt and the results written to the cache, and every step of the server-side tool loop reading what came before. A retry carries the first attempt's conversation; its documents count by their pages (a PDF) or characters (text), not by the characters of their base64 data. A model with a higher price for long prompts (the small model above 100K tokens) is priced at it when the prompt can be that long. If the full quota of searches and fetches does not fit, the call gets fewer (fetches first, at least one search) and the month log notes it. If even that does not fit, the run stops cleanly: the state of the last completed round is saved, and `resume` continues from there.
 - **Account refusals.** When the API refuses the account itself (authentication 401, permission 403, a 429 quota, or a 400 about the usage limit, credit or billing), every further call would fail too. The run stops after its last completed round with status `account_blocked`: the round under way is neither finished nor simulated, its paid calls are recorded, and `resume` continues from there once the account works again (as after `budget_exhausted`).
 - **Round cap.** A round has its own cap. Research and discussion stop early and leave a reserve for the decision, the review and the log.
 - **Caching and accounting.** System prompts and the compressed SPEC are prompt-cached. Tokens, web searches and USD are recorded per call, agent and round.

@@ -14,6 +14,7 @@ from ubs_agents.llm.anthropic_client import web_errors
 from ubs_agents.llm.pricing import cost_usd, worst_case_usd
 from ubs_agents.llm.types import (
     AccountBlocked,
+    FetchedDocument,
     LLMClient,
     LLMError,
     LLMRequest,
@@ -67,6 +68,7 @@ class AgentCaller:
         self.notes: list[str] = []
         self.call_searches = 0  # web searches made so far in the current call (all attempts)
         self.call_queries: list[str] = []  # their queries
+        self.call_documents: list[FetchedDocument] = []  # pages fetched in the current call
 
     def team_system(self) -> str:
         return f"{common_prompt()}\n\n# SPEC (compressed)\n\n{self.spec_text}"
@@ -95,6 +97,7 @@ class AgentCaller:
         system: tuple[str, ...] | None = None,
         include_briefing: bool = True,
         max_tokens: int | None = None,
+        attachments: list[dict[str, Any]] | None = None,
     ) -> tuple[S | None, list[str]]:
         """Run the call; on a schema or validation error retry once with the errors.
 
@@ -108,7 +111,7 @@ class AgentCaller:
             max_tokens = self.config.limits.summarizer_max_tokens
             agent_id, role = SUMMARIZER, SUMMARIZER
         else:
-            model = self.config.model_for(agent.role)
+            model = self.config.model_for(agent.role, stage)
             max_tokens = self.max_tokens_for(agent)
             agent_id, role = agent.staff_id, agent.role.value
         if override is not None:
@@ -118,6 +121,7 @@ class AgentCaller:
             system = (self.team_system(), role_prompt(agent) if agent else "")
         web_ok = web and model in self.config.web_tools.models
         content = [{"type": "text", "text": self.briefing}] if include_briefing else []
+        content += attachments or []  # e.g. a document the task is about
         content.append({"type": "text", "text": task})
         request = LLMRequest(
             round=self.round,
@@ -138,6 +142,7 @@ class AgentCaller:
         parsed: S | None = None
         self.call_searches = 0
         self.call_queries = []
+        self.call_documents = []
         for attempt in (1, 2):
             request = self._fit_web_uses(request, reserve)
             try:
@@ -156,6 +161,7 @@ class AgentCaller:
             self.new_sources += self.registry.add(result.web_results, self.round, agent_id)
             self.call_searches += result.usage.web_search_requests
             self.call_queries += result.queries
+            self.call_documents += result.documents
             parsed, errors, followup = self._check(result, submission, tool_name, validate)
             content_record: dict[str, Any] = {"task": task if attempt == 1 else "(retry)"}
             if request.effort:
