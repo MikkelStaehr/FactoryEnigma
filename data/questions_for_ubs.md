@@ -106,6 +106,13 @@ teamet med sit estimat og får svaret i briefingen.
 - Påvirker: ingen tal i modellen
 - Svar fra UBS:
 
+### Q-015: Er der ledig netkapacitet på grunden (MVA og spændingsniveau), eller skal der bygges en ny forsyning? Findes fjernvarme eller gas på grunden, og hvad koster og tager tilslutningerne?
+
+- Først stillet: kørsel `20261219-2121-greenfield_start-s1-2390`, runde 2
+- Teamets estimat imens: Ingen ledig kapacitet antages, så en ny MS/LS-station købes (ca. 0,4 mio. EUR, leveringstid 9 mdr., interval 4–18). Varme leveres af egen kedel, da der ikke er dokumenteret fjernvarme eller gas. Grundlag: teamets ingeniørskøn, ikke kildebelagt.
+- Påvirker: ingen tal i modellen
+- Svar fra UBS:
+
 ## Besvaret
 
 ### Q-001: Hvad er råvarens værdi pr. ton?
