@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from ubs_agents.config import AgentConfig
+from ubs_agents.env import load_env_files
 from ubs_agents.llm.types import LLMClient
 from ubs_agents.orchestrator import Orchestrator, RoundSummary
 from ubs_agents.store.base import DB_ENV, open_store
@@ -75,6 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     db_cmd.add_argument("action", choices=["init"])
 
     args = parser.parse_args(argv)
+    load_env_files()  # .env.local, then .env; never overrides the environment
 
     if args.command == "db":
         url = os.environ.get(DB_ENV)

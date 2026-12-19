@@ -17,8 +17,9 @@ node_modules/
 .vscode/
 .idea/
 
-# Local env
+# Local env (secrets such as ANTHROPIC_API_KEY)
 .env
+.env.local
 .env.*
 
 # Agent runs (logs, local JSON database, saved states)
