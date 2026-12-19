@@ -375,3 +375,15 @@ def test_site_zones_must_fit_building(greenfield_data: dict[str, Any]) -> None:
 def test_start_date_must_be_first_of_january(greenfield_data: dict[str, Any]) -> None:
     greenfield_data["start_date"] = "2027-02-01"
     assert_invalid(greenfield_data, "start_date must be 1 January")
+
+
+def test_legacy_removal_after_round_19_is_invalid(greenfield_data: dict[str, Any]) -> None:
+    step_data(greenfield_data, "coating")["legacy"]["removal_round"] = 20
+    assert_invalid(greenfield_data, "legacy lines must be removed by round 19")
+
+
+def test_after_round_19_every_legacy_line_has_a_removal_round(
+    greenfield_data: dict[str, Any],
+) -> None:
+    greenfield_data["current_round"] = 20
+    assert_invalid(greenfield_data, "has no removal_round after round 19")

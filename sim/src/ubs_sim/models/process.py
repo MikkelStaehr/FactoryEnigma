@@ -14,7 +14,7 @@ from ubs_sim.figure import (
     iter_provenance,
 )
 from ubs_sim.models.common import Id, Round, SimModel, duplicates
-from ubs_sim.rules import MAX_LINES_PER_STEP
+from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, MAX_LINES_PER_STEP
 
 
 class SeedSpec(SimModel):
@@ -63,10 +63,15 @@ class LegacyLine(SimModel):
     removal_round: Round | None = None
 
     @model_validator(mode="after")
-    def _numbers_are_estimates(self) -> Self:
+    def _check_legacy(self) -> Self:
         sourced = [path for path, p in iter_provenance(self) if not p.is_estimate]
         if sourced:
             raise ValueError(f"legacy equipment numbers must be estimates: {', '.join(sourced)}")
+        if self.removal_round is not None and self.removal_round > LEGACY_REMOVAL_DEADLINE:
+            raise ValueError(
+                f"legacy lines must be removed by round {LEGACY_REMOVAL_DEADLINE} (July, year 2): "
+                f"greenfield replaces all equipment; got removal_round {self.removal_round}"
+            )
         return self
 
     def operational_in(self, round_: int) -> bool:

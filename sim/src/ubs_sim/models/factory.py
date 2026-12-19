@@ -30,7 +30,7 @@ from ubs_sim.models.site import Site
 from ubs_sim.models.staff import StaffMember
 from ubs_sim.models.storage import Buffer
 from ubs_sim.models.utilities import Utilities
-from ubs_sim.rules import RULES, TOTAL_ROUNDS
+from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, RULES, TOTAL_ROUNDS
 
 _TOLERANCE = 1e-6
 
@@ -228,6 +228,11 @@ class FactoryState(SimModel):
             if legacy.zone_id not in zone_ids:
                 problems.append(
                     f"legacy {step.stage.value} line references unknown zone {legacy.zone_id!r}"
+                )
+            if legacy.removal_round is None and self.current_round > LEGACY_REMOVAL_DEADLINE:
+                problems.append(
+                    f"legacy {step.stage.value} line has no removal_round after round "
+                    f"{LEGACY_REMOVAL_DEADLINE}"
                 )
             for m in self.machines:
                 spec = specs.get(m.spec_id)

@@ -51,6 +51,7 @@ class SimEvent(ReportModel):
         "no_buffer",
         "waiting_for_utilities",
         "raw_write_off",
+        "forced_legacy_removal",
     ]
     at: datetime | None = None
     subject: str

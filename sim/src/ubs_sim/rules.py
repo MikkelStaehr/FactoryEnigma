@@ -38,8 +38,9 @@ class GameRules(BaseModel):
     raw_batch_min_t: Figure
     raw_batch_max_t: Figure
 
-    # Machines (SPEC.md#machines)
+    # Machines and legacy equipment (SPEC.md#machines, #legacy-equipment)
     commissioning_months: Figure
+    legacy_removal_deadline_round: Figure  # all legacy gone by this round (July, year 2)
 
     # Staff (SPEC.md#staff-and-wages)
     hours_per_year: Figure
@@ -61,6 +62,7 @@ RULES = GameRules(
     raw_batch_min_t=_spec(1, "process-flow"),
     raw_batch_max_t=_spec(35, "process-flow"),
     commissioning_months=_spec(2, "machines"),
+    legacy_removal_deadline_round=_spec(19, "legacy-equipment"),
     hours_per_year=_spec(1924, "staff-and-wages"),
     dkk_per_eur=_spec(7.46, "staff-and-wages"),
     hourly_rate_dkk={
@@ -73,6 +75,7 @@ RULES = GameRules(
 
 TOTAL_ROUNDS: int = int(RULES.total_rounds.value)
 MAX_LINES_PER_STEP: int = int(RULES.max_lines_per_step.value)
+LEGACY_REMOVAL_DEADLINE: int = int(RULES.legacy_removal_deadline_round.value)
 
 ROLE_WAGE_CLASS: dict[StaffRole, WageClass] = {
     StaffRole.PROJECT_MANAGER: WageClass.MANAGEMENT,

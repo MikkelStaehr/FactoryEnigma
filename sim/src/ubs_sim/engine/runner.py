@@ -23,7 +23,7 @@ from ubs_sim.engine.report import (
 )
 from ubs_sim.enums import LINE_STAGES, FlowStage, LotStatus, MachineStatus, OpexCategory
 from ubs_sim.models import FactoryState, Lot
-from ubs_sim.rules import RULES, TOTAL_ROUNDS
+from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, RULES, TOTAL_ROUNDS
 
 Plan = dict[int, list[Any]]  # round -> decisions
 
@@ -108,6 +108,29 @@ def _write_offs(state: FactoryState) -> tuple[float, list[SimEvent]]:
         f"{campaign}'s raw seed arrived",
     )
     return tons, [event]
+
+
+def _forced_legacy_removal(state: FactoryState) -> list[SimEvent]:
+    """Remove every legacy line still unscheduled at the deadline round.
+
+    See SPEC.md#legacy-equipment: greenfield replaces all equipment by July, year 2.
+    """
+    r = state.current_round
+    if r < LEGACY_REMOVAL_DEADLINE:
+        return []
+    events = []
+    for step in state.process_steps:
+        if step.legacy is not None and step.legacy.removal_round is None:
+            step.legacy.removal_round = r
+            events.append(
+                SimEvent(
+                    kind="forced_legacy_removal",
+                    subject=step.stage.value,
+                    detail=f"legacy {step.stage.value} removed in round {r}: no removal was "
+                    f"scheduled by the deadline (round {LEGACY_REMOVAL_DEADLINE})",
+                )
+            )
+    return events
 
 
 def _waiting_events(state: FactoryState) -> list[SimEvent]:
@@ -229,6 +252,7 @@ def simulate_round(
     written_off_t, events = _write_offs(work)
     events += _delivery_delays(work, seed)
     work, accepted, rejected = apply_decisions(work, decisions or [])
+    events += _forced_legacy_removal(work)
     _set_in_service(work)
     events += _waiting_events(work)
 

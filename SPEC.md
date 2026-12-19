@@ -104,6 +104,14 @@ The old equipment may run **campaign 1** as a black box, with today's capacity (
 - A new machine cannot be ordered for a step until that step's removal round is scheduled.
 - All legacy numbers are **estimates**.
 
+**Removal deadline (locked).** Every legacy line, on every process step (coating, packing and palletizing included), must be removed by **round 19 (July, year 2)**. Campaigns 2 and 3 therefore run without legacy equipment.
+
+- `removal_round` can be at most 19. A decision that sets it later is rejected.
+- If a step's `removal_round` is still not set in round 19, the line is removed in round 19 automatically. The round report gets a `forced_legacy_removal` event for that step.
+- From round 20 on, every legacy line has a removal round.
+- **Why:** greenfield means that all equipment is replaced. Keeping legacy equipment longer belongs to the brownfield scenario, which comes later.
+- **Consequence:** running the game without decisions pellets about 0 t in campaigns 2 and 3, and their raw seed is written off. That is intended: it shows the price of not building.
+
 How the simulator runs the black box:
 
 - **Rate.** A legacy line runs one lot at a time at a fixed net rate in raw-seed tons per working hour. The rate is `capacity_t_per_campaign` ÷ the working hours of a full campaign (campaign steps) or of a full campaign year (year-round steps), counted on campaign 1's calendar. Breakdowns, OEE and sickness are already part of the net rate, so no random events hit legacy lines.
@@ -206,11 +214,12 @@ The simulator evaluates the requirements every round from what operational machi
 1. If this round is the first in which the campaign's raw seed arrives, everything from earlier campaigns that has not finished pelleting is written off (see [Raw material arrivals](#raw-material-arrivals)).
 2. Random delivery delays are drawn for machines due this round.
 3. The decisions are applied in order (see [Decisions](#decisions)). Rejected decisions are reported with a reason.
-4. Depreciation starts for assets that entered service. A machine enters service when it first becomes operational.
-5. Every machine waiting for utilities is reported.
-6. The month is simulated in SimPy, with hours as the time unit.
-7. Opex (including any write-off) and project wages are posted, and the Industry 4.5 status is evaluated.
-8. `current_round` moves on. After round 38, `game_over` is set.
+4. In round 19, every legacy line still without a removal round is removed (`forced_legacy_removal`, see [Legacy equipment](#legacy-equipment)).
+5. Depreciation starts for assets that entered service. A machine enters service when it first becomes operational.
+6. Every machine waiting for utilities is reported.
+7. The month is simulated in SimPy, with hours as the time unit.
+8. Opex (including any write-off) and project wages are posted, and the Industry 4.5 status is evaluated.
+9. `current_round` moves on. After round 38, `game_over` is set.
 
 Randomness is drawn from generators seeded with the seed, the round and the purpose (arrivals, breakdowns per line, sickness per step, delays). The same state, decisions and seed therefore always give the same result. `run_many` runs the seeds `seed, seed + 1, …` (Monte Carlo) and reports the mean, standard deviation, minimum and maximum per campaign.
 
@@ -298,7 +307,7 @@ Decisions are the agents' actions. Each is applied to a copy of the state, and t
 | `add_line` | Adds a line to a process step (at most 2). |
 | `order_machine` | `ordered_round` = now. The full price is booked as capex in the order round (TODO: payment schedule). |
 | `set_install_start` | Sets `install_start_round`. Not allowed in the past or after installation has started. |
-| `schedule_removal` | Sets a legacy line's `removal_round`. It must be now or later, and it cannot be changed once the line is removed. |
+| `schedule_removal` | Sets a legacy line's `removal_round`. It must be now or later and no later than round 19, and it cannot be changed once the line is removed. |
 | `set_intake_cutoff` | Sets a campaign's intake cutoff (days before the campaign ends). Not allowed once the campaign is over. |
 | `add_buffer` | Orders a buffer with price, lead time and useful life. It is booked as construction capex. |
 | `add_zone` | Adds a zone to a building. |
@@ -390,7 +399,7 @@ The first sanity check of the simulator: **campaign 1 with legacy lines only and
 
 The calibration uses the current scenario: contracted supply of 3,300 t in campaign 1 and the opening stock. Since the supply equals today's volume, campaign 1 can never give more than 3,300 t. The question is therefore how much capacity today's plant needs to pellet all of its contracted seed within the window.
 
-**Criterion:** the legacy capacity of the four campaign steps (cleaning, grinding, steeping, pelleting) is the smallest value, in steps of 25 t, at which campaign 1 pellets at least 99 % of its contracted raw seed on average over seeds 1–10. A larger value would overstate today's capacity. That matters, because the legacy lines can keep running into campaign 2 with 6,600 t.
+**Criterion:** the legacy capacity of the four campaign steps (cleaning, grinding, steeping, pelleting) is the smallest value, in steps of 25 t, at which campaign 1 pellets at least 99 % of its contracted raw seed on average over seeds 1–10. A larger value would overstate today's capacity.
 
 Sweep, mean of seeds 1–5 (seeds 1–10 for the three values from 4,225 t), with every other parameter at its `greenfield_start` value:
 
@@ -412,7 +421,7 @@ Sweep, mean of seeds 1–5 (seeds 1–10 for the three values from 4,225 t), wit
 
 About 1 % of campaign 1's raw seed is not pelleted by the end of February. It is written off when campaign 2's seed arrives.
 
-The year-round steps (coating, packing, palletizing) keep 3,300 t per 12 months. With the opening stock and a new campaign each year, that keeps about one campaign of pelleted seed in stock, which is the starting situation.
+The year-round steps (coating, packing, palletizing) keep 3,300 t per 12 months. Until they are removed (by round 19), that keeps about one campaign of pelleted seed in stock, which is the starting situation.
 
 The calibrated value depends on the intake cutoff, the hold days, the arrival schedule, the contracted volume and the shift hours. It must be redone if any of them change, or when UBS confirms what its 3,300 t measures (TODO).
 
@@ -453,6 +462,7 @@ Loading a state fails if any of these is broken:
 - A new machine in its step's legacy zone starts installation after the removal round. Every legacy line's zone exists.
 - A machine's `install_start_round` is never before its delivery round and is only set on ordered machines.
 - Nothing is ordered, hired or posted after the current round.
+- Every legacy line's `removal_round` is at most 19. After round 19, every legacy line has one.
 - A lot on germination hold has an end time, and only a lot being processed has progress.
 - An intake cutoff is not longer than its campaign.
 - Every `Figure` has exactly one source or estimate, and every legacy number is an estimate.
@@ -477,9 +487,7 @@ Loading a state fails if any of these is broken:
   - Today's operators per shift for each step.
   - Which zone each legacy line occupies. All are placed in the production hall (`Z-PROD`) for now.
   - Today's energy and maintenance per raw ton (60 kWh/t and 15 EUR/t now).
-  - Whether the year-round legacy coating/packing lines may keep processing campaign-1 seed after February of year 2.
 - [ ] **Opening stock:** confirm the pelleted stock at the start of the game (3,300 t raw-equivalent now).
-- [ ] **Legacy after campaign 1:** the rules let the old equipment run campaign 1. The model lets a legacy line keep running until its removal round, including campaign 2 and 3. Decide whether removal should be forced after campaign 1.
 - [ ] **Shifts and seasonal staff:** the working hours of each shift pattern, and whether campaign crews are paid outside the months their step runs (they are not, for now).
 - [ ] **Industry 4.5 evaluation:** confirm the rule in [Industry 4.5 evaluation](#industry-45-evaluation), including the list of key parameters for requirement 4.
 - [ ] **Random events:** confirm the probabilities and durations. Add delays for utility units, buildings and buffers.

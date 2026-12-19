@@ -24,6 +24,7 @@ from ubs_sim.enums import (
     MachineStatus,
     OpexCategory,
 )
+from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE
 
 from .conftest import GREENFIELD_PATH, move_cleaner_to_new_hall, step_data, tagged
 
@@ -51,8 +52,19 @@ def no_supply(data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
+def retire_legacy(data: dict[str, Any], round_: int = LEGACY_REMOVAL_DEADLINE) -> None:
+    """Give every unscheduled legacy line a removal round (needed after round 19)."""
+    for step in data["process_steps"]:
+        if step["legacy"] is not None and step["legacy"]["removal_round"] is None:
+            step["legacy"]["removal_round"] = round_
+
+
 def at_round(state: FactoryState, round_: int) -> FactoryState:
-    return FactoryState.model_validate({**state.model_dump(), "current_round": round_})
+    data = state.model_dump()
+    data["current_round"] = round_
+    if round_ > LEGACY_REMOVAL_DEADLINE:
+        retire_legacy(data)
+    return FactoryState.model_validate(data)
 
 
 def lot_by_id(state: FactoryState, lot_id: str):
@@ -396,7 +408,7 @@ def test_monte_carlo_summary(greenfield: FactoryState) -> None:
 def test_cli_prints_a_table_and_writes_json(tmp_path, capsys) -> None:
     decisions = tmp_path / "plan.yaml"
     decisions.write_text(
-        "1:\n  - {action: schedule_removal, stage: grinding, removal_round: 20}\n"
+        "1:\n  - {action: schedule_removal, stage: grinding, removal_round: 15}\n"
         "2:\n  - {action: hire, staff_id: S-OP, role: operator}\n",
         encoding="utf-8",
     )
@@ -453,6 +465,7 @@ def test_unpelleted_seed_is_written_off_when_the_next_campaign_arrives(
 ) -> None:
     data = greenfield_data
     data["current_round"] = 20  # August, year 2: campaign 2's raw seed starts to arrive
+    retire_legacy(data)
     old = [
         raw_lot("OLD-RAW", 20.0),
         {
@@ -507,3 +520,38 @@ def test_opening_stock_keeps_coating_running_from_round_1(greenfield: FactorySta
         assert reports[0].step(stage).equipment == "legacy"
     assert reports[0].step(FlowStage.COATING).lots_processed > 0
     assert reports[1].economics.tons_sold > 0
+
+
+# ------------------------------------------------------------------ legacy removal deadline
+
+
+def test_removal_after_round_19_is_rejected(greenfield: FactoryState) -> None:
+    decisions = [
+        {"action": "schedule_removal", "stage": "coating", "removal_round": 20},
+        {"action": "schedule_removal", "stage": "packing", "removal_round": 19},
+    ]
+    new_state, report = simulate_round(greenfield, decisions)
+    [rejected] = report.rejected_decisions
+    assert rejected.index == 0
+    assert "must be removed by round 19" in rejected.detail
+    assert new_state.step(FlowStage.COATING).legacy.removal_round is None
+    assert new_state.step(FlowStage.PACKING).legacy.removal_round == 19
+
+
+def test_unscheduled_legacy_is_removed_in_round_19(greenfield: FactoryState) -> None:
+    data = greenfield.model_dump()
+    data["current_round"] = 19  # July, year 2
+    data["process_steps"][0]["legacy"]["removal_round"] = 15  # cleaning: scheduled already
+    start = FactoryState.model_validate(data)
+
+    final, reports = run(start, 8, seed=1)  # rounds 19-26: campaign 2 without decisions
+    forced = [e for e in reports[0].events if e.kind == "forced_legacy_removal"]
+    assert sorted(e.subject for e in forced) == sorted(
+        s.value for s in LINE_STAGES if s is not CLEANING
+    )
+    assert all(step.legacy.removal_round <= 19 for step in final.process_steps)
+    for report in reports:
+        assert all(step.equipment == "none" for step in report.steps)
+    # Doing nothing costs the whole campaign: nothing is pelleted.
+    assert sum(r.campaign_tons_raw for r in reports) == 0
+    assert sum(r.raw_arrived_t for r in reports) == pytest.approx(6600, abs=0.5)
