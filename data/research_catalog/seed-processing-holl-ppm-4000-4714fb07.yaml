@@ -1,0 +1,112 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: PPM-4000
+  kind: Seed Pelleting Pan
+  stages:
+  - pelleting
+  figures:
+  - name: capacity
+    value: 250000.0
+    unit: pellets
+    note: approximate (± 250.000); no time basis given
+  - name: pan diameter
+    value: 500.0
+    unit: mm
+    note: ''
+- model: PPM-4100
+  kind: Seed Pelleting Pan
+  stages:
+  - pelleting
+  figures:
+  - name: capacity
+    value: 1000000.0
+    unit: pellets
+    note: approximate (± 1.000.000); no time basis given
+  - name: pan diameter
+    value: 965.0
+    unit: mm
+    note: ''
+- model: PRM-4000
+  kind: Rotary Pelleting Machine
+  stages:
+  - pelleting
+  figures:
+  - name: capacity, minimum
+    value: 45000.0
+    unit: pellets
+    note: approximate (± 45.000 – 150.000); no time basis given
+  - name: capacity, maximum
+    value: 150000.0
+    unit: pellets
+    note: approximate; no time basis given
+  - name: chamber diameter
+    value: 300.0
+    unit: mm
+    note: ''
+- model: PRM-4010
+  kind: Rotary Pelleting Machine
+  stages:
+  - pelleting
+  figures:
+  - name: capacity, minimum
+    value: 45000.0
+    unit: pellets
+    note: approximate (± 45.000 – 150.000); no time basis given
+  - name: capacity, maximum
+    value: 150000.0
+    unit: pellets
+    note: approximate; no time basis given
+  - name: chamber diameter
+    value: 300.0
+    unit: mm
+    note: ''
+- model: PRM-4100
+  kind: Rotary Pelleting Machine
+  stages:
+  - pelleting
+  figures:
+  - name: capacity, minimum
+    value: 200000.0
+    unit: pellets
+    note: approximate (± 200.000 – 1.000.000); no time basis given
+  - name: capacity, maximum
+    value: 1000000.0
+    unit: pellets
+    note: approximate; no time basis given
+  - name: chamber diameter
+    value: 500.0
+    unit: mm
+    note: ''
+- model: PRM-4200
+  kind: Rotary Pelleting Machine
+  stages:
+  - pelleting
+  figures:
+  - name: capacity, minimum
+    value: 1500000.0
+    unit: pellets
+    note: approximate (± 1.500.000 – 2.500.000); no time basis given
+  - name: capacity, maximum
+    value: 2500000.0
+    unit: pellets
+    note: approximate; no time basis given
+  - name: chamber diameter
+    value: 800.0
+    unit: mm
+    note: ''
+notes: 'This is the pelleting product-group listing page (page 1 of 3, 13 machines in total). It shows
+  only six models: two seed pelleting pans (PPM-4000, PPM-4100) and four rotary pelleting machines (PRM-4000,
+  PRM-4010, PRM-4100, PRM-4200). The other seven models are on pages 2 and 3, which were not fetched.
+  Capacities are given only as approximate pellet counts with no time basis, so they cannot be converted
+  to a rate. No kW, weight, batch size, price, lead time, or ATEX information is given. The page offers
+  no lab/pilot vs. industrial distinction. Dry Pellet Calibration, Pelleting Powder Feeders, and Wet Pellet
+  Calibration are described as families but have no models on this page. The page has no contact-specific
+  regional availability beyond the Netherlands HQ and offices in USA, China and Vietnam.'
+id: seed-processing-holl-ppm-4000-4714fb07
+url: https://www.seedprocessing.com/productgroup/pelleting/
+title: Pelleting equipment | machines | solutions - Seed Processing
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-PE
+pdf: false

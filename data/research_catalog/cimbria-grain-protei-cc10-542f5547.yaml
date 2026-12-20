@@ -1,0 +1,149 @@
+supplier: Cimbria (Grain & Protein Technologies)
+products:
+- model: CC10
+  kind: centrifugal seed coater (automatic series)
+  stages:
+  - coating
+  figures:
+  - name: mixing drum size
+    value: 10.0
+    unit: kg
+    note: batch
+  - name: capacity
+    value: 1.6
+    unit: t/h
+    note: max; basis not stated on page
+- model: CC20
+  kind: centrifugal seed coater (automatic series)
+  stages:
+  - coating
+  figures:
+  - name: mixing drum size
+    value: 25.0
+    unit: kg
+    note: batch
+  - name: capacity
+    value: 4.1
+    unit: t/h
+    note: max; basis not stated on page
+- model: CC50
+  kind: centrifugal seed coater (automatic series)
+  stages:
+  - coating
+  figures:
+  - name: mixing drum size
+    value: 50.0
+    unit: kg
+    note: batch
+  - name: capacity
+    value: 8.1
+    unit: t/h
+    note: max; basis not stated on page
+- model: CC150
+  kind: centrifugal seed coater (automatic series)
+  stages:
+  - coating
+  figures:
+  - name: mixing drum size
+    value: 150.0
+    unit: kg
+    note: batch
+  - name: capacity
+    value: 13.5
+    unit: t/h
+    note: max; basis not stated on page
+- model: CC250
+  kind: centrifugal seed coater (automatic series)
+  stages:
+  - coating
+  figures:
+  - name: mixing drum size
+    value: 250.0
+    unit: kg
+    note: batch
+  - name: capacity
+    value: 22.5
+    unit: t/h
+    note: max; basis not stated on page
+- model: CC250DUO
+  kind: centrifugal seed coater (automatic series, twin drum)
+  stages:
+  - coating
+  figures:
+  - name: mixing drum size
+    value: 250.0
+    unit: kg
+    note: per drum, two drums
+  - name: capacity
+    value: 45.0
+    unit: t/h
+    note: max; basis not stated on page
+- model: CC20/50 L
+  kind: centrifugal seed coater (automatic series, two drum sizes)
+  stages:
+  - coating
+  figures:
+  - name: mixing drum size
+    value: 25.0
+    unit: kg
+    note: smaller drum configuration
+  - name: capacity
+    value: 4.1
+    unit: t/h
+    note: max, 25 kg drum; basis not stated on page
+  - name: mixing drum size
+    value: 50.0
+    unit: kg
+    note: larger drum configuration
+  - name: capacity
+    value: 8.1
+    unit: t/h
+    note: max, 50 kg drum; basis not stated on page
+- model: CC10/20-S
+  kind: centrifugal seed coater (semiautomatic series)
+  stages:
+  - coating
+  figures:
+  - name: mixing drum size
+    value: 10.0
+    unit: kg
+    note: batch; page lists two drum sizes for the semiautomatic series, 10 kg is the one given in the
+      table
+- model: CC LAB
+  kind: laboratory seed coater (manual)
+  stages:
+  - lab
+  - coating
+  figures:
+  - name: mixing drum size
+    value: 2.0
+    unit: kg
+    note: batch
+- model: CC10 LAB
+  kind: laboratory seed coater (manual)
+  stages:
+  - lab
+  - coating
+  figures:
+  - name: mixing drum size
+    value: 10.0
+    unit: kg
+    note: batch
+notes: 'Page is a product page for the Cimbria Centricoater batch seed coater, with a specification table
+  and links to PDF datasheets (not fetched). Three series: Automatic (CC10 to CC250DUO, pre-wired, plug
+  and play, PLC-controlled with highly accurate inlet scale and chemical dosing), Semiautomatic (CC10/20-S,
+  PLC panel with touch display, automated scale not included in the hardware), and Lab (manual, for labs
+  and breeding stations). Scale: industrial for the Automatic and Semiautomatic series, laboratory for
+  the Lab series. The table column header ''Capacity (referred to what)'' is blank, so the basis of the
+  t/h figures (dry seed, product weight, etc.) is not stated. Lab models have no capacity figure. Not
+  on the page: kW, dimensions, weight, cycle time, price, lead time, ATEX status, regional availability.
+  The page states the coater gives more uniform seed coverage than drum or screw coaters, but gives no
+  numbers for this. The page says the table is subject to change.'
+id: cimbria-grain-protei-cc10-542f5547
+url: https://www.cimbria.com/en/products/processing/centricoater/
+title: Modern Coating Technology
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-OT
+pdf: false

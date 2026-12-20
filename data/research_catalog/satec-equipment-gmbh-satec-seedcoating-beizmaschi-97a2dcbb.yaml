@@ -1,0 +1,20 @@
+supplier: SATEC Equipment GmbH / SATEC Handelsgesellschaft mbH (SATEC Seedcoating), Elmshorn, Germany
+products: []
+notes: 'Home page of the SATEC Seedcoating site (German version; en and fr versions exist). It is a landing
+  page with no technical data: no models with figures, no kW, capacities, dimensions or prices. It describes
+  two companies: SATEC Equipment GmbH (seed coating/incrustation/pelleting machines for batches from 4
+  g to 200 kg, complete plants incl. seed conveying, dosing, drying, dedusting, turnkey projects, process
+  visualisation and data logging) and SATEC Handelsgesellschaft mbH (seed coating agents, adhesives, additives,
+  crop protection formulation optimisation, testing of new active ingredients). Service: germination,
+  germination speed, adhesion and dust-free quality control, technical service, maintenance and remote
+  diagnosis. Product sub-pages (Concept Micro, Macro, ML1000, ML 2000, Concept 1.10/1.25/1.50, SLP, SPF,
+  dryers, automatic systems) are linked from the navigation but were not fetched here. Contact: Robert-Bosch-Straße
+  3, D-25335 Elmshorn; Tel +49 4121 45780. No ATEX information on this page.'
+id: satec-equipment-gmbh-satec-seedcoating-beizmaschi-97a2dcbb
+url: https://satec-seedcoating.de/
+title: SATEC Seedcoating - Beizmaschinen, Pflanzenschutzmittel, Hilfsstoffe
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-OT
+pdf: false

@@ -1,0 +1,22 @@
+supplier: Seed Processing Holland B.V.
+products: []
+notes: 'This is a marketing and editorial article about processing sugar beet seed (by Field Crop Specialist
+  Willem van Dok), not a product page. It names no machine model and gives no machine capacity, power,
+  dimensions, weight, air flow, heat, batch size, cycle time, price or lead time, so no products were
+  extracted. The only numbers are process-quality facts, not equipment data: a minimum germination rate
+  of 95% for quality sugar beet seed, and a finished pellet size "usually between 3.5mm and 4.0mm". Other
+  process facts: seed is primed by steeping in water with accurate weighing systems; pellets are dried
+  in regulated sequences (water uptake takes minutes, moisture release several hours); pellets are then
+  coated with plant protection products. The page links to the equipment catalogue (product groups such
+  as Pelleting, Drying, Priming, Cleaning, Treating) for machine data, which was not fetched. The company
+  is based in Enkhuizen, the Netherlands, with regional offices in the USA, China and Vietnam and a global
+  partner network. The page''s own disclaimer says content may be incomplete or out of date and gives
+  no guarantee of correctness.'
+id: seed-processing-holl-sugar-beet-seed-processing-y-52d9d95f
+url: https://www.seedprocessing.com/sugar-beet/
+title: Sugar Beet - Seed Processing - Your trusted partner in seed technology solutions
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-PE
+pdf: false

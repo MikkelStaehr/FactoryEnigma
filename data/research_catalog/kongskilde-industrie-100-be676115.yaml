@@ -1,0 +1,217 @@
+supplier: Kongskilde Industries A/S
+products:
+- model: '100'
+  kind: modular bin (square modular silo)
+  stages:
+  - storage
+  figures:
+  - name: base dimensions
+    value: 1.05
+    unit: m
+    note: square, 1050 x 1050 mm
+  - name: height, min
+    value: 1.27
+    unit: m
+    note: ''
+  - name: height, max
+    value: 5.04
+    unit: m
+    note: ''
+  - name: contents, min
+    value: 0.09
+    unit: t
+    note: based on density 650 kg/m3
+  - name: contents, max
+    value: 2.21
+    unit: t
+    note: based on density 650 kg/m3
+  - name: cone angle
+    value: 45.0
+    unit: degrees
+    note: option; other option is 60 degrees
+  - name: cone angle, alternative
+    value: 60.0
+    unit: degrees
+    note: ''
+- model: '125'
+  kind: modular bin (square modular silo)
+  stages:
+  - storage
+  figures:
+  - name: base dimensions
+    value: 1.3
+    unit: m
+    note: square, 1300 x 1300 mm
+  - name: height, min
+    value: 1.39
+    unit: m
+    note: ''
+  - name: height, max
+    value: 5.04
+    unit: m
+    note: ''
+  - name: contents, min
+    value: 0.18
+    unit: t
+    note: based on density 650 kg/m3
+  - name: contents, max
+    value: 3.6
+    unit: t
+    note: based on density 650 kg/m3
+  - name: cone angle
+    value: 45.0
+    unit: degrees
+    note: option; other option is 60 degrees
+  - name: cone angle, alternative
+    value: 60.0
+    unit: degrees
+    note: ''
+- model: '150'
+  kind: modular bin (square modular silo)
+  stages:
+  - storage
+  figures:
+  - name: base dimensions
+    value: 1.55
+    unit: m
+    note: square, 1550 x 1550 mm
+  - name: height, min
+    value: 1.57
+    unit: m
+    note: ''
+  - name: height, max
+    value: 5.34
+    unit: m
+    note: ''
+  - name: contents, min
+    value: 0.33
+    unit: t
+    note: based on density 650 kg/m3
+  - name: contents, max
+    value: 5.36
+    unit: t
+    note: based on density 650 kg/m3
+  - name: cone angle
+    value: 45.0
+    unit: degrees
+    note: option; other option is 60 degrees
+  - name: cone angle, alternative
+    value: 60.0
+    unit: degrees
+    note: ''
+- model: '200'
+  kind: modular bin (square modular silo)
+  stages:
+  - storage
+  figures:
+  - name: base dimensions
+    value: 2.05
+    unit: m
+    note: square, 2050 x 2050 mm
+  - name: height, min
+    value: 1.8
+    unit: m
+    note: ''
+  - name: height, max
+    value: 10.88
+    unit: m
+    note: ''
+  - name: contents, min
+    value: 0.79
+    unit: t
+    note: based on density 650 kg/m3
+  - name: contents, max
+    value: 23.1
+    unit: t
+    note: based on density 650 kg/m3; also available for max. 900 kg/m3 variant
+  - name: cone angle
+    value: 45.0
+    unit: degrees
+    note: option; other option is 60 degrees
+  - name: cone angle, alternative
+    value: 60.0
+    unit: degrees
+    note: ''
+- model: '250'
+  kind: modular bin (square modular silo)
+  stages:
+  - storage
+  figures:
+  - name: base dimensions
+    value: 2.55
+    unit: m
+    note: square, 2550 x 2550 mm
+  - name: height, min
+    value: 2.05
+    unit: m
+    note: ''
+  - name: height, max
+    value: 12.02
+    unit: m
+    note: ''
+  - name: contents, min
+    value: 1.59
+    unit: t
+    note: based on density 650 kg/m3
+  - name: contents, max
+    value: 39.6
+    unit: t
+    note: based on density 650 kg/m3; also available for max. 900 kg/m3 variant
+  - name: cone angle
+    value: 45.0
+    unit: degrees
+    note: option; other option is 60 degrees
+  - name: cone angle, alternative
+    value: 60.0
+    unit: degrees
+    note: ''
+- model: '300'
+  kind: modular bin (square modular silo)
+  stages:
+  - storage
+  figures:
+  - name: base dimensions
+    value: 3.0
+    unit: m
+    note: square, 3000 x 3000 mm
+  - name: height, min
+    value: 2.06
+    unit: m
+    note: ''
+  - name: height, max
+    value: 12.4
+    unit: m
+    note: ''
+  - name: contents, min
+    value: 2.64
+    unit: t
+    note: based on density 650 kg/m3
+  - name: contents, max
+    value: 56.1
+    unit: t
+    note: based on density 650 kg/m3; also available for max. 900 kg/m3 variant
+  - name: cone angle
+    value: 45.0
+    unit: degrees
+    note: option; other option is 60 degrees
+  - name: cone angle, alternative
+    value: 60.0
+    unit: degrees
+    note: ''
+notes: 'Datasheet (EXP/GB_DE/Modular bin/DATA/0423, bilingual English/German) for the Kongskilde ModulSilo
+  modular bin, a galvanized square bolted-panel grain/bulk storage silo. Industrial scale; no laboratory
+  or pilot data. Contents are given for a bulk density of 650 kg/m3; types 200 to 300 can also be delivered
+  for max. 900 kg/m3. Heights are the range from short to tall configurations, with discharge height adjustable
+  via extension legs. Options on the brochure: rectangular bin, injection unit (tanker connection flange,
+  piping, filter box, filter bag), inspection hatch with window, shut-off slide, stackable compact kit
+  delivery. The page shows CE and Ex symbols and a Eurocodes logo, but gives no ATEX zone or classification
+  details. Not given: weights, leg lengths, power, prices, lead times, regional availability. Dimensions
+  converted from mm to m.'
+id: kongskilde-industrie-100-be676115
+url: https://kongskilde-industries.com/grain/wp-content/uploads/sites/4/123002022-EXP-GB_DE-Modular-Bin-DATA-0423.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-CTRL
+pdf: true

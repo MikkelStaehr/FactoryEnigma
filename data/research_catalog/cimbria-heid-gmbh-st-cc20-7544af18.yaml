@@ -1,0 +1,102 @@
+supplier: Cimbria Heid GmbH (Stockerau, Austria)
+products:
+- model: CC20
+  kind: Centricoater (liquid seed coater)
+  stages:
+  - coating
+  - automation
+  figures:
+  - name: mixing drum size (referred to wheat)
+    value: 25.0
+    unit: kg
+    note: batch size
+  - name: capacity (referred to wheat)
+    value: 4.5
+    unit: t/h
+    note: max.
+  - name: dosing of slurries
+    value: 5.0
+    unit: s
+    note: min of range 5..15 s
+  - name: dosing of slurries
+    value: 15.0
+    unit: s
+    note: max of range 5..15 s
+  - name: mixing after dosing
+    value: 5.0
+    unit: s
+    note: min of range 5..10 s
+  - name: mixing after dosing
+    value: 10.0
+    unit: s
+    note: max of range 5..10 s
+  - name: discharging seed
+    value: 5.0
+    unit: s
+    note: min of range 5..10 s
+  - name: discharging seed
+    value: 10.0
+    unit: s
+    note: max of range 5..10 s
+  - name: main power supply
+    value: 5.5
+    unit: kW
+    note: approx., standard; 3/N/PE 400 V 50 Hz, min. 25 A
+  - name: air requirement (exhaust/aspiration)
+    value: 300.0
+    unit: m3/h
+    note: at delta P 1.5 kPa
+  - name: pneumatic air requirement
+    value: 2.0
+    unit: Nm3/h
+    note: at 6 bar nominal
+  - name: pump D10 flow range
+    value: 35.0
+    unit: l/h
+    note: min of range 35..130 l/h
+  - name: pump D10 flow range
+    value: 130.0
+    unit: l/h
+    note: max of range 35..130 l/h
+  - name: power feeder diameter
+    value: 36.0
+    unit: mm
+    note: ø36 mm
+  - name: scale accuracy
+    value: 0.25
+    unit: '%'
+    note: +/- of max. weight, electronic load cells
+  - name: glass cylinder
+    value: 0.5
+    unit: l
+    note: equipment
+  - name: length
+    value: 1.5
+    unit: m
+    note: ''
+  - name: width (without PD)
+    value: 1.0
+    unit: m
+    note: ''
+  - name: height (standard)
+    value: 2.1
+    unit: m
+    note: ''
+  - name: net weight
+    value: 750.0
+    unit: kg
+    note: ''
+notes: 'Industrial-scale machine (25 kg mixing drum, up to 4.5 t/h). Datasheet dated 2021 September, document
+  104.12.05. Standard: PLC, touch display, scale with load cells, GSM/LAN modem for remote maintenance;
+  optional beltfeeder, sideable scale, sampletaker. Supplied with power and pneumatic air to connect;
+  aspiration system must be provided locally. Not stated: ATEX/explosion rating, price, lead time, regional
+  availability, crop-specific capacities other than wheat, noise, and the pump D10 and power feeder are
+  listed without separate detail. Page notes technical data may vary with development or machine composition.'
+id: cimbria-heid-gmbh-st-cc20-7544af18
+url: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Centricoater_CC20_Datasheet_EN.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-OT
+pdf: true

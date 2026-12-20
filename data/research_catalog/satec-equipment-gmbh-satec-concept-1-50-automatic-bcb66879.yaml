@@ -1,0 +1,27 @@
+supplier: Satec Equipment GmbH
+products:
+- model: SATEC CONCEPT 1.50 (automatic seed treater)
+  kind: automatic seed treater (rotor-stator coating machine, for coating and for pelleting)
+  stages:
+  - coating
+  - pelleting
+  figures: []
+notes: 'The page is a product listing for an automatic seed treater (SATEC CONCEPT 1.50) with options:
+  automatic, for coating, for pelleting. It gives no numeric technical data: no capacity, power, dimensions,
+  weight, dosing range or price. Described features: electronic seed weighing machine (calibratable),
+  high-precision dosing of the dressing with accuracy stated as well above legal requirements (no figure
+  given), touchscreen process control with network interface, formulation management, remote maintenance
+  and diagnosis interface, expandable modular construction, all parts freely accessible. Configuration
+  (number of mixing chambers, doses, outputs, secondary drying) is quoted on request. Scale is industrial-type
+  (the page does not state lab or pilot); no ATEX information; no regional availability given. Prices
+  shown on the marketplace are indicative and pre-tax, excluding delivery and customs. The page also lists
+  related Satec products (CONCEPT 1.10, 1.25, 3.50 Twin, ML1000/ML2000 laboratory treaters, SLP liquid
+  dosing pump) whose data are not on this page.'
+id: satec-equipment-gmbh-satec-concept-1-50-automatic-bcb66879
+url: https://www.agriexpo.online/prod/satec-equipment-gmbh/product-183141-130812.html
+title: Automatic seed treater by Satec Equipment GmbH | AgriExpo
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-OT
+pdf: false

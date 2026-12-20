@@ -1,0 +1,36 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: PPM-4100
+  kind: seed pelleting pan (rotary pan coater)
+  stages:
+  - pelleting
+  figures:
+  - name: capacity (pellets per batch)
+    value: 1000000.0
+    unit: pellets
+    note: stated as ± 1.000.000 pellets; page gives seed count range 250,000 to 1,000,000 seeds for commercial
+      vegetable seeds
+  - name: pan diameter
+    value: 965.0
+    unit: mm
+    note: Ø965 mm (37 63/64 in)
+  - name: process time
+    value: 2.0
+    unit: hours
+    note: ± 2 hours in specifications; text says typical pelleting 1–2 hours depending on seed and pellet
+      size
+notes: 'Product page for an industrial-scale batch seed pelleting pan (vegetable seeds such as lettuce,
+  celery, carrot, onion). Process type: batch. Operator control level: semi-automated (operator balances
+  pan rotation speed, pan tilt, binder spray rate and filler powder feed). Seed station: processing. The
+  page gives no kW power, pan speed, tilt angle range, dimensions, weight, air flow, price, lead time,
+  or ATEX rating. Seed count range per batch is 250,000 to 1,000,000 seeds. SPH supplies the pan and downstream
+  sizing/drying equipment but not the pelleting technology, binders or coating materials. No regional
+  availability stated on this page.'
+id: seed-processing-holl-ppm-4100-b9e32726
+url: https://www.seedprocessing.com/equipment/ppm-4100/
+title: PPM-4100 - Seed Processing
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-PE
+pdf: false

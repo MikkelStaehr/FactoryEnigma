@@ -1,0 +1,47 @@
+supplier: Concetti S.p.A. (Bastia Umbra, Italy)
+products:
+- model: IGF
+  kind: open-mouth bagging system (pre-formed bags)
+  stages:
+  - packing
+  figures:
+  - name: maximum throughput
+    value: 1200.0
+    unit: bags/h
+    note: page says 'up to 1,200 bags/hour', medium to high-speed lines
+- model: STARPACK 1200-1600
+  kind: high-speed open-mouth bagging system (pre-formed bags)
+  stages:
+  - packing
+  figures:
+  - name: maximum throughput
+    value: 1600.0
+    unit: bags/h
+    note: page says 'up to 1,600 bags/hour'; tool-free format changes, dual-bag magazine
+- model: Four-column
+  kind: combined palletiser (PLC-controlled, motorised pincer)
+  stages:
+  - palletizing
+  figures: []
+- model: FIBC / big bag filling systems (gross weighing)
+  kind: bulk bag filling system
+  stages:
+  - packing
+  figures: []
+notes: 'Product category page for cereals and seeds, not a datasheet. Only two numbers: IGF up to 1,200
+  bags/h and STARPACK 1200-1600 up to 1,600 bags/h. Bag size range 5 to 50 kg is stated for the solutions
+  in general (paper, woven PP or plastic pre-formed open-mouth bags), not per machine. Feeding options:
+  gravity, belt or screw, matched to product flowability. Target products: wheat, barley, maize, sunflower
+  seed. The page gives no kW, dimensions, weights, air flows, prices, lead times, or accuracy figures;
+  the Four-column, FIBC systems have no figures. Scale is industrial; no lab or pilot equipment mentioned.
+  No ATEX statement. Regional support: direct sales and service in Italy, USA, Brazil and Australia, with
+  15 technical assistance centres worldwide. Cited references: Syngenta, Pioneer, Monsanto, RWA. Other
+  linked pages (weighers, FFS, palletisers) were not fetched and are not covered.'
+id: concetti-s-p-a-basti-igf-76bf63fa
+url: https://www.concetti.com/bagging-equipment/cereals-and-seeds
+title: Cereals and Seeds
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-PM
+pdf: false

@@ -1,0 +1,121 @@
+supplier: PETKUS Technologie GmbH
+products:
+- model: G2 Selecta
+  kind: gravity separator
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: length
+    value: 1.635
+    unit: m
+    note: ''
+  - name: width
+    value: 1.205
+    unit: m
+    note: ''
+  - name: height
+    value: 1.485
+    unit: m
+    note: ''
+- model: G5 Fine
+  kind: gravity separator
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: length
+    value: 1.65
+    unit: m
+    note: ''
+  - name: width
+    value: 1.31
+    unit: m
+    note: ''
+  - name: height
+    value: 1.6
+    unit: m
+    note: ''
+- model: G5 Stone
+  kind: gravity separator (destoner)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: length
+    value: 1.81
+    unit: m
+    note: ''
+  - name: width
+    value: 1.28
+    unit: m
+    note: ''
+  - name: height
+    value: 1.6
+    unit: m
+    note: ''
+- model: G20
+  kind: gravity separator
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: length
+    value: 2.85
+    unit: m
+    note: ''
+  - name: width
+    value: 1.52
+    unit: m
+    note: ''
+  - name: height
+    value: 1.7
+    unit: m
+    note: ''
+- model: G35
+  kind: gravity separator
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: length
+    value: 3.53
+    unit: m
+    note: ''
+  - name: width
+    value: 1.82
+    unit: m
+    note: ''
+  - name: height
+    value: 1.75
+    unit: m
+    note: ''
+- model: G40
+  kind: gravity separator
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: length
+    value: 4.19
+    unit: m
+    note: ''
+  - name: width
+    value: 2.01
+    unit: m
+    note: ''
+  - name: height
+    value: 2.03
+    unit: m
+    note: ''
+notes: Product page for the PETKUS Gravity Separator G series (sorting by specific weight), industrial
+  scale. The page gives one series capacity of 0.5 t/h to 12 t/h, not per model, and does not say which
+  crop or product each figure applies to; no per-model capacity, power (kW), weight, air volume, price
+  or lead time is given. Dimensions are L x W x H in mm on the page, converted to m. Page describes the
+  G20, G35, G40 as standard industrial models (cereals, pulses, oilseeds); G2 Selecta for fine seed; G5
+  Stone for stones and clods; G5 Fine for smallest weight differences. Optional Midex deck (three-fraction
+  to two-fraction sorting, medium fraction omitted). Claims sorting to 99.3% purity, without stated conditions.
+  No ATEX information. Datasheet only by request form; no regional availability stated. German version
+  of the page exists.
+id: petkus-technologie-g-g2-selecta-cd5c5f77
+url: https://www.petkus.com/product-details/gravity-separator-g
+title: Gravity Separators G Series — Seed, Stone & Fine Sorting | PETKUS
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-PE
+pdf: false

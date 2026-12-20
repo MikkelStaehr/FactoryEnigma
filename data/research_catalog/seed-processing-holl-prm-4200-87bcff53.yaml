@@ -1,0 +1,70 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: PRM-4200
+  kind: rotary seed pelleting pan (rotary pelleting machine, Ø800 mm coating drum)
+  stages:
+  - pelleting
+  figures:
+  - name: chamber diameter
+    value: 800.0
+    unit: mm
+    note: horizontal drum chamber
+  - name: capacity, pellets
+    value: 1500000.0
+    unit: pellets
+    note: lower end of range; page says ± 1.500.000 – 2.500.000 pellets, chamber Ø 800 mm
+  - name: capacity, pellets
+    value: 2500000.0
+    unit: pellets
+    note: upper end of range; chamber Ø 800 mm
+  - name: batch size, seeds
+    value: 200000.0
+    unit: seeds per batch
+    note: lower end of range; from body text
+  - name: batch size, seeds
+    value: 1000000.0
+    unit: seeds per batch
+    note: upper end of range; from body text (page writes 1.000.000)
+  - name: encrusting (semi-pelleting) time
+    value: 3.0
+    unit: min
+    note: lower end of range; from body text
+  - name: encrusting (semi-pelleting) time
+    value: 10.0
+    unit: min
+    note: upper end of range; from body text
+  - name: full pelleting time
+    value: 10.0
+    unit: min
+    note: lower end of range; from body text
+  - name: full pelleting time
+    value: 30.0
+    unit: min
+    note: upper end of range; from body text
+  - name: process time
+    value: 30.0
+    unit: min
+    note: lower end of spec-table range (± 30 – 120 minutes); conflicts with body text pelleting times
+  - name: process time
+    value: 120.0
+    unit: min
+    note: upper end of spec-table range (± 30 – 120 minutes)
+notes: 'Product page for the PRM-4200 rotary pelleting pan, a batch machine with semi-automated (operator-controlled)
+  operation, for commercial-scale vegetable seed encrusting and pelleting (lettuce, celery, carrot, onion).
+  The page lists the process type as batch and the seed station as processing. Data gaps: no motor power
+  (kW), dimensions, weight, air flow, price, lead time, ATEX rating, or regional availability are given.
+  Inconsistencies to check with the supplier: the spec table gives process time ± 30–120 minutes, while
+  the text gives 10–30 minutes for full pelleting and 3–10 minutes for encrusting; the spec-table capacity
+  is given in pellets (1.5–2.5 million) while the text gives batch sizes in seeds (200,000–1,000,000).
+  The page states SPH does not supply the pelleting technology, binders, coating materials or formulations,
+  but can supply downstream sizing/calibration and controlled drying equipment. Page is in English; the
+  spec numbers use dots as thousands separators (1.500.000 = 1,500,000). Supplier contact: sales +31 228
+  784 100, Enkhuizen, the Netherlands.'
+id: seed-processing-holl-prm-4200-87bcff53
+url: https://www.seedprocessing.com/equipment/prm-4200/
+title: PRM-4200 - Seed Processing
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-PE
+pdf: false

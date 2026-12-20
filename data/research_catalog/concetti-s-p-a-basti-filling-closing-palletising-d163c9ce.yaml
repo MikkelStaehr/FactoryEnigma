@@ -1,0 +1,18 @@
+supplier: Concetti S.p.A. (Bastia Umbra, Italy)
+products: []
+notes: 'This is the Concetti home page, a navigation and marketing page for bag packaging systems (weighing,
+  open-mouth and FFS bagging, big bag filling, palletisers, end-of-line). It gives no machine models or
+  technical figures (no capacities, kW, dimensions, or prices). Its product categories cover weighing
+  systems, bagging machines, palletisers and end-of-line solutions, but none of these are described with
+  data here. It is a packaging supplier, not a seed processing supplier. Product sub-pages would need
+  to be fetched for specifications. The page also lists news items (sustainability report, ISO 37101 certification
+  via TURN) and a customer service programme (CHECK), with no technical content. Regional offices: Brazil,
+  USA, Australia and New Zealand.'
+id: concetti-s-p-a-basti-filling-closing-palletising-d163c9ce
+url: https://www.concetti.com/
+title: Filling | Closing | Palletising Systems
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-PM
+pdf: false

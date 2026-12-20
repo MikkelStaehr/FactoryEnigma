@@ -1,0 +1,20 @@
+supplier: SATEC Equipment GmbH (with SATEC Handelsgesellschaft mbH), Robert-Bosch-Straße 3, D-25335 Elmshorn,
+  Germany
+products: []
+notes: 'This is the English overview page of the SATEC Equipment range (seed dressing, encrusting, coating
+  and pelleting), not a product datasheet. It names product groups (laboratory coating machines, manual
+  operation, accessories, dryers, automatic operation, SATEC Dust Monitor, services) but gives no model-specific
+  figures; it links to sub-pages for those. The only numeric claim is general: machines for dressing,
+  encrusting and pelleting for batches from 4 g to 200 kg, not tied to a named model. Complete systems
+  (seed conveyance, filler conditioning, secondary seed drying, de-dusting) and turnkey projects are offered,
+  with no capacities, kW, dimensions, prices, lead times, or ATEX information. The fetched URL was coating-machines,
+  but the content is the satec-equipment page. Scale appears to range from laboratory to production. Regional
+  availability is not stated. The page is marked as modified 2026-11-17.'
+id: satec-equipment-gmbh-satec-seedcoating-beizmaschi-66c0b65c
+url: https://satec-seedcoating.de/en/coating-machines/
+title: SATEC Seedcoating - Beizmaschinen, Pflanzenschutzmittel, Hilfsstoffe
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-OT
+pdf: false

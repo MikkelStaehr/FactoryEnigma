@@ -1,0 +1,151 @@
+supplier: PETKUS Technologie GmbH (Wutha-Farnroda, Germany)
+products:
+- model: K 06
+  kind: seed and grain cleaner / sorter (compact, agricultural)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: commodity cleaning capacity
+    value: 1.75
+    unit: t/h
+    note: commodity crops; estimate based on wheat 780 kg/m³, <15% product humidity, 2% waste level
+  - name: seed cleaning capacity
+    value: 1.25
+    unit: t/h
+    note: seed; estimate based on wheat 780 kg/m³, <15% product humidity, 2% waste level
+  - name: power
+    value: 3.5
+    unit: kW
+    note: single electric drive
+  - name: length
+    value: 2.914
+    unit: m
+    note: ''
+  - name: width
+    value: 1.337
+    unit: m
+    note: ''
+  - name: height
+    value: 2.1
+    unit: m
+    note: ''
+  - name: weight
+    value: 920.0
+    unit: kg
+    note: approximate (ca.)
+- model: K 12
+  kind: seed and grain cleaner / sorter (compact, agricultural)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: commodity cleaning capacity
+    value: 3.5
+    unit: t/h
+    note: commodity crops; estimate based on wheat 780 kg/m³, <15% product humidity, 2% waste level
+  - name: seed cleaning capacity
+    value: 2.5
+    unit: t/h
+    note: seed; estimate based on wheat 780 kg/m³, <15% product humidity, 2% waste level
+  - name: power
+    value: 4.0
+    unit: kW
+    note: single electric drive
+  - name: length
+    value: 3.037
+    unit: m
+    note: ''
+  - name: width
+    value: 1.972
+    unit: m
+    note: ''
+  - name: height
+    value: 2.248
+    unit: m
+    note: ''
+  - name: weight
+    value: 1400.0
+    unit: kg
+    note: approximate (ca.)
+- model: K 541
+  kind: seed and grain cleaner / sorter (compact, agricultural) with indent cylinder
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: commodity cleaning capacity
+    value: 1.75
+    unit: t/h
+    note: commodity crops; estimate based on wheat 780 kg/m³, <15% product humidity, 2% waste level
+  - name: seed cleaning capacity
+    value: 1.25
+    unit: t/h
+    note: seed; estimate based on wheat 780 kg/m³, <15% product humidity, 2% waste level
+  - name: power
+    value: 3.5
+    unit: kW
+    note: single electric drive
+  - name: length
+    value: 4.717
+    unit: m
+    note: ''
+  - name: width
+    value: 1.337
+    unit: m
+    note: ''
+  - name: height
+    value: 2.1
+    unit: m
+    note: ''
+  - name: weight
+    value: 1150.0
+    unit: kg
+    note: approximate (ca.)
+- model: K 531
+  kind: seed and grain cleaner / sorter (compact, agricultural) with indent cylinder
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: commodity cleaning capacity
+    value: 3.5
+    unit: t/h
+    note: commodity crops; estimate based on wheat 780 kg/m³, <15% product humidity, 2% waste level
+  - name: seed cleaning capacity
+    value: 2.5
+    unit: t/h
+    note: seed; estimate based on wheat 780 kg/m³, <15% product humidity, 2% waste level
+  - name: power
+    value: 4.0
+    unit: kW
+    note: single electric drive
+  - name: length
+    value: 4.845
+    unit: m
+    note: ''
+  - name: width
+    value: 1.972
+    unit: m
+    note: ''
+  - name: height
+    value: 2.248
+    unit: m
+    note: ''
+  - name: weight
+    value: 1900.0
+    unit: kg
+    note: approximate (ca.)
+notes: 'Product brochure (01/2019, EN/FR) for the PETKUS K-Series agricultural compact seed and grain
+  cleaners, not a lab or pilot unit; described as small-scale cleaning equipment. Capacities are estimates
+  on wheat at 780 kg/m³, under 15% product humidity, 2% waste. K 06 and K 12 take product by direct bag
+  feed (K 06) or with intake hopper and bucket elevator (K 12); K 531 needs hopper and elevator; K 541
+  and K 531 have an indent cylinder for short kernel separation (recommended for cereal/paddy, sesame,
+  sunflower). Optional: Centro or cyclone aspiration, de-awner, mobile trailer, stationary platform, electric
+  switch box, diesel generator, solar components, continuous seed treatment. Needs 3 to 4 operators per
+  shift. Page gives no ATEX rating, no price, no lead time and no regional availability beyond spare parts
+  stated as available worldwide. Dimensions converted from mm to m; weights are approximate.'
+id: petkus-technologie-g-k-06-3d6e1591
+url: https://howto.petkus-group.com/wp-content/uploads/2022/05/E_K-Cleaners_EN-FR_2019-01-15.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-PE
+pdf: true

@@ -1,0 +1,34 @@
+supplier: Premier Tech Systems and Automation (PT Chronos), part of Premier Tech Ltd.
+products:
+- model: Not specified (page-level bagging range for open-mouth and FIBC bulk bag filling)
+  kind: bagging equipment (open-mouth bagger and bulk bag / FIBC filler)
+  stages:
+  - packing
+  figures:
+  - name: bagging capacity, minimum
+    value: 5.0
+    unit: kg
+    note: range given on the page for open-mouth bags and bulk bags/FIBCs; not tied to one model
+  - name: bagging capacity, maximum
+    value: 2000.0
+    unit: kg
+    note: range given on the page for open-mouth bags and bulk bags/FIBCs; not tied to one model
+notes: 'This is an industry solutions landing page for seed packaging, not a product datasheet. The only
+  numeric technical data is the bagging capacity range of 5 to 2 000 kg (the page also shows it in lb:
+  11 to 4 400 lb). It is not attributed to a specific model. The page names these units without any figures,
+  each linked to its own product page: pouch filler (node/7876), robotic open-mouth bagger (node/2626),
+  bulk bag filler (node/2661), cardboard blank case former (node/6921), high-speed top-load robotic case
+  packer (node/6886), fully automatic palletizing robot (node/2596), and pallet stretch wrap machine (node/2721).
+  No kW, dimensions, weights, throughput in bags or t/h, air flow, price, lead time, ATEX rating, or regional
+  availability is given. The page also makes qualitative claims (airtight sealing, tool-less changeovers,
+  total cleanability) with no numbers. Sorting and treatment technologies are mentioned but not described.
+  Crop applications listed: grass, cotton, soybean, sunflower and seed corn seed. Scale is industrial;
+  no lab or pilot equipment is mentioned. For figures, use the linked product pages or request a quote."'
+id: premier-tech-systems-not-specified-page-level-bag-c02a707e
+url: https://www.ptchronos.com/solutions-for/seed-packaging-equipment
+title: Packaging Line Automation for Seeds | Premier Tech Systems and Automation
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 3
+agent_id: S-PM
+pdf: false
