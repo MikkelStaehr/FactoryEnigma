@@ -22,6 +22,7 @@ from ubs_sim.engine.report import (
     SimEvent,
     Stat,
     StepReport,
+    StoppedLots,
     WriteOffReport,
 )
 from ubs_sim.enums import CapexCategory, FlowStage, LotStatus, MachineStatus
@@ -362,32 +363,54 @@ def _quality_write_offs(month: MonthResult) -> tuple[list[WriteOffReport], list[
         for c, (n, t) in sorted(sorted_out.items(), key=lambda kv: kv[0] or 0)
         if t > 0
     ]
-    below: dict[int | None, list[Lot]] = {}
+    below: dict[tuple[int | None, FlowStage | None], list[Lot]] = {}
     for lot in month.below_minimum:
-        below.setdefault(lot.campaign, []).append(lot)
-    for c, lots in sorted(below.items(), key=lambda kv: kv[0] or 0):
+        below.setdefault((lot.campaign, lot.stopped_after), []).append(lot)
+    for (c, stage), lots in sorted(
+        below.items(), key=lambda kv: (kv[0][0] or 0, kv[0][1].order if kv[0][1] else 0)
+    ):
         tons = sum(lot.raw_t for lot in lots)
+        processing = sum(lot.processing_eur for lot in lots)
         reports.append(
             WriteOffReport(
                 campaign=c,
                 kind="below_germination",
                 lots=len(lots),
                 raw_t=tons,
-                eur=round(tons * value, 2),
+                eur=round(tons * value + processing, 2),
+                stage=stage,
+                processing_eur=round(processing, 2),
             )
         )
     events = []
     if month.below_minimum:
-        tons = sum(lot.raw_t for lot in month.below_minimum)
+        where = "; ".join(
+            f"after {stage.value}: {s.lots} lot(s), {s.raw_t:,.1f} raw t"
+            for stage, s in _stopped(month.below_minimum).items()
+        )
         events.append(
             SimEvent(
                 kind="below_germination",
-                subject="sales check",
-                detail=f"{len(month.below_minimum)} lot(s), {tons:,.1f} raw t, below the "
-                "minimum germination for sale: written off",
+                subject="germination tests",
+                detail=f"below the minimum germination for sale, stopped and written off: {where}",
             )
         )
     return reports, events
+
+
+def _stopped(lots: list[Lot]) -> dict[FlowStage, StoppedLots]:
+    """Stopped lots by the step after which they were stopped, in flow order."""
+    value = raw_material_eur_per_t()
+    out: dict[FlowStage, StoppedLots] = {}
+    for lot in sorted(lots, key=lambda x: (x.stopped_after or x.stage).order):
+        stage = lot.stopped_after or lot.stage
+        prev = out.get(stage, StoppedLots(lots=0, raw_t=0.0, eur=0.0))
+        out[stage] = StoppedLots(
+            lots=prev.lots + 1,
+            raw_t=prev.raw_t + lot.raw_t,
+            eur=prev.eur + lot.raw_t * value + lot.processing_eur,
+        )
+    return out
 
 
 def _quality_report(state: FactoryState, month: MonthResult) -> QualityReport:
@@ -407,6 +430,7 @@ def _quality_report(state: FactoryState, month: MonthResult) -> QualityReport:
         ),
         stock_waste_share=weighted([(lot.tons, lot.waste_share) for lot in stock]),
         sorted_out_raw_t=sorted_out,
+        stopped=_stopped(month.below_minimum),
         below_minimum_lots=len(month.below_minimum),
         below_minimum_raw_t=sum(lot.raw_t for lot in month.below_minimum),
     )
@@ -468,7 +492,7 @@ def simulate_round(
     write_offs += end_write_offs
     written_off_t = sum(w.raw_t for w in write_offs)
     energy = round_energy(work, month)
-    economics = book_round(work, month, energy, written_off_t)
+    economics = book_round(work, month, energy, sum(w.eur for w in write_offs))
     steps = _step_reports(month, dict(energy.by_stage))
     bottleneck = _bottleneck(steps)
     i45 = evaluate(work, month, bottleneck)

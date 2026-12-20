@@ -23,7 +23,7 @@ from ubs_sim.enums import (
     WageClass,
 )
 from ubs_sim.models import CapexEntry, FactoryState, OpexEntry
-from ubs_sim.rules import hourly_rate_eur, monthly_hours, raw_material_eur_per_t
+from ubs_sim.rules import hourly_rate_eur, monthly_hours
 
 _N_STEPS = len(LOCKED_STAGES)  # legacy per-ton figures are for the whole plant
 
@@ -126,12 +126,13 @@ def _storage_eur(state: FactoryState, month: MonthResult) -> float:
 
 
 def book_round(
-    state: FactoryState, month: MonthResult, energy: EnergyResult, written_off_t: float = 0.0
+    state: FactoryState, month: MonthResult, energy: EnergyResult, written_off_eur: float = 0.0
 ) -> EconomicsReport:
     """Post the round's opex and project wages to the ledger and summarise the economics.
 
-    ``written_off_t`` is raw seed lost this round, valued at the locked raw material
-    value (SPEC.md#raw-material-value).
+    ``written_off_eur`` is the value of the seed lost this round: raw tons at the locked
+    raw material value (SPEC.md#raw-material-value), plus the processing of lots stopped
+    below the sales minimum.
     """
     r = state.current_round
     p = state.sim_params
@@ -141,7 +142,7 @@ def book_round(
         + energy.heat_kwh * p.heat_eur_per_kwh.value,
         OpexCategory.MAINTENANCE: _maintenance_eur(state, month),
         OpexCategory.STORAGE: _storage_eur(state, month),
-        OpexCategory.WRITE_OFF: written_off_t * raw_material_eur_per_t(),
+        OpexCategory.WRITE_OFF: written_off_eur,
     }
     opex = {k: round(v, 2) for k, v in opex.items()}
     for category, amount in opex.items():

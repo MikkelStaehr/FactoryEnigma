@@ -523,7 +523,8 @@ class MonthSim:
         now = self.env.now
         lot.progress = 0.0
         if isinstance(node, _Sink):
-            if not self._sales_check(lot):
+            if self._below_minimum(lot):  # never tested on its way: checked before sale
+                self._stop(lot)
                 return
             lot.status = LotStatus.SHIPPED
             lot.location_id = None
@@ -556,39 +557,35 @@ class MonthSim:
         yield self.env.timeout(delay)
         lot.status = LotStatus.STORED if lot.stage is FlowStage.PELLETING else LotStatus.QUEUED
         done = (self.t0 + timedelta(hours=self.env.now)).date()
-        # The tests measure the lot's germination. After coating they are the check before
-        # sale; earlier ones only record it (SPEC.md#lot-quality).
-        final = lot.stage is FlowStage.COATING
-        minimum = self.params.min_sales_germination_pct.value
+        # Every germination test checks the lot against the sales minimum: a lot below
+        # it is stopped there, not processed further (SPEC.md#lot-quality).
+        below = self._below_minimum(lot)
         for test in lot.test_history:
             if test.after_stage is lot.stage and test.completed is None:
                 test.completed = max(done, test.started)
                 test.germination_pct = lot.germination_pct
-                test.passed = (
-                    lot.germination_pct is None or lot.germination_pct >= minimum if final else None
-                )
+                test.passed = not below
         lot.available_at = None
         node = self._node_of[lot.id]
-        if final and not self._sales_check(lot):
+        if below:
             self._take(node, lot)
             self._space_freed()
+            self._stop(lot)
             return
         self._make_available(lot, node)
 
-    def _sales_check(self, lot: Lot) -> bool:
-        """The germination check before sale, once per lot: a lot below the minimum is
-        written off (not sold). Lots without a measured germination pass."""
-        if lot.sales_checked:
-            return True
-        lot.sales_checked = True
+    def _below_minimum(self, lot: Lot) -> bool:
+        """Under the sales minimum; a lot without a measured germination is not."""
         minimum = self.params.min_sales_germination_pct.value
-        if lot.germination_pct is None or lot.germination_pct >= minimum:
-            return True
+        return lot.germination_pct is not None and lot.germination_pct < minimum
+
+    def _stop(self, lot: Lot) -> None:
+        """Stop a lot below the sales minimum after its current step: written off."""
         lot.status = LotStatus.WRITTEN_OFF
+        lot.stopped_after = lot.stage
         lot.location_id = None
         lot.available_at = None
         self.below_minimum.append(lot)
-        return False
 
     def _move_yard(self) -> None:
         """Move raw lots waiting in the yard into raw buffers with room (FIFO)."""
@@ -790,6 +787,7 @@ class MonthSim:
             entry[1] += lost
         lot.tons = lot.tons * runner.mass_yield
         lot.waste_share = min(1.0, waste_t / lot.tons) if lot.tons > 0 else 0.0
+        lot.processing_eur += self.params.processing_value(stage) * lot.raw_t
         if lot.germination_pct is not None and runner.germination_pts:
             lot.germination_pct = min(100.0, max(0.0, lot.germination_pct + runner.germination_pts))
         runner.tons_out += lot.tons

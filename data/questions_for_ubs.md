@@ -148,6 +148,13 @@ teamet med sit estimat og får svaret i briefingen.
 - Påvirker: `sim_params.mass_yield.cleaning_calibration` (nu 0.85), `sim_params.mass_yield.grinding` (nu 0.9), `sim_params.raw_waste_share` (nu 0.08), `sim_params.waste_removal_by_stage.cleaning_calibration` (nu 1)
 - Svar fra UBS:
 
+### Q-021: Hvad koster forarbejdningen pr. trin pr. ton råvare (materialer som pilleringsmasse og bejdse, energi, arbejde), så et parti, der stoppes ved en spiretest, kan afskrives til den rigtige værdi?
+
+- Først stillet: retro efter kørsel `20261219-2121-greenfield_start-s1-2390` (v1)
+- Teamets estimat imens: EUR pr. ton råvare: rensning 10, slibning 10, steeping 20, pillering 300 (mest pilleringsmasse), coating 150 (mest bejdse), pakning 40, palletering 5; forrensning 5, optisk sortering 15, priming 20. Et skøn uden kilde.
+- Påvirker: `sim_params.processing_value_eur_per_raw_t.pelleting` (nu 300), `sim_params.processing_value_eur_per_raw_t.coating` (nu 150), `sim_params.processing_value_eur_per_raw_t.packing` (nu 40)
+- Svar fra UBS:
+
 ## Besvaret
 
 ### Q-001: Hvad er råvarens værdi pr. ton?

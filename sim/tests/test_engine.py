@@ -193,8 +193,8 @@ def test_lot_is_held_14_days_after_each_tested_step(greenfield_data: dict[str, A
     lot = lot_by_id(state, "LOT-A")
     cleaning = [t for t in lot.test_history if t.after_stage is CLEANING]
     assert len(cleaning) == 4
-    # Tests before coating record germination; only the check after coating decides a sale.
-    assert all(t.passed is None and t.completed - t.started == timedelta(days=14) for t in cleaning)
+    # Every test checks the germination; a lot without a measured one passes.
+    assert all(t.passed and t.completed - t.started == timedelta(days=14) for t in cleaning)
     grinding = [t for t in lot.test_history if t.after_stage is FlowStage.GRINDING]
     assert grinding, "the lot should reach grinding within August"
     assert grinding[0].started >= cleaning[0].started + timedelta(days=14)

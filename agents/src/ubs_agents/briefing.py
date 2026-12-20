@@ -260,9 +260,11 @@ def flow_text(state: FactoryState) -> list[str]:
         f"on their lines): {', '.join(addable) or 'none left'}.",
         f"- Raw seed at intake (estimates): germination {p.raw_germination_pct.value:g} % "
         f"(sd {p.raw_germination_sd_pct.value:g}), waste {p.raw_waste_share.value:.0%} of the "
-        f"mass (sd {p.raw_waste_sd.value:.0%}). Lots under {p.min_sales_germination_pct.value:g} "
-        "% germination at the test after coating cannot be sold and are written off at the "
-        "raw material value; seed a step sorts out counts as lost raw material too.",
+        f"mass (sd {p.raw_waste_sd.value:.0%}). Every germination test checks the lot: one "
+        f"under {p.min_sales_germination_pct.value:g} % is stopped there and written off at "
+        "the raw material value plus the processing it has had. Seed a step sorts out counts "
+        "as lost raw material too.",
+        f"- Stopped so far, by the step after which the test stopped them: {stops_text(state)}.",
         "- A machine spec may give mass_yield, seed_reject_share, waste_removal_share and "
         "germination_effect_pts (Figures, from its datasheet); a line without them keeps the "
         "step's default (its mass yield; no rejects, no effect on germination).",
@@ -271,6 +273,25 @@ def flow_text(state: FactoryState) -> list[str]:
 
 def _pct(value: float | None) -> str:
     return "-" if value is None else f"{value:.1f} %"
+
+
+def stops_text(state: FactoryState) -> str:
+    """Lots stopped under the sales minimum in all rounds so far, by step, flow order."""
+    value = raw_material_eur_per_t()
+    by_stage: dict[FlowStage, list[float]] = {}
+    for lot in state.lots:
+        if lot.stopped_after is not None:
+            entry = by_stage.setdefault(lot.stopped_after, [0, 0.0, 0.0])
+            entry[0] += 1
+            entry[1] += lot.raw_t
+            entry[2] += lot.raw_t * value + lot.processing_eur
+    return (
+        "; ".join(
+            f"after {stage.value} {int(n)} lot(s), {t:,.1f} raw t, {_eur(eur)}"
+            for stage, (n, t, eur) in sorted(by_stage.items(), key=lambda kv: kv[0].order)
+        )
+        or "none"
+    )
 
 
 def report_summary(report: RoundReport | None) -> str:
@@ -293,12 +314,16 @@ def report_summary(report: RoundReport | None) -> str:
     ]
     q = report.quality
     sorted_out = ", ".join(f"{s.value} {t:,.1f} t" for s, t in q.sorted_out_raw_t.items())
+    stopped = "; ".join(
+        f"after {stage.value} {s.lots} lot(s), {s.raw_t:,.1f} raw t, {_eur(s.eur)}"
+        for stage, s in q.stopped.items()
+    )
     lines.append(
         f"- Quality: germination of what was sold {_pct(q.sold_germination_pct)}, of the "
         f"lots in the plant {_pct(q.stock_germination_pct)}; waste in the plant "
-        f"{'-' if q.stock_waste_share is None else f'{q.stock_waste_share:.1%}'}; below the "
-        f"sales minimum ({q.min_sales_germination_pct:g} %): {q.below_minimum_lots} lot(s), "
-        f"{q.below_minimum_raw_t:,.1f} raw t; sorted out: {sorted_out or 'none'}."
+        f"{'-' if q.stock_waste_share is None else f'{q.stock_waste_share:.1%}'}; stopped "
+        f"under the sales minimum ({q.min_sales_germination_pct:g} %): {stopped or 'none'}; "
+        f"sorted out: {sorted_out or 'none'}."
     )
     running = [s for s in report.steps if s.scheduled_hours > 0]
     if running:

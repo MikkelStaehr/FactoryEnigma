@@ -72,6 +72,30 @@ def _waste_removal_by_stage() -> dict[FlowStage, Figure]:
     }
 
 
+def _processing_value() -> dict[FlowStage, Figure]:
+    """What a step's processing is worth per raw ton (energy, labour, materials), for the
+    write-off of a lot stopped after it."""
+    values = {
+        FlowStage.PRE_CLEANING: (5, "pre-cleaning"),
+        FlowStage.CLEANING_CALIBRATION: (10, "cleaning and calibration"),
+        FlowStage.GRINDING: (10, "grinding"),
+        FlowStage.OPTICAL_SORTING: (15, "optical sorting"),
+        FlowStage.STEEPING: (20, "steeping and drying"),
+        FlowStage.PRIMING: (20, "priming and drying"),
+        FlowStage.PELLETING: (
+            300,
+            "pelleting and drying, mostly pelleting material (2 t per raw t)",
+        ),
+        FlowStage.COATING: (150, "coating, mostly treatment chemicals"),
+        FlowStage.PACKING: (40, "packing, mostly packaging"),
+        FlowStage.PALLETIZING: (5, "palletizing"),
+    }
+    return {
+        stage: _estimate(value, f"value of {what} per raw ton, EUR (Q-021).")
+        for stage, (value, what) in values.items()
+    }
+
+
 def _overrun_max_share() -> Figure:
     return Figure(
         value=0.3,
@@ -155,6 +179,11 @@ class SimParams(SimModel):
     waste_removal_by_stage: dict[FlowStage, ShareFigure] = Field(
         default_factory=_waste_removal_by_stage
     )
+    # EUR per raw ton a step's processing adds to a lot: a lot stopped below the sales
+    # minimum is written off at the raw value plus the processing it has had.
+    processing_value_eur_per_raw_t: dict[FlowStage, NonNegativeFigure] = Field(
+        default_factory=_processing_value
+    )
 
     # Legacy black box (SPEC.md#legacy-equipment)
     legacy_energy_kwh_per_t: NonNegativeFigure  # per raw t through the whole plant
@@ -192,6 +221,10 @@ class SimParams(SimModel):
         if figure is not None:
             return figure.value
         return 1.0
+
+    def processing_value(self, stage: FlowStage) -> float:
+        figure = self.processing_value_eur_per_raw_t.get(stage)
+        return figure.value if figure is not None else 0.0
 
     def stage_waste_removal(self, stage: FlowStage) -> float:
         figure = self.waste_removal_by_stage.get(stage)

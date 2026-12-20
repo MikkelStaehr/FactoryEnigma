@@ -56,9 +56,10 @@ Each lot has a **germination** (%) and a **waste share** (impurities, chaff and 
   - `germination_effect_pts`: the change in germination, in percentage points.
 - **What a line does.** It combines its process machines' figures: the mass yields multiply, the shares combine (1 − the product of what each keeps), and the germination effects add up. A line without figures, and a legacy line, keep the step's defaults: the step's mass yield (`mass_yield`), the step's waste removal (`waste_removal_by_stage`: pre-cleaning half, cleaning all), no sorted-out seed and no effect on germination.
 - **Sorted-out seed is lost raw material.** The lot's raw tons fall by the share sorted out, and the loss is written off at the [raw material value](#raw-material-value). Waste is not raw material, so removing it costs nothing.
-- **The sales check.** The germination tests measure a lot's germination. The tests after `coating` are the check before sale: a lot below `min_sales_germination_pct` (estimate 80 %; TODO: ask UBS, Q-019) cannot be sold and is written off at the raw material value. Earlier tests only record the germination. A lot that reaches dispatch without that check gets it there. Lots without a measured germination (the opening stock) pass.
-- **The campaign measure is unchanged.** Raw tons are counted when a lot finishes pelleting, before the sales check. With the defaults (no sorted-out seed), campaign 1 still gives the calibrated 3,300 t.
-- The round report has a quality section: the germination of what was sold and of the lots in the plant, the waste share, the seed sorted out per step, and the lots below the sales minimum.
+- **The germination check.** Every germination test measures the lot's germination and checks it against `min_sales_germination_pct` (estimate 80 %; TODO: ask UBS, Q-019). A lot below it is stopped at the first test where it falls below, and is not processed further. A lot that reaches dispatch without a test is checked there. Lots without a measured germination (the opening stock) pass.
+- **What a stopped lot costs.** It is written off at the raw material value plus the processing it has had: each step it went through adds `processing_value_eur_per_raw_t` for that step × its raw tons (estimates; TODO: ask UBS, Q-021; pelleting and coating weigh most, through their materials). Energy, staff and maintenance are booked as opex when the processing happens, so the processing part of the write-off counts them again, as the value lost with the lot.
+- **The campaign measure.** Raw tons are counted when a lot finishes pelleting. A lot stopped before pelleting does not count. With the defaults, campaign 1 gives on average 3,252 t over seeds 1–5 (3,292 t without a sales minimum). The stopped lots are early in the campaign, so the legacy pelleting line has less work early and cannot make the hours up at the end; seed not pelleted in time is written off as before.
+- **Where lots were stopped.** The round report's quality section has, per step after which lots were stopped, the lots, the raw tons and the value written off, besides the germination of what was sold and of the lots in the plant, the waste share and the seed sorted out per step. The write-off has the step too. The briefing shows the stops of all rounds so far by step, so the team can judge whether a step that raises germination earlier in the flow pays.
 
 ## Germination tests
 
@@ -69,7 +70,7 @@ Each lot has a **germination** (%) and a **waste share** (impurities, chaff and 
   - Tests are done after `cleaning_calibration`, `grinding`, `steeping` (when applied), `pelleting` and `coating`. There are no tests after `packing` or `palletizing`.
 - A lot on hold occupies buffer capacity, so holds must be designed into the buffer layout.
 - The hold time is a parameter on each hold (`GerminationHold.hold_days`, 14 days). Investments such as faster tests or germination prediction may reduce it later. Nothing reduces it yet.
-- The tests measure the lot's germination. Only the tests after `coating` decide whether it can be sold (see [Lot quality](#lot-quality)).
+- Every test measures the lot's germination. A lot below the sales minimum is stopped at the first test where it falls below (see [Lot quality](#lot-quality)).
 
 ## Campaign
 
@@ -584,7 +585,7 @@ Per round, the simulator posts:
 | Energy (opex) | Electricity kWh × `electricity_eur_per_kwh`, plus heat kWh × `heat_eur_per_kwh`. |
 | Maintenance (opex) | `maintenance_eur_per_year` ÷ 12 for operational machines and ready utility units. Legacy is charged per raw ton. |
 | Storage (opex) | Average tons in buffers and today's storage (not the raw yard) × `storage_eur_per_t_month`. |
-| Write-off (opex) | Raw tons written off × the [raw material value](#raw-material-value) (1,000,000 DKK ≈ 134,048 EUR per ton): seed not pelleted in time, seed sorted out in a step, and lots below the sales minimum (see [Lot quality](#lot-quality)). |
+| Write-off (opex) | Raw tons written off × the [raw material value](#raw-material-value) (1,000,000 DKK ≈ 134,048 EUR per ton): seed not pelleted in time, seed sorted out in a step, and lots stopped below the sales minimum, which also lose the processing they have had (see [Lot quality](#lot-quality)). |
 | Raw material purchases (opex) | Not in scope yet (TODO). |
 | Project wages (capex) | Project roles and consultants, every round. |
 | Depreciation (non-cash) | Straight-line from the round an asset becomes ready, over its useful life. Project wages are not depreciated (TODO). |
@@ -610,7 +611,7 @@ Cost per unit:
 
 ## Calibration
 
-The first sanity check of the simulator: **campaign 1 with legacy lines only and no decisions must give about 3,300 t (±10 %)**, like today's plant. The test is `sim/tests/test_calibration.py`, which runs seeds 1–5.
+The first sanity check of the simulator: **campaign 1 with legacy lines only and no decisions must give about 3,300 t (±10 %)**, like today's plant. With the lot-quality defaults it gives 3,252 t on average over seeds 1–5, because the germination tests stop the lots below the sales minimum (see [Lot quality](#lot-quality)); without a sales minimum, 3,292 t. The test is `sim/tests/test_calibration.py`, which runs seeds 1–5.
 
 The calibration uses the current scenario: contracted supply of 3,300 t in campaign 1 and the opening stock. Since the supply equals today's volume, campaign 1 can never give more than 3,300 t. The question is therefore how much capacity today's plant needs to pellet all of its contracted seed within the window.
 
@@ -657,7 +658,7 @@ budget_eur:       {value: 30000000, source: "SPEC.md#greenfield-and-budget"}
 - **Simulation state is not tagged**, because it is derived from tagged inputs. This covers:
   - the current round
   - order, installation, hire and removal rounds
-  - tons and raw tons in a lot, its progress, the end of its hold, its campaign, its germination and waste share, and measured test results
+  - tons and raw tons in a lot, its progress, the end of its hold, its campaign, its germination and waste share, the value of the processing it has had, the step after which it was stopped, and measured test results
   - delivery delays and repairs in progress
   - consultant hours
   - intake cutoffs (team decisions)
@@ -698,7 +699,7 @@ Answers from UBS to the questions in [data/questions_for_ubs.md](data/questions_
 - [ ] **Lots per campaign:** how many lots there are per campaign, and how lots relate to the 1–35 t arrival batches (one batch = one lot for now).
 - [ ] **Raw material arrival:** the contracted volumes (3,300 / 6,600 / 6,600 t), the arrival months and the batch size distribution are estimates.
 - [ ] **Other tests:** which tests besides germination exist, with their durations and transitions.
-- [x] **Test results:** the tests measure the lot's germination, and the check after coating writes off lots below the sales minimum (see [Lot quality](#lot-quality)). The germination at intake and the minimum are estimates (Q-018, Q-019).
+- [x] **Test results:** every test measures the lot's germination, and a lot below the sales minimum is stopped at the first such test and written off (see [Lot quality](#lot-quality)). The germination at intake, the minimum and the processing values are estimates (Q-018, Q-019, Q-021).
 - [ ] **Faster holds:** `hold_days` can be reduced per step, but no investment does it yet.
 - [ ] **Hiring and firing:** rules for hiring and firing (notice periods, recruitment lead time, limits). Firing takes effect from the next round for now.
 - [ ] **Germination holds:** LAB must confirm that tests run in parallel and which transitions are tested.

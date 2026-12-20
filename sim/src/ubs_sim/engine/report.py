@@ -70,7 +70,11 @@ class WriteOffReport(ReportModel):
     kind: Literal["next_campaign", "end_of_game", "sorted_out", "below_germination"]
     lots: int
     raw_t: float
-    eur: float  # raw_t x the raw material value (SPEC.md#raw-material-value), as opex
+    # raw_t x the raw material value (SPEC.md#raw-material-value), plus for lots stopped
+    # below the sales minimum the processing they had had; booked as opex
+    eur: float
+    stage: FlowStage | None = None  # below_germination: the step after which they stopped
+    processing_eur: float = 0.0  # the processing part of eur
 
 
 class DecisionOutcome(ReportModel):
@@ -99,6 +103,12 @@ class EconomicsReport(ReportModel):
     cost_per_unit_eur: float | None  # (opex + depreciation) / units sold
 
 
+class StoppedLots(ReportModel):
+    lots: int
+    raw_t: float
+    eur: float  # written off: the raw value plus the processing the lots had had
+
+
 class QualityReport(ReportModel):
     """Lot quality in the round (SPEC.md#lot-quality)."""
 
@@ -107,7 +117,10 @@ class QualityReport(ReportModel):
     stock_germination_pct: float | None = None  # tons-weighted, measured lots in the plant
     stock_waste_share: float | None = None  # tons-weighted, lots in the plant
     sorted_out_raw_t: dict[FlowStage, float] = {}  # seed sorted out per step this round
-    below_minimum_lots: int = 0  # written off this round: under the sales minimum
+    # Lots stopped this round under the sales minimum, by the step after which they were
+    # tested and stopped (where in the flow they were lost)
+    stopped: dict[FlowStage, StoppedLots] = {}
+    below_minimum_lots: int = 0  # all stopped lots this round
     below_minimum_raw_t: float = 0.0
 
 

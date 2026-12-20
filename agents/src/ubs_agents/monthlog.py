@@ -141,9 +141,10 @@ LABELS: dict[str, dict[str, str]] = {
         "r_i45": "Industri 4.5-krav opfyldt: {n}/7",
         "r_events": "Hændelser: {e}",
         "r_quality": (
-            "Kvalitet: spireevne solgt {sold} · på lager {stock} · under salgsminimum "
-            "({minimum:g} %) {lots} lots, {below:,.1f} t · frasorteret {out:,.1f} t"
+            "Kvalitet: spireevne solgt {sold} · på lager {stock} · frasorteret {out:,.1f} t · "
+            "stoppet under salgsminimum ({minimum:g} %): {stopped}"
         ),
+        "r_stopped": "efter {stage} {lots} lots, {raw:,.1f} t, {eur}",
     },
     "en": {
         "title": "Month log: round {round} ({month}, year {year})",
@@ -234,9 +235,10 @@ LABELS: dict[str, dict[str, str]] = {
         "r_i45": "Industry 4.5 requirements met: {n}/7",
         "r_events": "Events: {e}",
         "r_quality": (
-            "Quality: germination sold {sold} · in stock {stock} · below the sales minimum "
-            "({minimum:g} %) {lots} lots, {below:,.1f} t · sorted out {out:,.1f} t"
+            "Quality: germination sold {sold} · in stock {stock} · sorted out {out:,.1f} t · "
+            "stopped under the sales minimum ({minimum:g} %): {stopped}"
         ),
+        "r_stopped": "after {stage} {lots} lots, {raw:,.1f} t, {eur}",
     },
 }
 
@@ -884,9 +886,14 @@ def render(
                 sold=_pct(report.quality.sold_germination_pct),
                 stock=_pct(report.quality.stock_germination_pct),
                 minimum=report.quality.min_sales_germination_pct,
-                lots=report.quality.below_minimum_lots,
-                below=report.quality.below_minimum_raw_t,
                 out=sum(report.quality.sorted_out_raw_t.values()),
+                stopped="; ".join(
+                    t["r_stopped"].format(
+                        stage=stage.value, lots=s.lots, raw=s.raw_t, eur=_eur(s.eur)
+                    )
+                    for stage, s in report.quality.stopped.items()
+                )
+                or "-",
             ),
         )
     )

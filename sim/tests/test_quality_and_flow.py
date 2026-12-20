@@ -11,11 +11,12 @@ import pytest
 from ubs_sim import FactoryState
 from ubs_sim.engine import apply_decisions, campaign_results, run, simulate_round
 from ubs_sim.engine.flow import active_route, feeds, next_on_route
-from ubs_sim.enums import FlowStage, LotStatus
+from ubs_sim.enums import FlowStage, LotStatus, OpexCategory
 
-from .conftest import cleaner_spec, tagged
+from .conftest import cleaner_spec
 
 OPT = FlowStage.OPTICAL_SORTING
+RAW_EUR_PER_T = 1_000_000 / 7.46  # SPEC.md#raw-material-value
 
 
 def _with_sorter(data: dict[str, Any], ordered_round: int, **effects: Any) -> FactoryState:
@@ -81,16 +82,24 @@ def test_raw_batches_get_a_germination_and_a_waste_share(greenfield: FactoryStat
     ]
 
 
-def test_quality_does_not_move_campaign_1(greenfield_data: dict[str, Any]) -> None:
-    """The calibration holds: campaign tons are counted at pelleting, before the sales
-    check, and the defaults sort out no seed."""
-    tons = []
-    for mean in (90, 50):
-        data = copy.deepcopy(greenfield_data)
-        data["sim_params"]["raw_germination_pct"] = tagged(mean)
-        _, reports = run(FactoryState.model_validate(data), rounds=14, seed=1)
-        tons.append(campaign_results(reports)[0].tons_raw)
-    assert tons[0] == tons[1]
+def test_every_ton_of_campaign_1_is_pelleted_stopped_or_unfinished(greenfield_data) -> None:
+    """Lots stopped by the germination tests are lost seed. They also leave the legacy
+    pelleting line short of work early in the campaign, which today's tight capacity
+    cannot make up later; what is not pelleted in time is written off as before."""
+    data = copy.deepcopy(greenfield_data)
+    # To round 20: a lot on hold at the end of the campaign is stopped after it, and the
+    # seed not pelleted in time is written off when campaign 2's seed arrives.
+    _, reports = run(FactoryState.model_validate(data), rounds=20, seed=1)
+    own = [w for r in reports for w in r.write_offs if w.campaign == 1]
+    stopped = sum(
+        w.raw_t
+        for w in own
+        if w.kind == "below_germination" and w.stage.order < FlowStage.PELLETING.order
+    )
+    unfinished = sum(w.raw_t for w in own if w.kind == "next_campaign")
+    tons = campaign_results(reports)[0].tons_raw
+    assert stopped > 0  # seed 1 has lots below 80 % at intake
+    assert tons + stopped + unfinished == pytest.approx(3300, abs=1.0)
 
 
 def test_a_sorter_sorts_out_seed_and_raises_germination(populated_data) -> None:
@@ -118,7 +127,34 @@ def test_an_added_step_is_bypassed_until_its_line_runs(populated_data) -> None:
     assert report.quality.sorted_out_raw_t == {}
 
 
-def test_lots_below_the_minimum_are_written_off_after_coating(greenfield_data) -> None:
+def test_a_lot_below_the_minimum_is_stopped_at_its_first_test(populated_data) -> None:
+    data = copy.deepcopy(populated_data)
+    data["lots"][0]["germination_pct"] = 70.0  # LOT-0001: raw, waiting for cleaning
+    data["lots"][0]["campaign"] = 1
+    new_state, report = simulate_round(FactoryState.model_validate(data), seed=1)
+    lot = _lot(new_state, "LOT-0001")
+    assert lot.status is LotStatus.WRITTEN_OFF
+    assert lot.stopped_after is FlowStage.CLEANING_CALIBRATION  # not ground or pelleted
+    tests = [t for t in lot.test_history if t.after_stage is FlowStage.CLEANING_CALIBRATION]
+    assert tests and all(t.passed is False and t.germination_pct == 70.0 for t in tests)
+    # Written off at the raw value plus the cleaning it had (10 EUR per raw t, estimate).
+    [w] = [
+        w
+        for w in report.write_offs
+        if w.kind == "below_germination" and w.stage is FlowStage.CLEANING_CALIBRATION
+    ]
+    raw = lot.raw_t
+    assert w.processing_eur == pytest.approx(10 * raw)
+    assert w.eur == pytest.approx(raw * RAW_EUR_PER_T + 10 * raw, rel=1e-6)
+    stopped = report.quality.stopped[FlowStage.CLEANING_CALIBRATION]
+    assert stopped.lots >= 1 and stopped.raw_t >= raw
+    assert any(
+        e.kind == "below_germination" and "after cleaning_calibration" in e.detail
+        for e in report.events
+    )
+
+
+def test_a_lot_that_falls_below_later_is_stopped_after_coating(greenfield_data) -> None:
     data = copy.deepcopy(greenfield_data)
     data["current_round"] = 3  # off-campaign: coating, packing and palletizing run
     data["lots"] = [
@@ -137,14 +173,14 @@ def test_lots_below_the_minimum_are_written_off_after_coating(greenfield_data) -
     ]
     new_state, report = simulate_round(FactoryState.model_validate(data), seed=1)
     low, good = _lot(new_state, "LOW"), _lot(new_state, "GOOD")
-    assert low.status is LotStatus.WRITTEN_OFF
-    assert good.status is not LotStatus.WRITTEN_OFF
-    coating_tests = [t for t in low.test_history if t.after_stage is FlowStage.COATING]
-    assert coating_tests and all(t.passed is False for t in coating_tests)
+    assert low.status is LotStatus.WRITTEN_OFF and low.stopped_after is FlowStage.COATING
+    assert good.status is not LotStatus.WRITTEN_OFF and good.stopped_after is None
     [written] = [w for w in report.write_offs if w.kind == "below_germination"]
-    assert written.lots == 1 and written.raw_t == pytest.approx(2.0)
+    assert written.stage is FlowStage.COATING and written.lots == 1
+    # The raw value plus the coating it had (150 EUR per raw t, estimate).
+    assert written.eur == pytest.approx(2.0 * RAW_EUR_PER_T + 150 * 2.0, rel=1e-6)
+    assert report.economics.opex_by_category[OpexCategory.WRITE_OFF] == pytest.approx(written.eur)
     assert report.quality.below_minimum_lots == 1
-    assert any(e.kind == "below_germination" for e in report.events)
 
 
 def test_route_helpers() -> None:

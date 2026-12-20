@@ -145,7 +145,8 @@ def test_the_briefing_shows_the_flow_and_lot_quality(tmp_path, config) -> None:
     assert "optical_sorting (added; bypassed until a line runs)" in text
     assert "pre_cleaning (before cleaning_calibration)" in text
     assert "priming (after steeping, for all lots)" in text
-    assert "Lots under 80 % germination" in text
+    assert "one under 80 % is stopped there" in text
+    assert "Stopped so far, by the step after which the test stopped them: none." in text
     assert "optical_sorting (campaign step; added step, no legacy)" in deadlines_text(state)
 
     orchestrator, _, llm = make_orchestrator(tmp_path, config)
@@ -159,4 +160,19 @@ def test_month_log_reports_quality(tmp_path, config: AgentConfig) -> None:
     orchestrator, _, _ = make_orchestrator(tmp_path, config)
     orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="q-log")
     log = (tmp_path / "runs" / "q-log" / "log" / "round_01.md").read_text()
-    assert "Kvalitet: spireevne solgt" in log and "under salgsminimum (80 %)" in log
+    assert "Kvalitet: spireevne solgt" in log and "stoppet under salgsminimum (80 %)" in log
+
+
+def test_the_briefing_shows_where_lots_were_stopped() -> None:
+    from ubs_agents.briefing import report_summary, stops_text
+    from ubs_sim.engine import simulate_round
+
+    data = yaml.safe_load(SCENARIO.read_text(encoding="utf-8"))
+    data["current_round"] = 8  # campaign 1 starts: raw seed arrives
+    data["sim_params"]["raw_germination_pct"] = {"value": 60, "estimate": "Test: poor seed"}
+    state, report = simulate_round(FactoryState.model_validate(data), seed=1)
+    assert "stopped under the sales minimum (80 %): after cleaning_calibration" in (
+        report_summary(report)
+    )
+    assert stops_text(state).startswith("after cleaning_calibration ")
+    assert "raw t, EUR" in stops_text(state)
