@@ -1,0 +1,47 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: PCM-4200
+  kind: wet pellet calibration machine (flat-screen sizer for wet pellets)
+  stages:
+  - cleaning_calibration
+  - pelleting
+  figures:
+  - name: capacity, wet seed pellets
+    value: 75.0
+    unit: kg/h
+    note: minimum of the stated range '±75 – 250 Kg/h'
+  - name: capacity, wet seed pellets
+    value: 250.0
+    unit: kg/h
+    note: maximum of the stated range '±75 – 250 Kg/h'
+  - name: screen size
+    value: 0.5
+    unit: m
+    note: length, 500 x 640 mm (l x w)
+  - name: screen size
+    value: 0.64
+    unit: m
+    note: width, 500 x 640 mm (l x w)
+  - name: number of screens
+    value: 5.0
+    unit: screens
+    note: maximum; total screen area stated as 1.6 m2
+  - name: total screen area
+    value: 1.6
+    unit: m2
+    note: stated for 5 screens
+notes: 'Industrial-scale sizing machine for commercial wet (humid) seed pellets, placed before drying.
+  Process type continuous, operator control automated, seed station ''Processing''. Single-level screen
+  arrangement, up to 5 screens; screen speed continuously adjustable; optional dosing belt, optional dust
+  extraction hood, optional pneumatic screen vibration system (CIP). Screen perforations listed as examples:
+  Ø 2.00, 2.10, 2.20, 2.25 mm (slotted and round available). Not given on the page: power (kW), dimensions
+  or weight of the machine, air flow, price, lead time, ATEX rating, regional availability. Undersized
+  pellets can be returned to pelleting. The page is a product page for one machine.'
+id: seed-processing-holl-pcm-4200-720560ee
+url: https://www.seedprocessing.com/equipment/pcm-4200/
+title: PCM-4200 - Seed Processing
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 10
+agent_id: S-PE
+pdf: false

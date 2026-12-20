@@ -1,0 +1,32 @@
+supplier: PETKUS Technologie GmbH
+products:
+- model: Belt Dryer DB150
+  kind: belt dryer
+  stages:
+  - storage
+  - other
+  figures:
+  - name: capacity (maximum)
+    value: 20.0
+    unit: t/h
+    note: page states 'up to 20 t/h'; crop/basis not stated
+  - name: surface moisture reduction
+    value: 5.0
+    unit: '%'
+    note: '''reduced by up to 5%''; basis not stated'
+notes: 'Product page for a belt dryer for gentle drying of seed after chemical treatment. Page gives no
+  kW, air volume (m3/h), heat input, dimensions, weight, batch size, price or lead time. Capacity ''up
+  to 20 t/h'' is a maximum; the crop and conditions behind it are not given, so it may be well above the
+  0.5-5 t/h seed line range. Features: two hot-air ducts from the sides, four temperature sensors (seed
+  and airflow), inlet/outlet fill-level sensors, recipe management, automatic belt cleaning, manual/automatic
+  mode with remote access. Claims: improved flow properties and Heubach values, minimal mechanical stress.
+  No ATEX information. Technical data sheet is only available via a request form (email delivery). Regional
+  availability not stated. Page is industrial-scale product marketing, not laboratory or pilot.'
+id: petkus-technologie-g-belt-dryer-db150-77cfa66e
+url: https://www.petkus.com/product-details/belt-dryer
+title: Belt Dryer DB150 — Gentle Seed Drying | PETKUS
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 10
+agent_id: S-PE
+pdf: false

@@ -1,0 +1,66 @@
+supplier: Hoopman Equipment & Engineering (Hoopman Machines BV), listed on Making.com
+products:
+- model: FB Fluid Bed Cabinet Dryer
+  kind: fluid-bed dryer (batch, negative-pressure fluidization)
+  stages:
+  - storage
+  - utilities
+  - automation
+  - cleaning_calibration
+  figures:
+  - name: holding capacity
+    value: 100.0
+    unit: liters
+    note: batch
+  - name: material container capacity
+    value: 1000000.0
+    unit: wet pellets
+    note: or approx. 100 liters of seed per batch
+  - name: main fan power
+    value: 4.0
+    unit: kW
+    note: frequency-controlled
+  - name: heating power
+    value: 20.0
+    unit: kW
+    note: ''
+  - name: air inlet opening (through heat exchanger)
+    value: 1000.0
+    unit: mm
+    note: width; page gives 1000x400mm
+  - name: air inlet opening (through heat exchanger)
+    value: 400.0
+    unit: mm
+    note: height; page gives 1000x400mm
+  - name: density range of material
+    value: 0.5
+    unit: g/cm3
+    note: minimum
+  - name: density range of material
+    value: 2.5
+    unit: g/cm3
+    note: maximum
+  - name: particle size range
+    value: 50.0
+    unit: µm
+    note: minimum
+  - name: particle size range
+    value: 1000.0
+    unit: µm
+    note: maximum
+notes: 'Product page (marketing plus spec sheet) for a batch fluid-bed seed dryer/conditioner; scale appears
+  to be industrial batch equipment, though no throughput in t/h is given. Batch of about 100 L seed. Fluidization
+  by negative pressure. PLC control with 10-inch HMI (spec sheet lists Vipa TFT screen), local logging
+  with CSV USB export. Materials: aluminium bucket, mild steel cart. Connection: hot water circuit, 5P
+  16 round EU connector (suggests EU electrical standard). Dust extraction and conditioning integration
+  optional. Not given: dimensions, weight, airflow m3/h, drying temperature range, cycle time, price,
+  lead time, ATEX rating, regional availability. Applications: primed corn, coated sunflower, dried soybean,
+  lettuce, tomato, rice pellets. Page lists a brochure PDF for further data (not fetched).'
+id: hoopman-equipment-en-fb-fluid-bed-cabinet-dryer-eb384e19
+url: https://making.com/equipment/fluid-bed-drying-system-for-seed-pellets
+title: Fluid bed drying system for seed pellets - Making.com
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 9
+agent_id: S-OT
+pdf: false

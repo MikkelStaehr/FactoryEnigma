@@ -1,0 +1,254 @@
+supplier: Nederman
+products:
+- model: MJB 14/L/36
+  kind: reverse jet tubular bag filter
+  stages:
+  - utilities
+  figures:
+  - name: number of filter bags
+    value: 18.0
+    unit: bags
+    note: ''
+  - name: filter area
+    value: 14.0
+    unit: m2
+    note: ''
+  - name: typical maximum airflow volume
+    value: 1500.0
+    unit: m3/h
+    note: ''
+  - name: width (A)
+    value: 1.15
+    unit: m
+    note: ''
+  - name: depth (B)
+    value: 1.22
+    unit: m
+    note: ''
+  - name: height (C), filter bag length L = 2000 mm
+    value: 4.395
+    unit: m
+    note: ''
+- model: MJB 19/L/46
+  kind: reverse jet tubular bag filter
+  stages:
+  - utilities
+  figures:
+  - name: number of filter bags
+    value: 24.0
+    unit: bags
+    note: ''
+  - name: filter area
+    value: 19.0
+    unit: m2
+    note: ''
+  - name: typical maximum airflow volume
+    value: 2000.0
+    unit: m3/h
+    note: ''
+  - name: width (A)
+    value: 1.15
+    unit: m
+    note: ''
+  - name: depth (B)
+    value: 1.22
+    unit: m
+    note: ''
+  - name: height (C), filter bag length L = 2000 mm
+    value: 4.395
+    unit: m
+    note: ''
+- model: MJB 19/L/38
+  kind: reverse jet tubular bag filter
+  stages:
+  - utilities
+  figures:
+  - name: number of filter bags
+    value: 24.0
+    unit: bags
+    note: ''
+  - name: filter area
+    value: 19.0
+    unit: m2
+    note: ''
+  - name: typical maximum airflow volume
+    value: 2000.0
+    unit: m3/h
+    note: ''
+  - name: width (A)
+    value: 1.15
+    unit: m
+    note: ''
+  - name: depth (B)
+    value: 1.57
+    unit: m
+    note: ''
+  - name: height (C), filter bag length L = 2000 mm
+    value: 4.595
+    unit: m
+    note: ''
+- model: MJB 26/L/48
+  kind: reverse jet tubular bag filter
+  stages:
+  - utilities
+  figures:
+  - name: number of filter bags
+    value: 32.0
+    unit: bags
+    note: ''
+  - name: filter area
+    value: 26.0
+    unit: m2
+    note: ''
+  - name: typical maximum airflow volume
+    value: 2800.0
+    unit: m3/h
+    note: ''
+  - name: width (A)
+    value: 1.15
+    unit: m
+    note: ''
+  - name: depth (B)
+    value: 1.57
+    unit: m
+    note: ''
+  - name: height (C), filter bag length L = 2000 mm
+    value: 4.595
+    unit: m
+    note: ''
+- model: MJB 32/L/58
+  kind: reverse jet tubular bag filter
+  stages:
+  - utilities
+  figures:
+  - name: number of filter bags
+    value: 40.0
+    unit: bags
+    note: ''
+  - name: filter area
+    value: 32.0
+    unit: m2
+    note: ''
+  - name: typical maximum airflow volume
+    value: 3500.0
+    unit: m3/h
+    note: ''
+  - name: width (A)
+    value: 1.5
+    unit: m
+    note: ''
+  - name: depth (B)
+    value: 1.57
+    unit: m
+    note: ''
+  - name: height (C), filter bag length L = 2000 mm
+    value: 4.755
+    unit: m
+    note: ''
+- model: MJC 48/40/43
+  kind: reverse jet cartridge filter
+  stages:
+  - utilities
+  figures:
+  - name: number of filter cartridges
+    value: 12.0
+    unit: cartridges
+    note: ''
+  - name: filter area
+    value: 48.0
+    unit: m2
+    note: ''
+  - name: typical maximum airflow volume
+    value: 4600.0
+    unit: m3/h
+    note: ''
+  - name: width (A)
+    value: 1.15
+    unit: m
+    note: ''
+  - name: depth (B)
+    value: 1.22
+    unit: m
+    note: ''
+  - name: height (C)
+    value: 3.395
+    unit: m
+    note: ''
+- model: MJC 64/40/44
+  kind: reverse jet cartridge filter
+  stages:
+  - utilities
+  figures:
+  - name: number of filter cartridges
+    value: 16.0
+    unit: cartridges
+    note: ''
+  - name: filter area
+    value: 64.0
+    unit: m2
+    note: ''
+  - name: typical maximum airflow volume
+    value: 6100.0
+    unit: m3/h
+    note: ''
+  - name: width (A)
+    value: 1.5
+    unit: m
+    note: ''
+  - name: depth (B)
+    value: 1.57
+    unit: m
+    note: ''
+  - name: height (C)
+    value: 3.755
+    unit: m
+    note: ''
+- model: MJC 80/40/54
+  kind: reverse jet cartridge filter
+  stages:
+  - utilities
+  figures:
+  - name: number of filter cartridges
+    value: 20.0
+    unit: cartridges
+    note: ''
+  - name: filter area
+    value: 80.0
+    unit: m2
+    note: ''
+  - name: typical maximum airflow volume
+    value: 7700.0
+    unit: m3/h
+    note: ''
+  - name: width (A)
+    value: 1.85
+    unit: m
+    note: ''
+  - name: depth (B)
+    value: 1.57
+    unit: m
+    note: ''
+  - name: height (C)
+    value: 3.935
+    unit: m
+    note: ''
+notes: 'Product brochure for the MJ Filter range (MJB tubular bag and MJC cartridge dust collectors),
+  not seed-specific. Industrial-scale units; the page gives no kW, weight, price, lead time or fan size
+  for these models. Airflow per unit is ''typical maximum'' for the listed filter areas. Listed the smallest
+  units closest to a seed plant''s air volumes; the page also covers larger MJB/MJB-XL, MJB-A/MJB-H (up
+  to about 190,000 m3/h), and MJC 66-type units (not listed here). Relevant general data: ATEX compliant
+  for St1, St2, St3 explosion dusts; normal max working temperature 80 C; max negative pressure 8000 Pa;
+  max positive pressure 2000 Pa; cleaning controller NF8HD250 in IP65 enclosure, supply 230/220/110 V;
+  integral fans up to about 14,000 m3/h, Combifab floor-mounted fans up to 70,000 m3/h. Filter media:
+  NF100, NF130, NF142, NF301, NF304 polyester; CA100/CA140/CA190/CA175 for cartridges. Page gives no regional
+  availability for these models; sales companies include Thailand, Vietnam, Malaysia, Indonesia offices.
+  Filter fan size per unit is not specified for the listed models; the fan dimension F depends on fan
+  kW.'
+id: nederman-mjb-14-l-36-9a31c456
+url: https://api.nip.nederman.com/media/v1/file?name=Broschyr%2F159941.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 10
+agent_id: S-OT
+pdf: true

@@ -1,0 +1,92 @@
+supplier: Nederman Holding AB (Nederman MikroPul / MJC Filter range)
+products:
+- model: MJC cartridge dust collector
+  kind: reverse jet tubular bag (cartridge) dust collector
+  stages:
+  - cleaning_calibration
+  - other
+  figures:
+  - name: air volume range, minimum
+    value: 1700.0
+    unit: m3/h
+    note: page states 1.700 to 68.000 m3/hr (1,000 to 40,000 CFM)
+  - name: air volume range, maximum
+    value: 68000.0
+    unit: m3/h
+    note: page states 1.700 to 68.000 m3/hr
+  - name: capacity (max airflow)
+    value: 190000.0
+    unit: m3/h
+    note: technical data table value; key features say typical airflow up to 60.000 m3/h or more, subject
+      to application
+  - name: filter area, minimum
+    value: 48.0
+    unit: m2
+    note: standard filter range 48 to 739 m2 (517 to 7,955 ft2); larger units possible
+  - name: filter area, maximum
+    value: 739.0
+    unit: m2
+    note: standard filter range
+  - name: integral fan power, minimum
+    value: 0.75
+    unit: kW
+    note: space saving integral fans 0.75 to 18.5 kW (1 to 25 hp)
+  - name: integral fan power, maximum
+    value: 18.5
+    unit: kW
+    note: space saving integral fans
+  - name: dustbin volume
+    value: 75.0
+    unit: l
+    note: ''
+  - name: compressed air consumption, minimum
+    value: -8.0
+    unit: (unit as given on page)
+    note: page gives -8,0 to 5,5 with no unit; likely as printed
+  - name: compressed air consumption, maximum
+    value: 5.5
+    unit: (unit as given on page)
+    note: page gives -8,0 to 5,5 with no unit
+  - name: operating temperature, minimum
+    value: -10.0
+    unit: °C
+    note: ''
+  - name: operating temperature, maximum
+    value: 80.0
+    unit: °C
+    note: ''
+  - name: working pressure, standard minimum
+    value: -8.0
+    unit: kPa
+    note: standard -8,0 to 2,0 kPa
+  - name: working pressure, standard maximum
+    value: 2.0
+    unit: kPa
+    note: standard
+  - name: working pressure, optional minimum
+    value: -15.0
+    unit: kPa
+    note: optional -15,0 to 5,0 kPa
+  - name: working pressure, optional maximum
+    value: 5.0
+    unit: kPa
+    note: optional
+notes: 'Industrial-scale dust collector (not lab or pilot). Filter area 48 to 739 m2 and airflow 1,700
+  to 68,000 m3/h are the range covered; the page gives no individual model sizes, dimensions, weights,
+  or prices. Cleaning controller NF8HD250 in IP65 enclosure, 230/220/110 V supply. Pulse jet cleaning.
+  Suitable for combustible dust: ATEX-compliant features tested for St1, St2 and St3 dusts; certifications
+  CE and EX; standards EN 13463-1, EN 60204-1. Installation indoor or outdoor. Housing 2.0 mm welded painted
+  steel; hopper typically 2.5 mm. Applications: shot, sand and bead blasting; welding and cutting; chemical,
+  plastics and pharmaceutical powders. Page is the India site (en-in); regional availability not otherwise
+  stated. Note: the 190000 m3/h capacity figure conflicts with the 68,000 m3/h range in the text; both
+  are reported. Compressed air consumption and capacity units are not stated on the page. Relevance to
+  a 0.5-5 t/h seed line is unclear; the page gives no seed-specific data. Datasheets (2 PDFs) are linked
+  but not read."}]'
+id: nederman-holding-ab-mjc-cartridge-dust-collector-cbe4f4bc
+url: https://www.nederman.com/en-in/pws-catalog/p/mjc-filter/mjc-cartridge-dust-collector
+title: MJC cartridge dust collector
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 10
+agent_id: S-OT
+pdf: false

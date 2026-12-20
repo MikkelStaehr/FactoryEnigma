@@ -1,0 +1,218 @@
+supplier: Cimbria A/S (AGCO), 7700 Thisted, Denmark
+products:
+- model: Delta 117.1
+  kind: fine cleaner
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity (barley)
+    value: 15.0
+    unit: t/h
+    note: 'fine cleaning; bulk density 0.68 t/m3, moisture 14% (industrial cleaning: 25 t/h)'
+  - name: capacity (clover)
+    value: 6.0
+    unit: t/h
+    note: fine cleaning; bulk density 0.82 t/m3, moisture 14%
+  - name: capacity (green coffee)
+    value: 16.0
+    unit: t/h
+    note: fine cleaning; bulk density 0.65 t/m3, moisture 14%
+  - name: capacity (maize)
+    value: 8.0
+    unit: t/h
+    note: 'fine cleaning, range 8–15; bulk density 0.71 t/m3, moisture 14% (industrial cleaning: 20 t/h)'
+  - name: capacity (maize)
+    value: 15.0
+    unit: t/h
+    note: 'fine cleaning, upper end of range; industrial cleaning: 20 t/h'
+  - name: capacity (oats)
+    value: 11.0
+    unit: t/h
+    note: 'fine cleaning; bulk density 0.51 t/m3, moisture 14% (industrial cleaning: 16 t/h)'
+  - name: capacity (peas, common)
+    value: 12.0
+    unit: t/h
+    note: 'fine cleaning, range 12–14; bulk density 0.70 t/m3, moisture 14% (industrial cleaning: 15–18
+      t/h)'
+  - name: capacity (peas, common)
+    value: 14.0
+    unit: t/h
+    note: 'fine cleaning, upper end of range; industrial cleaning: 15–18 t/h'
+  - name: capacity (rapeseed)
+    value: 10.0
+    unit: t/h
+    note: 'fine cleaning; bulk density 0.74 t/m3, moisture 7–9% (industrial cleaning: 16 t/h)'
+  - name: capacity (rice, paddy)
+    value: 6.0
+    unit: t/h
+    note: 'fine cleaning, range 6–8.5; bulk density 0.51 t/m3, moisture 14% (industrial cleaning: 10–12
+      t/h)'
+  - name: capacity (rice, paddy)
+    value: 8.5
+    unit: t/h
+    note: 'fine cleaning, upper end of range; industrial cleaning: 10–12 t/h'
+  - name: capacity (rice, white)
+    value: 16.0
+    unit: t/h
+    note: 'fine cleaning; bulk density 0.75 t/m3, moisture 14% (industrial cleaning: 25 t/h)'
+  - name: capacity (rye)
+    value: 15.0
+    unit: t/h
+    note: 'fine cleaning; bulk density 0.69 t/m3, moisture 14% (industrial cleaning: 20–30 t/h)'
+  - name: capacity (ryegrass)
+    value: 2.5
+    unit: t/h
+    note: fine cleaning; bulk density 0.30 t/m3, moisture 14%
+  - name: capacity (sorghum)
+    value: 15.0
+    unit: t/h
+    note: 'fine cleaning; bulk density 0.64 t/m3, moisture 14% (industrial cleaning: 25 t/h)'
+  - name: capacity (soybeans)
+    value: 12.0
+    unit: t/h
+    note: 'fine cleaning, range 12–14; bulk density 0.72 t/m3, moisture 14% (industrial cleaning: 15–18
+      t/h)'
+  - name: capacity (soybeans)
+    value: 14.0
+    unit: t/h
+    note: 'fine cleaning, upper end of range; industrial cleaning: 15–18 t/h'
+  - name: capacity (wheat)
+    value: 16.0
+    unit: t/h
+    note: 'fine cleaning; bulk density 0.76 t/m3, moisture 14% (industrial cleaning: 20–30 t/h)'
+  - name: screen area, total
+    value: 18.0
+    unit: m2
+    note: 18 pcs screens 1 250×800 mm
+  - name: screen angle
+    value: 5.0
+    unit: degrees
+    note: ''
+  - name: aspiration volume
+    value: 3600.0
+    unit: m3/h
+    note: ''
+  - name: overall length
+    value: 3.888
+    unit: m
+    note: ''
+  - name: overall height
+    value: 4.475
+    unit: m
+    note: ''
+  - name: overall width
+    value: 2.37
+    unit: m
+    note: ''
+  - name: weight, empty
+    value: 4240.0
+    unit: kg
+    note: ''
+  - name: weight, operating
+    value: 4570.0
+    unit: kg
+    note: wheat
+  - name: weight, choked
+    value: 8870.0
+    unit: kg
+    note: wheat
+  - name: shaker feeder shaft speed
+    value: 140.0
+    unit: rpm
+    note: range 140–700
+  - name: shaker feeder shaft speed
+    value: 700.0
+    unit: rpm
+    note: range 140–700
+  - name: screens shaft speed, fixed
+    value: 280.0
+    unit: rpm
+    note: range 280–285
+  - name: screens shaft speed, fixed
+    value: 285.0
+    unit: rpm
+    note: range 280–285
+  - name: screens shaft speed, variable
+    value: 260.0
+    unit: rpm
+    note: range 260–320
+  - name: screens shaft speed, variable
+    value: 320.0
+    unit: rpm
+    note: range 260–320
+  - name: motor power, shaker feeder
+    value: 0.75
+    unit: kW
+    note: ''
+  - name: motor power, screens
+    value: 2.2
+    unit: kW
+    note: ''
+  - name: motor power, pre aspiration
+    value: 3.0
+    unit: kW
+    note: ''
+  - name: motor power, post aspiration
+    value: 4.0
+    unit: kW
+    note: ''
+  - name: control panel voltage
+    value: 110.0
+    unit: V
+    note: range 110–230 V
+  - name: control panel voltage
+    value: 230.0
+    unit: V
+    note: range 110–230 V
+  - name: horizontal dynamic load Ph
+    value: 2845.0
+    unit: N
+    note: ±, at 4.6–4.8 Hz, normal operation
+  - name: vertical dynamic load Pv1 (inlet end)
+    value: 1338.0
+    unit: N
+    note: ±, at 4.6–4.8 Hz, normal operation
+  - name: vertical dynamic load Pv2 (outlet end)
+    value: 1503.0
+    unit: N
+    note: ±, at 4.6–4.8 Hz, normal operation
+  - name: sound pressure level, empty
+    value: 81.6
+    unit: dB(A)
+    note: ''
+  - name: sound power level, empty
+    value: 96.1
+    unit: dB(A)
+    note: ''
+  - name: intended life limit
+    value: 20.0
+    unit: years
+    note: ''
+  - name: ambient temperature, min
+    value: -20.0
+    unit: °C
+    note: indoors
+  - name: ambient temperature, max
+    value: 40.0
+    unit: °C
+    note: indoors
+  - name: altitude, max
+    value: 800.0
+    unit: m
+    note: ''
+notes: 'Data sheet dated 2024 July (one page), single model, industrial-scale grain and seed fine cleaner
+  (values in parentheses are for industrial cleaning; other values for fine cleaning). Includes shaker
+  feeder, pre- and post-aspiration, HMI control and flexible screen flow. Capacities may vary with impurity
+  and moisture content. Compliance: EU machinery legislation yes; EU ATEX no (not for explosive atmospheres);
+  EU food contact is an option, consult dealer. Environment: indoors only, frame and enclosure painted
+  (corrosivity C2, low durability). Not given: power total, price, lead time, regional availability, dust/explosion
+  data. Ranges are split into min and max figures; the page gives the range endpoints only as stated.
+  Capacity for rapeseed is at 7–9% moisture, not 14%.'
+id: cimbria-a-s-agco-770-delta-117-1-3aeec1de
+url: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Fine_Cleaner_117_1_Recirculating_Datasheet_EN.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 9
+agent_id: S-PE
+pdf: true

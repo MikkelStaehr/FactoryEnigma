@@ -1,0 +1,234 @@
+supplier: Cimbria A/S (AGCO group), Thisted, Denmark
+products:
+- model: Delta 118
+  kind: fine cleaner (screen cleaner with shaker feeder, pre- and aftersuction)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, barley
+    value: 20.0
+    unit: t/h
+    note: 'fine cleaning, 14 (15) % moisture, bulk density 0.68 t/m3; industrial cleaning in parentheses:
+      35 t/h'
+  - name: capacity, barley (industrial cleaning)
+    value: 35.0
+    unit: t/h
+    note: bulk density 0.68 t/m3, moisture 14 (15) %
+  - name: capacity, clover
+    value: 8.0
+    unit: t/h
+    note: fine cleaning, moisture 14 (15) %, bulk density 0.82 t/m3
+  - name: capacity, green coffee
+    value: 20.0
+    unit: t/h
+    note: 'fine cleaning, moisture 14 (15) %, bulk density 0.65 t/m3; industrial cleaning: 20 t/h'
+  - name: capacity, maize
+    value: 12.0
+    unit: t/h
+    note: fine cleaning, lower end of 12–18 t/h, moisture 14 (15) %, bulk density 0.71 t/m3
+  - name: capacity, maize
+    value: 18.0
+    unit: t/h
+    note: fine cleaning, upper end of 12–18 t/h, moisture 14 (15) %, bulk density 0.71 t/m3
+  - name: capacity, maize (industrial cleaning)
+    value: 25.0
+    unit: t/h
+    note: moisture 14 (15) %, bulk density 0.71 t/m3
+  - name: capacity, oats
+    value: 14.0
+    unit: t/h
+    note: 'fine cleaning, moisture 14 (15) %, bulk density 0.51 t/m3; industrial cleaning: 20 t/h'
+  - name: capacity, common peas
+    value: 18.0
+    unit: t/h
+    note: fine cleaning, lower end of 18–20 t/h... see note; moisture 14 (15) %, bulk density 0.70 t/m3
+  - name: capacity, common peas (industrial cleaning)
+    value: 20.0
+    unit: t/h
+    note: range 20–24 t/h in parentheses, lower end; bulk density 0.70 t/m3
+  - name: capacity, common peas (industrial cleaning)
+    value: 24.0
+    unit: t/h
+    note: range 20–24 t/h in parentheses, upper end; bulk density 0.70 t/m3
+  - name: capacity, rapeseed
+    value: 14.0
+    unit: t/h
+    note: 'fine cleaning, moisture 7–9 %, bulk density 0.74 t/m3; industrial cleaning: 20 t/h'
+  - name: capacity, paddy rice
+    value: 9.0
+    unit: t/h
+    note: fine cleaning, lower end of 9–12 t/h, moisture 14 (15) %, bulk density 0.51 t/m3
+  - name: capacity, paddy rice
+    value: 12.0
+    unit: t/h
+    note: fine cleaning, upper end of 9–12 t/h, moisture 14 (15) %, bulk density 0.51 t/m3
+  - name: capacity, paddy rice (industrial cleaning)
+    value: 15.0
+    unit: t/h
+    note: range 15–18 t/h in parentheses, lower end; bulk density 0.51 t/m3
+  - name: capacity, paddy rice (industrial cleaning)
+    value: 18.0
+    unit: t/h
+    note: range 15–18 t/h in parentheses, upper end; bulk density 0.51 t/m3
+  - name: capacity, white rice
+    value: 20.0
+    unit: t/h
+    note: 'fine cleaning, moisture 14 (15) %, bulk density 0.75 t/m3; industrial cleaning: 30 t/h'
+  - name: capacity, rye
+    value: 20.0
+    unit: t/h
+    note: fine cleaning, moisture 14 (15) %, bulk density 0.69 t/m3; industrial cleaning range 25–40 t/h
+  - name: capacity, ryegrass
+    value: 3.0
+    unit: t/h
+    note: fine cleaning, moisture 14 (15) %, bulk density 0.30 t/m3
+  - name: capacity, sorghum
+    value: 20.0
+    unit: t/h
+    note: 'fine cleaning, moisture 14 (15) %, bulk density 0.64 t/m3; industrial cleaning: 35 t/h'
+  - name: capacity, soybeans
+    value: 18.0
+    unit: t/h
+    note: fine cleaning, lower end of 18–20 t/h, moisture 14 (15) %, bulk density 0.72 t/m3
+  - name: capacity, soybeans
+    value: 20.0
+    unit: t/h
+    note: fine cleaning, upper end of 18–20 t/h, moisture 14 (15) %, bulk density 0.72 t/m3
+  - name: capacity, soybeans (industrial cleaning)
+    value: 24.0
+    unit: t/h
+    note: range 20–24 t/h in parentheses, upper end; bulk density 0.72 t/m3
+  - name: capacity, sunflower
+    value: 6.0
+    unit: t/h
+    note: fine cleaning, lower end of 6–10 t/h, moisture 7–9 %, bulk density 0.40 t/m3
+  - name: capacity, sunflower
+    value: 10.0
+    unit: t/h
+    note: 'fine cleaning, upper end of 6–10 t/h, moisture 7–9 %, bulk density 0.40 t/m3; industrial cleaning:
+      10 t/h'
+  - name: capacity, wheat
+    value: 22.0
+    unit: t/h
+    note: fine cleaning, moisture 14 (15) %, bulk density 0.76 t/m3
+  - name: capacity, wheat (industrial cleaning)
+    value: 40.0
+    unit: t/h
+    note: range 25–40 t/h in parentheses, upper end; moisture 14 (15) %, bulk density 0.76 t/m3
+  - name: screen area, total
+    value: 24.0
+    unit: m2
+    note: 24 screens of 1.25 m x 0.8 m
+  - name: screen angle
+    value: 5.0
+    unit: degrees
+    note: ''
+  - name: aspiration volume
+    value: 14000.0
+    unit: m3/h
+    note: ''
+  - name: shaker feeder shaft speed, minimum
+    value: 140.0
+    unit: rpm
+    note: ''
+  - name: shaker feeder shaft speed, maximum
+    value: 700.0
+    unit: rpm
+    note: ''
+  - name: screen shaft speed, fixed speed, minimum
+    value: 280.0
+    unit: rpm
+    note: ''
+  - name: screen shaft speed, fixed speed, maximum
+    value: 285.0
+    unit: rpm
+    note: ''
+  - name: screen shaft speed, variable speed, minimum
+    value: 260.0
+    unit: rpm
+    note: ''
+  - name: screen shaft speed, variable speed, maximum
+    value: 300.0
+    unit: rpm
+    note: ''
+  - name: motor power, shaker feeder
+    value: 0.75
+    unit: kW
+    note: ''
+  - name: motor power, screens
+    value: 3.0
+    unit: kW
+    note: ''
+  - name: control panel voltage, minimum
+    value: 110.0
+    unit: V
+    note: ''
+  - name: control panel voltage, maximum
+    value: 230.0
+    unit: V
+    note: ''
+  - name: overall length
+    value: 3.706
+    unit: m
+    note: ''
+  - name: overall height
+    value: 3.62
+    unit: m
+    note: ''
+  - name: overall width
+    value: 1.981
+    unit: m
+    note: ''
+  - name: weight, empty
+    value: 4300.0
+    unit: kg
+    note: ''
+  - name: weight, operating (wheat)
+    value: 4720.0
+    unit: kg
+    note: ''
+  - name: weight, choked (wheat)
+    value: 9800.0
+    unit: kg
+    note: ''
+  - name: horizontal dynamic load Ph, amplitude
+    value: 3661.0
+    unit: N
+    note: at 4.6–4.8 Hz, normal operation
+  - name: vertical dynamic load Pv1 (inlet end), amplitude
+    value: 2787.0
+    unit: N
+    note: at 4.6–4.8 Hz, normal operation
+  - name: vertical dynamic load Pv2 (outlet end), amplitude
+    value: 2689.0
+    unit: N
+    note: at 4.6–4.8 Hz, normal operation
+  - name: sound pressure level, empty
+    value: 81.6
+    unit: dB(A)
+    note: ''
+  - name: sound power level, empty
+    value: 96.1
+    unit: dB(A)
+    note: ''
+  - name: intended life limit
+    value: 20.0
+    unit: years
+    note: ''
+notes: 'Industrial-scale fine cleaner (not lab or pilot). Capacities are per crop, with fine-cleaning
+  values as the main figure and industrial-cleaning values in parentheses on the page; I recorded the
+  parenthesised values as industrial. Where the page gives a range, I recorded the min and max as separate
+  figures. Bulk density and moisture conditions are in the notes. Some values in the notes field for peas
+  (fine 18 t/h, industrial 20–24 t/h) are written as the page gives them. ATEX and EU food contact are
+  optional extras only (''Option'', consult the Cimbria dealer). EU machinery legislation: yes. Environment:
+  indoors only, -20 to +40 °C, altitude up to 800 m. Frame and enclosure painted (corrosivity C2, low
+  durability). The page gives no price, no lead time, no electrical current or total connected power,
+  and no regional availability. Page is dated 2024 July, the URL says 2025/05.'
+id: cimbria-a-s-agco-gro-delta-118-da3211b0
+url: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Fine_Cleaner_118_Datasheet_EN.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 9
+agent_id: S-PE
+pdf: true

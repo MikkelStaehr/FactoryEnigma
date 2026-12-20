@@ -1,0 +1,25 @@
+supplier: PETKUS
+products:
+- model: Belt Dryer DB150
+  kind: belt dryer
+  stages:
+  - coating
+  figures:
+  - name: capacity
+    value: 20.0
+    unit: t/h
+    note: up to 20 t/h as shown on the page; crop and conditions not stated
+notes: 'Product group page for the PETKUS belt dryer, used immediately after seed treatment for gentle
+  drying of treated seed (improved flow behaviour and Heubach values, coating not damaged). The page gives
+  only one figure: up to 20 t/h. No kW, dimensions, weight, air volume, heat demand, price or lead time
+  given; no crop basis given. Stage tag ''coating'' is the closest allowed tag for post-treatment drying
+  (drying is not a listed stage). Scale: industrial (no lab/pilot indication). ATEX and regional availability
+  not stated. Further details are on the linked product-details page, which was not fetched.'
+id: petkus-belt-dryer-db150-47c26703
+url: https://www.petkus.com/product-groups/belt-dryer
+title: Belt Dryers | PETKUS
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 10
+agent_id: S-PE
+pdf: false

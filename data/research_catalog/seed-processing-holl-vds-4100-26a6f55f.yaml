@@ -1,0 +1,34 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: VDS-4100
+  kind: Drum Priming Rotation Unit
+  stages:
+  - other
+  figures:
+  - name: capacity (drums)
+    value: 18.0
+    unit: drums
+    note: drum volume 6 litres each
+- model: VDS-4200
+  kind: Drum Priming Rotation Unit
+  stages:
+  - other
+  figures:
+  - name: capacity (drums)
+    value: 12.0
+    unit: drums
+    note: drum volume 42 litres each
+notes: 'This is a product group overview page for seed drum priming (pre-germination of seed such as onion
+  or fennel in rotating drums, which must sit in a climate-controlled chamber). It lists two units, VDS-4100
+  and VDS-4200. The page gives no kW, throughput in t/h, dimensions, weight, price or lead time. Drum
+  volumes are given per drum, not as a total volume. The scale is not stated (the units appear to be laboratory
+  or small-batch equipment, but the page does not say so). No ATEX information. No regional availability
+  stated. Contact details: sales +31 228 784 100, Enkhuizen, Netherlands.'
+id: seed-processing-holl-vds-4100-26a6f55f
+url: https://www.seedprocessing.com/productgroup/seed-drum-priming/
+title: Seed Drum Priming equipment | machines | solutions - Seed Processing
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 10
+agent_id: S-PE
+pdf: false
