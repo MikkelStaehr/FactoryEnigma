@@ -11,6 +11,8 @@ build/
 # Node (web, phase 4)
 node_modules/
 .next/
+# Runs exported for the web front end (ubs-sim export-web), derived from runs/
+web/public/runs/
 
 # OS / editors
 .DS_Store

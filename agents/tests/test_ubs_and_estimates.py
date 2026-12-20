@@ -7,12 +7,14 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 from ubs_agents.answers import add_spec_rows
 from ubs_agents.briefing import briefing
 from ubs_agents.cli import main
 from ubs_agents.config import AgentConfig
+from ubs_agents.estimates import free_budget_eur
 from ubs_agents.llm.anthropic_client import search_queries
 from ubs_agents.llm.mock import MOCK_URL, MockLLM
 from ubs_agents.llm.types import LLMRequest
@@ -243,6 +245,11 @@ def test_controller_keeps_a_reserve_for_estimated_prices(tmp_path, config):
     assert "does not cover the reserve" in statuses["U-HEAT-1"].reason
     report = _section(_log(tmp_path, "reserve"), "Runderapport")
     assert "Reserve for estimerede priser EUR 22,500" in report
+    # The round record keeps the reserve and the free budget after it (for the GUI).
+    saved = store.get_round("reserve", 1)
+    after = store.load_state("reserve", 1)
+    assert saved.reserve_eur == pytest.approx(22_500)
+    assert saved.free_after_reserve_eur == pytest.approx(free_budget_eur(after) - 22_500)
 
 
 def test_briefing_shows_the_reserve_and_the_questions_for_ubs(config: AgentConfig):

@@ -46,6 +46,10 @@ class RoundRecord(Record):
     output_tokens: int
     web_search_requests: int
     notebook: dict[str, Any]
+    # After the round: the controller's reserve for estimated prices, and the capex
+    # budget left free after it (SPEC.md#agent-team). None in rounds saved before them.
+    reserve_eur: float | None = None
+    free_after_reserve_eur: float | None = None
     started_at: datetime
     finished_at: datetime = Field(default_factory=now)
 

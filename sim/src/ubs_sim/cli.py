@@ -1,4 +1,9 @@
-"""Command line: ``ubs-sim run SCENARIO --rounds N [--seed S] [--decisions FILE] [--runs N]``."""
+"""Command line.
+
+* ``ubs-sim run SCENARIO --rounds N [--seed S] [--decisions FILE] [--runs N]``
+* ``ubs-sim export-web RUN_ID [--runs-dir runs] [--out web/public/runs]``: a run as JSON
+  for the web front end (see ``ubs_sim.export_web``).
+"""
 
 from __future__ import annotations
 
@@ -12,6 +17,7 @@ from pydantic import TypeAdapter
 from ubs_sim.engine import campaign_results, run, run_many
 from ubs_sim.engine.report import CampaignResult, MonteCarloSummary, RoundReport
 from ubs_sim.engine.runner import Plan
+from ubs_sim.export_web import export_run
 from ubs_sim.models import FactoryState
 
 _MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -94,6 +100,22 @@ def format_summary(summary: MonteCarloSummary) -> str:
     return "\n".join(lines)
 
 
+def export_web(run_dir: Path, out: Path) -> int:
+    try:
+        summary = export_run(run_dir, out)
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"export-web: {exc}", file=sys.stderr)
+        return 1
+    rounds = summary.rounds
+    print(
+        f"exported {len(rounds)} rounds ({rounds[0]}-{rounds[-1]}) of {summary.run_id} "
+        f"to {summary.out_dir} ({summary.bytes_written / 1024:,.0f} KB)"
+    )
+    for round_, why in sorted(summary.skipped.items()):
+        print(f"round {round_} skipped: {why}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ubs-sim", description="UBS Greenfield Sim")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -104,7 +126,18 @@ def main(argv: list[str] | None = None) -> int:
     run_cmd.add_argument("--decisions", type=Path, help="YAML: round -> list of actions")
     run_cmd.add_argument("--runs", type=int, default=1, help="Monte Carlo runs (seed, seed+1, ...)")
     run_cmd.add_argument("--json", type=Path, help="write the reports (or summary) as JSON")
+    web_cmd = commands.add_parser(
+        "export-web", help="export a run's states, reports and month logs for web/"
+    )
+    web_cmd.add_argument("run_id", help="a run under --runs-dir")
+    web_cmd.add_argument("--runs-dir", type=Path, default=Path("runs"), help="default: runs")
+    web_cmd.add_argument(
+        "--out", type=Path, default=Path("web/public/runs"), help="default: web/public/runs"
+    )
     args = parser.parse_args(argv)
+
+    if args.command == "export-web":
+        return export_web(args.runs_dir / args.run_id, args.out)
 
     state = FactoryState.load(args.scenario)
     plan = load_plan(args.decisions) if args.decisions else {}

@@ -27,11 +27,16 @@ create table if not exists rounds (
     output_tokens bigint not null,
     web_search_requests integer not null,
     notebook jsonb not null,
+    reserve_eur double precision,
+    free_after_reserve_eur double precision,
     state_after jsonb,
     started_at timestamptz not null,
     finished_at timestamptz not null,
     primary key (run_id, round)
 );
+-- Added after the first runs: the reserve and the free budget after it, per round.
+alter table rounds add column if not exists reserve_eur double precision;
+alter table rounds add column if not exists free_after_reserve_eur double precision;
 
 create table if not exists round_reports (
     run_id text not null references runs (id) on delete cascade,

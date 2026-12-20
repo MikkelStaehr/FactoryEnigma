@@ -353,6 +353,7 @@ class Orchestrator:
         except ValueError:
             ubs_file = questions_path.name
         held = sum(x.reserve_eur for x in open_reserves(new_state, shares))
+        free = free_budget_eur(new_state)
         markdown, entries, decisions, sources = monthlog.render(
             run_id=run.id,
             round_=r,
@@ -367,7 +368,7 @@ class Orchestrator:
             new_sources=caller.new_sources,
             ubs=ubs,
             ubs_file=ubs_file,
-            reserve=(held, free_budget_eur(new_state)),
+            reserve=(held, free),
         )
         log_dir = self.runs_dir / run.id / "log"
         log_dir.mkdir(parents=True, exist_ok=True)
@@ -388,6 +389,8 @@ class Orchestrator:
                 output_tokens=sum(m.output_tokens for m in messages),
                 web_search_requests=sum(m.web_search_requests for m in messages),
                 notebook=new_notebook.model_dump(),
+                reserve_eur=held,
+                free_after_reserve_eur=free - held,
                 started_at=started,
             )
         )
