@@ -1,0 +1,38 @@
+supplier: Viessmann
+products:
+- model: Vitoplex 200 type SX2A
+  kind: oil/gas boiler (heating water, sealed unvented systems)
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output, minimum
+    value: 700.0
+    unit: kW
+    note: range 700 to 1950 kW
+  - name: rated heating output, maximum
+    value: 1950.0
+    unit: kW
+    note: range 700 to 1950 kW
+  - name: permissible operating pressure
+    value: 6.0
+    unit: bar
+    note: 0.6 MPa
+  - name: safety connection test pressure
+    value: 9.0
+    unit: bar
+    note: 0.9 MPa
+notes: This is a contractor installation manual (Viessmann document 5457380, 7/2018) for a hot-water boiler,
+  not seed processing equipment. It is a utility for heating the plant, fuelled by fuel oil or natural
+  gas. The page gives no capacity for seed, no ATEX rating, no price or lead time, and no electrical power
+  figure. Clearance dimensions, flue outlet diameters (298 to 398 mm) and connection sizes by output are
+  in the manual but were not extracted as separate figures. Burner-specific details are in separate burner
+  documentation. The manual covers only the heating-water side of the plant; it does not describe any
+  seed-processing line. Regional availability is not stated.
+id: viessmann-vitoplex-200-type-sx2a-09ac41cb
+url: https://cdn0.scrvt.com/2828ebc457efab95be01dd36047e3b52/644e7bad9d704242/57b19eb04c36/Vitoplex-200-Type-SX2A-700-to-1950-kW-Installation-Instructions.PDF
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 8
+agent_id: S-PE
+pdf: true

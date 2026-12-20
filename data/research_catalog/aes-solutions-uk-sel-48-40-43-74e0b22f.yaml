@@ -1,0 +1,570 @@
+supplier: AES Solutions (UK seller and service provider) for Nederman, the manufacturer of the MJC Cartridge
+  Dust Collector. Datasheet DF-FU28, Rev. 1, November 2020.
+products:
+- model: 48/40/43
+  kind: MJC Type 40 (4.0 m2 cartridge) cartridge dust collector, reverse jet pulse cleaning
+  stages:
+  - other
+  figures:
+  - name: clean air chamber (CAC) width (A1)
+    value: 1150.0
+    unit: mm
+    note: ''
+  - name: depth of clean and dirty air chamber and hopper (B)
+    value: 1220.0
+    unit: mm
+    note: ''
+  - name: CAC plus DAC plus hopper height (C)
+    value: 3395.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber height (D)
+    value: 1050.0
+    unit: mm
+    note: ''
+  - name: hopper height, 75 litre bin (E)
+    value: 1467.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber (DAC) hopper width (A)
+    value: 1150.0
+    unit: mm
+    note: ''
+  - name: typical filter unit weight, normal construction
+    value: 385.0
+    unit: kg
+    note: ''
+  - name: typical hopper weight, normal construction
+    value: 354.0
+    unit: kg
+    note: ''
+  - name: number of bins
+    value: 1.0
+    unit: bins
+    note: ''
+- model: 64/40/44
+  kind: MJC Type 40 (4.0 m2 cartridge) cartridge dust collector, reverse jet pulse cleaning
+  stages:
+  - other
+  figures:
+  - name: clean air chamber (CAC) width (A1)
+    value: 1500.0
+    unit: mm
+    note: ''
+  - name: depth of clean and dirty air chamber and hopper (B)
+    value: 1570.0
+    unit: mm
+    note: ''
+  - name: CAC plus DAC plus hopper height (C)
+    value: 3755.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber height (D)
+    value: 1050.0
+    unit: mm
+    note: ''
+  - name: hopper height, 75 litre bin (E)
+    value: 1867.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber (DAC) hopper width (A)
+    value: 1500.0
+    unit: mm
+    note: ''
+  - name: typical filter unit weight, normal construction
+    value: 622.0
+    unit: kg
+    note: ''
+  - name: typical hopper weight, normal construction
+    value: 490.0
+    unit: kg
+    note: ''
+  - name: number of bins
+    value: 1.0
+    unit: bins
+    note: ''
+- model: 80/40/54
+  kind: MJC Type 40 (4.0 m2 cartridge) cartridge dust collector, reverse jet pulse cleaning
+  stages:
+  - other
+  figures:
+  - name: clean air chamber (CAC) width (A1)
+    value: 1850.0
+    unit: mm
+    note: ''
+  - name: depth of clean and dirty air chamber and hopper (B)
+    value: 1570.0
+    unit: mm
+    note: ''
+  - name: CAC plus DAC plus hopper height (C)
+    value: 3935.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber height (D)
+    value: 1050.0
+    unit: mm
+    note: ''
+  - name: hopper height, 75 litre bin (E)
+    value: 2007.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber (DAC) hopper width (A)
+    value: 1850.0
+    unit: mm
+    note: ''
+  - name: typical filter unit weight, normal construction
+    value: 723.0
+    unit: kg
+    note: ''
+  - name: typical hopper weight, normal construction
+    value: 558.0
+    unit: kg
+    note: ''
+  - name: number of bins
+    value: 1.0
+    unit: bins
+    note: ''
+- model: 96/40/38
+  kind: MJC Type 40 (4.0 m2 cartridge) cartridge dust collector, reverse jet pulse cleaning, built-in
+    pre-separation chamber at side/left/right
+  stages:
+  - other
+  figures:
+  - name: clean air chamber (CAC) width (A1)
+    value: 1150.0
+    unit: mm
+    note: ''
+  - name: add for side pre-separation chamber (A2)
+    value: 350.0
+    unit: mm
+    note: ''
+  - name: depth of clean and dirty air chamber and hopper (B)
+    value: 2095.0
+    unit: mm
+    note: ''
+  - name: CAC plus DAC plus hopper height (C)
+    value: 4195.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber height (D)
+    value: 1050.0
+    unit: mm
+    note: ''
+  - name: hopper height, 75 litre bin (E)
+    value: 2267.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber (DAC) hopper width (A)
+    value: 1500.0
+    unit: mm
+    note: ''
+  - name: typical filter unit weight, normal construction
+    value: 770.0
+    unit: kg
+    note: ''
+  - name: typical hopper weight, normal construction
+    value: 716.0
+    unit: kg
+    note: ''
+  - name: number of bins
+    value: 1.0
+    unit: bins
+    note: ''
+- model: 60/66/33
+  kind: MJC Type 66 (6.6 m2 cartridge) cartridge dust collector, reverse jet pulse cleaning
+  stages:
+  - other
+  figures:
+  - name: clean air chamber (CAC) width (A1)
+    value: 1150.0
+    unit: mm
+    note: ''
+  - name: add for side pre-separation chamber (A2)
+    value: 0.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber (DAC) hopper width (A)
+    value: 1150.0
+    unit: mm
+    note: ''
+  - name: depth of clean and dirty air chamber and hopper (B)
+    value: 1220.0
+    unit: mm
+    note: ''
+  - name: CAC plus DAC plus hopper height (C)
+    value: 3765.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber height (D)
+    value: 1420.0
+    unit: mm
+    note: ''
+  - name: hopper height, 75 litre bin (E)
+    value: 1467.0
+    unit: mm
+    note: ''
+  - name: typical filter unit weight, normal construction
+    value: 441.0
+    unit: kg
+    note: ''
+  - name: typical hopper weight, normal construction
+    value: 354.0
+    unit: kg
+    note: ''
+  - name: number of bins
+    value: 1.0
+    unit: bins
+    note: ''
+- model: 79/66/43
+  kind: MJC Type 66 (6.6 m2 cartridge) cartridge dust collector, reverse jet pulse cleaning
+  stages:
+  - other
+  figures:
+  - name: clean air chamber (CAC) width (A1)
+    value: 1150.0
+    unit: mm
+    note: ''
+  - name: add for side pre-separation chamber (A2)
+    value: 0.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber (DAC) hopper width (A)
+    value: 1150.0
+    unit: mm
+    note: ''
+  - name: depth of clean and dirty air chamber and hopper (B)
+    value: 1220.0
+    unit: mm
+    note: ''
+  - name: CAC plus DAC plus hopper height (C)
+    value: 3765.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber height (D)
+    value: 1420.0
+    unit: mm
+    note: ''
+  - name: hopper height, 75 litre bin (E)
+    value: 1467.0
+    unit: mm
+    note: ''
+  - name: typical filter unit weight, normal construction
+    value: 458.0
+    unit: kg
+    note: ''
+  - name: typical hopper weight, normal construction
+    value: 354.0
+    unit: kg
+    note: ''
+  - name: number of bins
+    value: 1.0
+    unit: bins
+    note: ''
+- model: 105/66/44
+  kind: MJC Type 66 (6.6 m2 cartridge) cartridge dust collector, reverse jet pulse cleaning
+  stages:
+  - other
+  figures:
+  - name: clean air chamber (CAC) width (A1)
+    value: 1500.0
+    unit: mm
+    note: ''
+  - name: add for side pre-separation chamber (A2)
+    value: 0.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber (DAC) hopper width (A)
+    value: 1500.0
+    unit: mm
+    note: ''
+  - name: depth of clean and dirty air chamber and hopper (B)
+    value: 1570.0
+    unit: mm
+    note: ''
+  - name: CAC plus DAC plus hopper height (C)
+    value: 4125.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber height (D)
+    value: 1420.0
+    unit: mm
+    note: ''
+  - name: hopper height, 75 litre bin (E)
+    value: 1827.0
+    unit: mm
+    note: ''
+  - name: typical filter unit weight, normal construction
+    value: 721.0
+    unit: kg
+    note: ''
+  - name: typical hopper weight, normal construction
+    value: 490.0
+    unit: kg
+    note: ''
+  - name: number of bins
+    value: 1.0
+    unit: bins
+    note: ''
+- model: 132/66/54
+  kind: MJC Type 66 (6.6 m2 cartridge) cartridge dust collector, reverse jet pulse cleaning
+  stages:
+  - other
+  figures:
+  - name: clean air chamber (CAC) width (A1)
+    value: 1850.0
+    unit: mm
+    note: ''
+  - name: add for side pre-separation chamber (A2)
+    value: 0.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber (DAC) hopper width (A)
+    value: 1850.0
+    unit: mm
+    note: ''
+  - name: depth of clean and dirty air chamber and hopper (B)
+    value: 1570.0
+    unit: mm
+    note: ''
+  - name: CAC plus DAC plus hopper height (C)
+    value: 4305.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber height (D)
+    value: 1420.0
+    unit: mm
+    note: ''
+  - name: hopper height, 75 litre bin (E)
+    value: 2007.0
+    unit: mm
+    note: ''
+  - name: typical filter unit weight, normal construction
+    value: 837.0
+    unit: kg
+    note: ''
+  - name: typical hopper weight, normal construction
+    value: 558.0
+    unit: kg
+    note: ''
+  - name: number of bins
+    value: 1.0
+    unit: bins
+    note: ''
+- model: 158/66/38
+  kind: MJC Type 66 (6.6 m2 cartridge) cartridge dust collector, reverse jet pulse cleaning, built-in
+    pre-separation chamber at side/left/right
+  stages:
+  - other
+  figures:
+  - name: clean air chamber (CAC) width (A1)
+    value: 1150.0
+    unit: mm
+    note: ''
+  - name: add for side pre-separation chamber (A2)
+    value: 350.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber (DAC) hopper width (A)
+    value: 1150.0
+    unit: mm
+    note: ''
+  - name: depth of clean and dirty air chamber and hopper (B)
+    value: 2095.0
+    unit: mm
+    note: ''
+  - name: CAC plus DAC plus hopper height (C)
+    value: 4565.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber height (D)
+    value: 1420.0
+    unit: mm
+    note: ''
+  - name: hopper height, 75 litre bin (E)
+    value: 2267.0
+    unit: mm
+    note: ''
+  - name: typical filter unit weight, normal construction
+    value: 852.0
+    unit: kg
+    note: ''
+  - name: typical hopper weight, normal construction
+    value: 716.0
+    unit: kg
+    note: ''
+  - name: number of bins
+    value: 1.0
+    unit: bins
+    note: ''
+- model: 211/66/48
+  kind: MJC Type 66 (6.6 m2 cartridge) cartridge dust collector, reverse jet pulse cleaning, built-in
+    pre-separation chamber at side/left/right
+  stages:
+  - other
+  figures:
+  - name: clean air chamber (CAC) width (A1)
+    value: 1500.0
+    unit: mm
+    note: ''
+  - name: add for side pre-separation chamber (A2)
+    value: 700.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber (DAC) hopper width (A)
+    value: 2200.0
+    unit: mm
+    note: ''
+  - name: depth of clean and dirty air chamber and hopper (B)
+    value: 2095.0
+    unit: mm
+    note: ''
+  - name: CAC plus DAC plus hopper height (C)
+    value: 4735.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber height (D)
+    value: 1420.0
+    unit: mm
+    note: ''
+  - name: hopper height, 75 litre bin (E)
+    value: 2437.0
+    unit: mm
+    note: ''
+  - name: typical filter unit weight, normal construction
+    value: 936.0
+    unit: kg
+    note: ''
+  - name: typical hopper weight, normal construction
+    value: 852.0
+    unit: kg
+    note: ''
+  - name: number of bins
+    value: 1.0
+    unit: bins
+    note: ''
+- model: 264/66/58
+  kind: MJC Type 66 (6.6 m2 cartridge) cartridge dust collector, reverse jet pulse cleaning, built-in
+    pre-separation chamber at side/left/right
+  stages:
+  - other
+  figures:
+  - name: clean air chamber (CAC) width (A1)
+    value: 1850.0
+    unit: mm
+    note: ''
+  - name: add for side pre-separation chamber (A2)
+    value: 700.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber (DAC) hopper width (A)
+    value: 2550.0
+    unit: mm
+    note: ''
+  - name: depth of clean and dirty air chamber and hopper (B)
+    value: 2095.0
+    unit: mm
+    note: ''
+  - name: CAC plus DAC plus hopper height (C)
+    value: 4565.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber height (D)
+    value: 1420.0
+    unit: mm
+    note: ''
+  - name: hopper height, 75 litre bin (E)
+    value: 2267.0
+    unit: mm
+    note: ''
+  - name: typical filter unit weight, normal construction
+    value: 1102.0
+    unit: kg
+    note: ''
+  - name: typical hopper weight, normal construction
+    value: 957.0
+    unit: kg
+    note: ''
+  - name: number of bins
+    value: 2.0
+    unit: bins
+    note: ''
+- model: 316/66/68
+  kind: MJC Type 66 (6.6 m2 cartridge) cartridge dust collector, reverse jet pulse cleaning, built-in
+    pre-separation chamber at side/left/right
+  stages:
+  - other
+  figures:
+  - name: clean air chamber (CAC) width (A1)
+    value: 1850.0
+    unit: mm
+    note: ''
+  - name: add for side pre-separation chamber (A2)
+    value: 700.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber (DAC) hopper width (A)
+    value: 2550.0
+    unit: mm
+    note: ''
+  - name: depth of clean and dirty air chamber and hopper (B)
+    value: 2095.0
+    unit: mm
+    note: ''
+  - name: CAC plus DAC plus hopper height (C)
+    value: 4565.0
+    unit: mm
+    note: ''
+  - name: dirty air chamber height (D)
+    value: 1420.0
+    unit: mm
+    note: ''
+  - name: hopper height, 75 litre bin (E)
+    value: 2267.0
+    unit: mm
+    note: ''
+  - name: typical filter unit weight, normal construction
+    value: 1142.0
+    unit: kg
+    note: ''
+  - name: typical hopper weight, normal construction
+    value: 957.0
+    unit: kg
+    note: ''
+  - name: number of bins
+    value: 2.0
+    unit: bins
+    note: ''
+notes: 'Industrial-scale dust collector, not laboratory or pilot. Shown in the 12 models nearest a seed
+  plant''s dust duty (smallest units of each Type 40 and Type 66 range, including 211/66/48). The page
+  also lists 14 larger Type 40/66 models (e.g. 128/40/48 to 288/40/98, 369/66/78 to 739/66/14-8), not
+  extracted. The model name''s first number appears to be the cartridge count, but the page does not state
+  this.
+
+
+  Fan data (page 1 and 3): standard integral fans from 0.75 to 18.5 kW. Fan size table: up to 3.0 kW,
+  fan+silencer 67 kg, dimension F 1396 mm; 4.0 to 7.5-S kW, 108 kg, 1685 mm; 7.5-L to 18.5 kW, 188 kg,
+  1850 mm. The static pressure curves (Pa vs m3/h at 2900/min, open outlet) are graphs only, with no tabulated
+  points; they are not converted to numbers here. The page does not say which fan goes with which model.
+
+
+  General specs (not per model): airflow range 1700 to 68000 m3/h; capacity max airflow 190000 m3/h (page
+  also says typical up to 60000 m3/h or more); filter area 48 to 739 m2; dustbin 75 litres; operating
+  temperature -10 to 80 C; compressed air -8.0 to 5.5 bar as printed; pulse-jet cleaning; cleaning controller
+  NF8HD250 in IP65 enclosure, 230/220/110 V; housing 2 mm painted steel, hopper typically 2.5 mm; indoor
+  or outdoor installation.
+
+
+  ATEX: independently tested with ATEX-compliant features for St1, St2 and St3 dusts; suitable for combustible
+  dust; standards 2014/34/EC, 2004/108/EC, 2006/95/EC, EN 13463-1, EN 60204-1.
+
+
+  Not given: kW, airflow or filter area per model, price, lead time, regional availability beyond the
+  UK AES contact, and sizing against a specific dust load. Weights are typical normal-construction values."'
+id: aes-solutions-uk-sel-48-40-43-74e0b22f
+url: https://www.shopaessolutions.co.uk/media/hexaattachment/products/attachments/DF-FU28_-_Nederman_MJC_Cartridge_Dust_Collector.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 8
+agent_id: S-OT
+pdf: true

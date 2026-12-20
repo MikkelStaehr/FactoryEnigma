@@ -1,0 +1,57 @@
+supplier: Hebei Kairuote Machinery Manufacturing Co., LTD (agro-krt.com)
+products:
+- model: 4RD-800C
+  kind: seed pellet machine (centrifugal pelleting unit with pulse dust collector, automatic feeding elevator,
+    Siemens control cabinet, two material transfer boxes)
+  stages:
+  - pelleting
+  figures:
+  - name: gap of pail-centrifugal disc
+    value: 0.1
+    unit: mm
+    note: lower end of stated range 0.1~0.15 mm
+  - name: gap of pail-centrifugal disc
+    value: 0.15
+    unit: mm
+    note: upper end of stated range 0.1~0.15 mm
+  - name: batch capacity
+    value: 300.0
+    unit: g
+    note: minimum of stated range 300~10000 g per batch
+  - name: batch capacity
+    value: 10000.0
+    unit: g
+    note: maximum of stated range 300~10000 g per batch
+  - name: processing time
+    value: 30.0
+    unit: min
+    note: per batch
+  - name: total power
+    value: 19.0
+    unit: kW
+    note: total installed
+  - name: main motor power
+    value: 7.5
+    unit: kW
+    note: ''
+  - name: germination rate claimed
+    value: 95.0
+    unit: '%'
+    note: '''95%+'', marketing claim, not a test result'
+notes: 'Product page (news-style article, dated 7 Feb 2026) for a small laboratory/nursery-scale seed
+  pelleting machine: batch 0.3-10 kg, so not an industrial line of 0.5-5 t/h; no throughput in t/h given.
+  Page does not give dimensions, weight, air flow for the dust collector, dosing pump accuracy numbers
+  beyond ''milliliter-accurate'', voltage, price, lead time, or ATEX rating. Features claimed: Siemens
+  control with recipe memory, dual liquid dosing devices, stainless steel construction, dust-free operation.
+  Marketing text mentions sugar beet and tobacco seeds, and regions Europe, North America, Central Asia,
+  with no regional availability stated. Contact: sales via WhatsApp/email on the site; the page also contains
+  a Chinese-language inquiry form line. The page''s cited 95%+ germination is a supplier claim.'
+id: hebei-kairuote-machi-4rd-800c-0425281f
+url: https://www.agro-krt.com/4rd-800c-elevate-sugar-beet-pelletization-globally/
+title: '4RD-800C: Elevate Sugar Beet Pelletization Globally - seed pellet machine | nursery seeder | seed
+  weaving machine'
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 8
+agent_id: S-PE
+pdf: false
