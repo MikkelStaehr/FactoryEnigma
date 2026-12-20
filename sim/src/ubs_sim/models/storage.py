@@ -7,7 +7,7 @@ from typing import Self
 from pydantic import model_validator
 
 from ubs_sim.calendar import months_to_rounds
-from ubs_sim.enums import BufferKind, FlowStage
+from ubs_sim.enums import ADDABLE_STAGES, BufferKind, FlowStage
 from ubs_sim.figure import NonNegativeFigure, PositiveFigure
 from ubs_sim.models.common import Id, Round, SimModel
 
@@ -35,9 +35,12 @@ class Buffer(SimModel):
     def _check_stages(self) -> Self:
         if self.from_stage is None and self.to_stage is None:
             raise ValueError(f"buffer {self.id!r} must have from_stage and/or to_stage")
+        # An added step's place is in the state, so the state checks buffers that touch
+        # one (FactoryState._check_buffers).
         if (
             self.from_stage is not None
             and self.to_stage is not None
+            and not {self.from_stage, self.to_stage} & ADDABLE_STAGES
             and self.from_stage.order >= self.to_stage.order
         ):
             raise ValueError(

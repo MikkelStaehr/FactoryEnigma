@@ -131,8 +131,8 @@ def book_round(
     """Post the round's opex and project wages to the ledger and summarise the economics.
 
     ``written_off_eur`` is the value of the seed lost this round: raw tons at the locked
-    raw material value (SPEC.md#raw-material-value), plus the processing of lots stopped
-    below the sales minimum.
+    raw material value (SPEC.md#raw-material-value), plus the materials put into lots
+    stopped below the sales minimum.
     """
     r = state.current_round
     p = state.sim_params

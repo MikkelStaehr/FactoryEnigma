@@ -64,7 +64,7 @@ def deadlines_text(state: FactoryState) -> str:
         "last order round.",
         "### Process steps",
     ]
-    for stage in sorted({s.stage for s in state.process_steps}, key=lambda s: s.order):
+    for stage in sorted({s.stage for s in state.process_steps}, key=state.flow_position):
         step = next(s for s in state.process_steps if s.stage is stage)
         needs = step_needs(state, stage, campaigns)
         legacy = step.legacy.removal_round if step.legacy else None

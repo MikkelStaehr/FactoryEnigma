@@ -13,7 +13,7 @@ from pydantic import Field, TypeAdapter, ValidationError
 
 from ubs_sim.calendar import campaign_window
 from ubs_sim.engine.report import DecisionOutcome
-from ubs_sim.enums import ADDABLE_STAGES, CapexCategory, FlowStage, StaffRole
+from ubs_sim.enums import ADDABLE_PLACES, ADDABLE_STAGES, CapexCategory, FlowStage, StaffRole
 from ubs_sim.models import Buffer, Building, FactoryState, Line, MachineSpec, UtilityUnit, Zone
 from ubs_sim.models.common import Id, Round, SimModel
 from ubs_sim.rules import ROLE_WAGE_CLASS, TOTAL_ROUNDS, hourly_rate_dkk
@@ -63,15 +63,31 @@ class AddProcessStep(_Decision):
 
     action: Literal["add_process_step"] = "add_process_step"
     stage: FlowStage
+    after: FlowStage | None = Field(
+        default=None,
+        description="Its place: the step it follows, one of its allowed places (optical "
+        "sorting: grinding, the default, or cleaning_calibration, before the first "
+        "germination test); pre-cleaning and priming have one place each",
+    )
 
     def apply(self, data: dict[str, Any], state: FactoryState) -> str:
         addable = ", ".join(sorted(s.value for s in ADDABLE_STAGES))
         if self.stage not in ADDABLE_STAGES:
             raise DecisionError(f"only these steps can be added: {addable}")
-        if any(s["stage"] is self.stage for s in data["process_steps"]):
-            raise DecisionError(f"{self.stage.value} is already in the flow")
-        data["process_steps"].append({"stage": self.stage, "lines": []})
-        return f"process step {self.stage.value} added to the flow"
+        present = next((s for s in state.process_steps if s.stage is self.stage), None)
+        if present is not None:
+            where = present.after.value if present.after else "?"
+            raise DecisionError(
+                f"{self.stage.value} is already in the flow, after {where} (one place at a "
+                "time: remove it first to move it)"
+            )
+        places = ADDABLE_PLACES[self.stage]
+        after = self.after or places[0]
+        if after not in places:
+            allowed = ", ".join(s.value for s in places)
+            raise DecisionError(f"{self.stage.value} can stand after {allowed}, not {after.value}")
+        data["process_steps"].append({"stage": self.stage, "after": after, "lines": []})
+        return f"process step {self.stage.value} added to the flow, after {after.value}"
 
 
 class RemoveProcessStep(_Decision):

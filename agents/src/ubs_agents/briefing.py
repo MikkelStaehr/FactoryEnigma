@@ -22,6 +22,7 @@ from ubs_sim.calendar import campaign_of, campaign_window, year_month
 from ubs_sim.engine import RoundReport
 from ubs_sim.engine.shifts import campaign_end, legacy_rate_raw_t_per_h
 from ubs_sim.enums import (
+    ADDABLE_PLACES,
     ADDABLE_STAGES,
     YEAR_ROUND_STAGES,
     CostCenter,
@@ -221,11 +222,10 @@ def state_summary(state: FactoryState, reserve_shares: dict[str, float] | None =
     return "\n".join(lines)
 
 
-PLACES = {
-    FlowStage.PRE_CLEANING: "before cleaning_calibration",
-    FlowStage.OPTICAL_SORTING: "after grinding",
-    FlowStage.PRIMING: "after steeping, for all lots",
-}
+def _places(stage: FlowStage) -> str:
+    """Where an added step may stand (its first place is the default)."""
+    places = " or ".join(f"after {p.value}" for p in ADDABLE_PLACES[stage])
+    return places + (", for all lots" if stage is FlowStage.PRIMING else "")
 
 
 def flow_text(state: FactoryState) -> list[str]:
@@ -240,29 +240,35 @@ def flow_text(state: FactoryState) -> list[str]:
         and state.machine_status(m) is MachineStatus.OPERATIONAL
     }
     route = []
-    for stage in sorted(present, key=lambda s: s.order):
+    for stage in sorted(present, key=state.flow_position):
+        step = present[stage]
         if stage in ADDABLE_STAGES:
-            runs = any(line.id in running for line in present[stage].lines)
-            route.append(f"{stage.value} (added{'' if runs else '; bypassed until a line runs'})")
+            runs = any(line.id in running for line in step.lines)
+            place = step.after.value if step.after else "?"
+            bypass = "" if runs else "; bypassed until a line runs"
+            route.append(f"{stage.value} (added after {place}{bypass})")
         else:
             route.append(
                 stage.value + (" (lots that need it)" if stage is FlowStage.STEEPING else "")
             )
     addable = [
-        f"{s.value} ({PLACES[s]})"
+        f"{s.value} ({_places(s)})"
         for s in sorted(ADDABLE_STAGES - set(present), key=lambda s: s.order)
     ]
     p = state.sim_params
     return [
         "### Flow and lot quality",
         f"- Flow: raw_receipt -> {' -> '.join(route)} -> shipping.",
-        f"- Steps you can add (add_process_step; remove_process_step while no machine stands "
-        f"on their lines): {', '.join(addable) or 'none left'}.",
+        f"- Steps you can add (add_process_step with `after`, its place; remove_process_step "
+        f"while no machine stands on its lines; one place at a time): "
+        f"{', '.join(addable) or 'none left'}. An added step stands right after its place, "
+        "before that step's germination test: the lot is tested after the added step.",
         f"- Raw seed at intake (estimates): germination {p.raw_germination_pct.value:g} % "
         f"(sd {p.raw_germination_sd_pct.value:g}), waste {p.raw_waste_share.value:.0%} of the "
         f"mass (sd {p.raw_waste_sd.value:.0%}). Every germination test checks the lot: one "
         f"under {p.min_sales_germination_pct.value:g} % is stopped there and written off at "
-        "the raw material value plus the processing it has had. Seed a step sorts out counts "
+        "the raw material value plus the materials put into it (pelleting material, seed "
+        "treatment, packaging). Seed a step sorts out counts "
         "as lost raw material too.",
         f"- Stopped so far, by the step after which the test stopped them: {stops_text(state)}.",
         "- A machine spec may give mass_yield, seed_reject_share, waste_removal_share and "
@@ -284,7 +290,7 @@ def stops_text(state: FactoryState) -> str:
             entry = by_stage.setdefault(lot.stopped_after, [0, 0.0, 0.0])
             entry[0] += 1
             entry[1] += lot.raw_t
-            entry[2] += lot.raw_t * value + lot.processing_eur
+            entry[2] += lot.raw_t * value + lot.materials_eur
     return (
         "; ".join(
             f"after {stage.value} {int(n)} lot(s), {t:,.1f} raw t, {_eur(eur)}"

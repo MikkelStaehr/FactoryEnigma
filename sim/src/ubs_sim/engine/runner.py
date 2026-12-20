@@ -370,16 +370,16 @@ def _quality_write_offs(month: MonthResult) -> tuple[list[WriteOffReport], list[
         below.items(), key=lambda kv: (kv[0][0] or 0, kv[0][1].order if kv[0][1] else 0)
     ):
         tons = sum(lot.raw_t for lot in lots)
-        processing = sum(lot.processing_eur for lot in lots)
+        materials = sum(lot.materials_eur for lot in lots)
         reports.append(
             WriteOffReport(
                 campaign=c,
                 kind="below_germination",
                 lots=len(lots),
                 raw_t=tons,
-                eur=round(tons * value + processing, 2),
+                eur=round(tons * value + materials, 2),
                 stage=stage,
-                processing_eur=round(processing, 2),
+                materials_eur=round(materials, 2),
             )
         )
     events = []
@@ -408,7 +408,7 @@ def _stopped(lots: list[Lot]) -> dict[FlowStage, StoppedLots]:
         out[stage] = StoppedLots(
             lots=prev.lots + 1,
             raw_t=prev.raw_t + lot.raw_t,
-            eur=prev.eur + lot.raw_t * value + lot.processing_eur,
+            eur=prev.eur + lot.raw_t * value + lot.materials_eur,
         )
     return out
 

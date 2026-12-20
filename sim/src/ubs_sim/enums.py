@@ -51,6 +51,13 @@ LOCKED_STAGES: frozenset[FlowStage] = frozenset(
 ADDABLE_STAGES: frozenset[FlowStage] = frozenset(
     {FlowStage.PRE_CLEANING, FlowStage.OPTICAL_SORTING, FlowStage.PRIMING}
 )
+# Where an added step may stand: the step it follows (the first is the default). It
+# stands directly after that step, before the step's germination test.
+ADDABLE_PLACES: dict[FlowStage, tuple[FlowStage, ...]] = {
+    FlowStage.PRE_CLEANING: (FlowStage.RAW_RECEIPT,),
+    FlowStage.OPTICAL_SORTING: (FlowStage.GRINDING, FlowStage.CLEANING_CALIBRATION),
+    FlowStage.PRIMING: (FlowStage.STEEPING,),
+}
 # Every stage run on machine lines.
 LINE_STAGES: frozenset[FlowStage] = LOCKED_STAGES | ADDABLE_STAGES
 # Steps only some lots go through (steeping: lots that need it).

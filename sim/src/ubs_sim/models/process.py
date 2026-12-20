@@ -6,7 +6,7 @@ from typing import Self
 
 from pydantic import Field, model_validator
 
-from ubs_sim.enums import OPTIONAL_STAGES, FlowStage
+from ubs_sim.enums import ADDABLE_PLACES, ADDABLE_STAGES, OPTIONAL_STAGES, FlowStage
 from ubs_sim.figure import (
     NonNegativeFigure,
     PositiveFigure,
@@ -82,6 +82,9 @@ class ProcessStep(SimModel):
     """A process step in the flow, with up to two machine lines."""
 
     stage: FlowStage
+    # An added step's place: the step it follows (SPEC.md#process-flow). None for the
+    # locked steps; an added step without one gets its default place.
+    after: FlowStage | None = None
     lines: list[Line] = []
     input_spec: SeedSpec | None = None
     output_spec: SeedSpec | None = None
@@ -91,6 +94,17 @@ class ProcessStep(SimModel):
     def _check_step(self) -> Self:
         if not self.stage.has_lines:
             raise ValueError(f"{self.stage.value} is a buffer/storage stage, not a process step")
+        if self.stage in ADDABLE_STAGES:
+            places = ADDABLE_PLACES[self.stage]
+            if self.after is None:
+                self.after = places[0]
+            elif self.after not in places:
+                allowed = ", ".join(s.value for s in places)
+                raise ValueError(
+                    f"{self.stage.value} can stand after {allowed}, not after {self.after.value}"
+                )
+        elif self.after is not None:
+            raise ValueError(f"{self.stage.value} is a locked step: its place is fixed")
         if len(self.lines) > MAX_LINES_PER_STEP:
             raise ValueError(
                 f"{self.stage.value} has {len(self.lines)} lines; "
@@ -100,6 +114,11 @@ class ProcessStep(SimModel):
         if dupes:
             raise ValueError(f"duplicate line ids in {self.stage.value}: {dupes}")
         return self
+
+    @property
+    def position(self) -> float:
+        """Its place in the flow: an added step stands just after the step it follows."""
+        return self.after.order + 0.5 if self.after is not None else float(self.stage.order)
 
     @property
     def optional(self) -> bool:

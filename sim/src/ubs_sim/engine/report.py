@@ -71,10 +71,10 @@ class WriteOffReport(ReportModel):
     lots: int
     raw_t: float
     # raw_t x the raw material value (SPEC.md#raw-material-value), plus for lots stopped
-    # below the sales minimum the processing they had had; booked as opex
+    # below the sales minimum the materials put into them; booked as opex
     eur: float
     stage: FlowStage | None = None  # below_germination: the step after which they stopped
-    processing_eur: float = 0.0  # the processing part of eur
+    materials_eur: float = 0.0  # the materials part of eur
 
 
 class DecisionOutcome(ReportModel):
@@ -106,7 +106,7 @@ class EconomicsReport(ReportModel):
 class StoppedLots(ReportModel):
     lots: int
     raw_t: float
-    eur: float  # written off: the raw value plus the processing the lots had had
+    eur: float  # written off: the raw value plus the materials put into the lots
 
 
 class QualityReport(ReportModel):

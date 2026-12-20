@@ -383,19 +383,13 @@ sim_params:
   waste_removal_by_stage:
     pre_cleaning: {value: 0.5, estimate: "TODO (ask UBS, Q-020): share of waste pre-cleaning removes."}
     cleaning_calibration: {value: 1.0, estimate: "TODO (ask UBS, Q-020): cleaning removes the rest of the waste."}
-  # What a step's processing is worth per raw ton (EUR): a lot stopped under the sales
-  # minimum is written off at the raw value plus the processing it has had.
-  processing_value_eur_per_raw_t:
-    pre_cleaning: {value: 5, estimate: "TODO (ask UBS, Q-021): value of pre-cleaning per raw ton, EUR."}
-    cleaning_calibration: {value: 10, estimate: "TODO (ask UBS, Q-021): value of cleaning and calibration per raw ton, EUR."}
-    grinding: {value: 10, estimate: "TODO (ask UBS, Q-021): value of grinding per raw ton, EUR."}
-    optical_sorting: {value: 15, estimate: "TODO (ask UBS, Q-021): value of optical sorting per raw ton, EUR."}
-    steeping: {value: 20, estimate: "TODO (ask UBS, Q-021): value of steeping and drying per raw ton, EUR."}
-    priming: {value: 20, estimate: "TODO (ask UBS, Q-021): value of priming and drying per raw ton, EUR."}
-    pelleting: {value: 300, estimate: "TODO (ask UBS, Q-021): value of pelleting and drying per raw ton, EUR, mostly pelleting material (2 t per raw t)."}
-    coating: {value: 150, estimate: "TODO (ask UBS, Q-021): value of coating per raw ton, EUR, mostly treatment chemicals."}
-    packing: {value: 40, estimate: "TODO (ask UBS, Q-021): value of packing per raw ton, EUR, mostly packaging."}
-    palletizing: {value: 5, estimate: "TODO (ask UBS, Q-021): value of palletizing per raw ton, EUR."}
+  # Materials a step puts into a lot that are booked nowhere else, EUR per raw ton: a lot
+  # stopped under the sales minimum is written off at the raw value plus these. Energy,
+  # staff and maintenance are opex when they happen, so they are not counted again.
+  materials_eur_per_raw_t:
+    pelleting: {value: 250, estimate: "TODO (ask UBS, Q-021): pelleting material (about 2 t per raw t) per raw ton, EUR."}
+    coating: {value: 140, estimate: "TODO (ask UBS, Q-021): seed treatment (coating chemicals) per raw ton, EUR."}
+    packing: {value: 35, estimate: "TODO (ask UBS, Q-021): packaging per raw ton, EUR."}
   legacy_energy_kwh_per_t:
     value: 60
     estimate: "TODO: today's plant energy per raw ton, all steps together."

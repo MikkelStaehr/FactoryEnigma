@@ -139,12 +139,18 @@ def test_queries_not_run_are_removed_without_a_retry(tmp_path, config) -> None:
 
 def test_the_briefing_shows_the_flow_and_lot_quality(tmp_path, config) -> None:
     data = yaml.safe_load(SCENARIO.read_text(encoding="utf-8"))
-    data["process_steps"].append({"stage": "optical_sorting", "lines": []})
+    data["process_steps"].append(
+        {"stage": "optical_sorting", "after": "cleaning_calibration", "lines": []}
+    )
     state = FactoryState.model_validate(data)
     text = "\n".join(flow_text(state))
-    assert "optical_sorting (added; bypassed until a line runs)" in text
-    assert "pre_cleaning (before cleaning_calibration)" in text
+    assert (
+        "cleaning_calibration -> optical_sorting (added after cleaning_calibration; bypassed "
+        "until a line runs) -> grinding" in text
+    )
+    assert "pre_cleaning (after raw_receipt)" in text
     assert "priming (after steeping, for all lots)" in text
+    assert "before that step's germination test" in text
     assert "one under 80 % is stopped there" in text
     assert "Stopped so far, by the step after which the test stopped them: none." in text
     assert "optical_sorting (campaign step; added step, no legacy)" in deadlines_text(state)

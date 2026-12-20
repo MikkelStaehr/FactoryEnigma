@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import random
 from collections import defaultdict
-from collections.abc import Generator
+from collections.abc import Generator, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -34,7 +34,14 @@ from ubs_sim.enums import (
     MachineStatus,
     Origin,
 )
-from ubs_sim.models import FactoryState, Lot, Machine, MachineSpec, TestResult
+from ubs_sim.models import (
+    FactoryState,
+    GerminationHold,
+    Lot,
+    Machine,
+    MachineSpec,
+    TestResult,
+)
 from ubs_sim.rules import RULES
 
 INF = float("inf")
@@ -55,6 +62,18 @@ class _Sink:
 SINK = _Sink()
 
 
+Positions = Mapping[FlowStage, float]
+
+
+def _pos(stage: FlowStage, positions: Positions | None) -> float:
+    return positions[stage] if positions is not None else float(stage.order)
+
+
+def positions_of(state: FactoryState) -> dict[FlowStage, float]:
+    """Each stage's place in the flow: an added step stands just after its place."""
+    return {stage: state.flow_position(stage) for stage in FlowStage}
+
+
 def active_route(state: FactoryState, equipment: dict[FlowStage, str]) -> list[FlowStage]:
     """The process steps lots go through this round, in flow order: the locked steps,
     and each added step from the round one of its lines runs (until then lots bypass
@@ -62,15 +81,18 @@ def active_route(state: FactoryState, equipment: dict[FlowStage, str]) -> list[F
     stages = {step.stage for step in state.process_steps}
     return sorted(
         (s for s in stages if s in LOCKED_STAGES or equipment.get(s) == "new"),
-        key=lambda s: s.order,
+        key=state.flow_position,
     )
 
 
-def next_on_route(route: list[FlowStage], lot: Lot) -> FlowStage | None:
+def next_on_route(
+    route: list[FlowStage], lot: Lot, positions: Positions | None = None
+) -> FlowStage | None:
     """The process step a lot goes to next (None after the last one). Steeping only for
     lots that need it."""
+    here = _pos(lot.stage, positions)
     for stage in route:
-        if stage.order <= lot.stage.order:
+        if _pos(stage, positions) <= here:
             continue
         if stage is FlowStage.STEEPING and not lot.needs_steeping:
             continue
@@ -78,12 +100,15 @@ def next_on_route(route: list[FlowStage], lot: Lot) -> FlowStage | None:
     return None
 
 
-def feeds(route: list[FlowStage], src: FlowStage, dst: FlowStage) -> bool:
+def feeds(
+    route: list[FlowStage], src: FlowStage, dst: FlowStage, positions: Positions | None = None
+) -> bool:
     """Whether a lot that completed ``src`` can go to ``dst`` next (steeping between
     them can be skipped)."""
-    if src.order >= dst.order:
+    a, b = _pos(src, positions), _pos(dst, positions)
+    if a >= b:
         return False
-    between = [s for s in route if src.order < s.order < dst.order]
+    between = [s for s in route if a < _pos(s, positions) < b]
     return all(s is FlowStage.STEEPING for s in between)
 
 
@@ -237,8 +262,20 @@ class MonthSim:
         self.orphans: dict[FlowStage, list[Lot]] = defaultdict(list)
         self._node_of: dict[str, BufferNode] = {}  # lot id -> node it waits in
         self._build_lines()
+        self.positions = positions_of(state)
         self.route = active_route(state, self.equipment)
         self.first = self.route[0]
+        # An added step that runs stands before the germination test of the step it
+        # follows: the lot is tested after it instead (SPEC.md#process-flow).
+        self.anchor = {
+            step.stage: step.after
+            for step in state.process_steps
+            if step.after is not None and step.stage in self.route
+        }
+        moved = {anchor for anchor in self.anchor.values()}
+        self.held_after = {s for s in self.holds if s not in moved} | {
+            stage for stage, anchor in self.anchor.items() if anchor in self.holds
+        }
         self._build_nodes()
         self._place_existing_lots()
 
@@ -419,7 +456,7 @@ class MonthSim:
                 node.pickable = self.equipment[self.first] == "legacy"
             elif self.equipment[stage] == "legacy":
                 pass  # today's storage: unlimited
-            elif stage not in self.holds:
+            elif stage not in self.held_after:
                 node.handover = True  # direct coupling when no buffer is designed
             else:
                 node.accepts = False  # drain only
@@ -431,7 +468,7 @@ class MonthSim:
                 for n in nodes
                 if n.pickable
                 and (n.downstream is None or n.downstream is stage)
-                and (n.upstream is None or feeds(self.route, n.upstream, stage))
+                and (n.upstream is None or feeds(self.route, n.upstream, stage, self.positions))
             ]
             for stage in self.route
         }
@@ -474,7 +511,18 @@ class MonthSim:
     # ------------------------------------------------------------------ signals
 
     def _next(self, lot: Lot) -> FlowStage | None:
-        return next_on_route(self.route, lot)
+        return next_on_route(self.route, lot, self.positions)
+
+    def _hold_after(self, lot: Lot, src: FlowStage) -> GerminationHold | None:
+        """The germination hold a lot gets after ``src``. When an added step stands right
+        after ``src``, the lot is tested after that step instead."""
+        nxt = self._next(lot)
+        if nxt is not None and self.anchor.get(nxt) is src:
+            return None  # tested after the added step
+        anchor = self.anchor.get(src)
+        if anchor is not None and (anchor is not FlowStage.STEEPING or lot.needs_steeping):
+            return self.holds.get(src) or self.holds.get(anchor)
+        return self.holds.get(src)
 
     def _next_seq(self) -> int:
         self._seq += 1
@@ -533,7 +581,7 @@ class MonthSim:
                 self.sold_germination.append((lot.tons, lot.germination_pct))
             return
         self._put(node, lot)
-        hold = self.holds.get(src)
+        hold = self._hold_after(lot, src)
         if hold is not None:
             hold_h = hold.hold_days.value * 24
             lot.status = LotStatus.GERMINATION_HOLD
@@ -787,7 +835,7 @@ class MonthSim:
             entry[1] += lost
         lot.tons = lot.tons * runner.mass_yield
         lot.waste_share = min(1.0, waste_t / lot.tons) if lot.tons > 0 else 0.0
-        lot.processing_eur += self.params.processing_value(stage) * lot.raw_t
+        lot.materials_eur += self.params.materials_value(stage) * lot.raw_t
         if lot.germination_pct is not None and runner.germination_pts:
             lot.germination_pct = min(100.0, max(0.0, lot.germination_pct + runner.germination_pts))
         runner.tons_out += lot.tons

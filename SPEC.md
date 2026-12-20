@@ -31,14 +31,16 @@ Raw seed arrives from France and Italy, lightly pre-cleaned at origin, in batche
 | 9 | `palletizing` | Palletizing | Process step, ≤ 2 lines |
 | 10 | `shipping` | Dispatch | Buffer/storage |
 
-**Steps the team can add.** Three optional steps can be added to the flow with `add_process_step`, each at its own place:
+**Steps the team can add.** Three optional steps can be added to the flow with `add_process_step`, which takes the step's place (`after`: the step it follows) among its allowed places:
 
-| Step (`FlowStage`) | Place | What it is for |
+| Step (`FlowStage`) | Allowed places | What it is for |
 |---|---|---|
-| `pre_cleaning` | before `cleaning_calibration` | removing coarse waste before cleaning |
-| `optical_sorting` | after `grinding` | sorting out dead, broken or off-colour seed |
+| `pre_cleaning` | after `raw_receipt` (before cleaning) | removing coarse waste before cleaning |
+| `optical_sorting` | after `grinding` (the default) or after `cleaning_calibration` | sorting out dead, broken or off-colour seed |
 | `priming` | after `steeping`, for all lots | priming for faster, more even germination |
 
+- An added step stands directly after its place, **before that step's germination test**: the lot is tested after the added step instead. Optical sorting after cleaning therefore sorts before the first germination test. Priming takes the steeping test only for lots that were steeped.
+- A step has one place at a time. To move it, remove it and add it again.
 - An added step is a process step like the others, with at most 2 lines. It has no legacy line.
 - It is part of the flow from the round one of its lines runs. Until then lots bypass it.
 - `remove_process_step` takes an added step out of the flow again, as long as no machine stands on its lines. The locked steps (the table above) cannot be removed.
@@ -57,7 +59,7 @@ Each lot has a **germination** (%) and a **waste share** (impurities, chaff and 
 - **What a line does.** It combines its process machines' figures: the mass yields multiply, the shares combine (1 − the product of what each keeps), and the germination effects add up. A line without figures, and a legacy line, keep the step's defaults: the step's mass yield (`mass_yield`), the step's waste removal (`waste_removal_by_stage`: pre-cleaning half, cleaning all), no sorted-out seed and no effect on germination.
 - **Sorted-out seed is lost raw material.** The lot's raw tons fall by the share sorted out, and the loss is written off at the [raw material value](#raw-material-value). Waste is not raw material, so removing it costs nothing.
 - **The germination check.** Every germination test measures the lot's germination and checks it against `min_sales_germination_pct` (estimate 80 %; TODO: ask UBS, Q-019). A lot below it is stopped at the first test where it falls below, and is not processed further. A lot that reaches dispatch without a test is checked there. Lots without a measured germination (the opening stock) pass.
-- **What a stopped lot costs.** It is written off at the raw material value plus the processing it has had: each step it went through adds `processing_value_eur_per_raw_t` for that step × its raw tons (estimates; TODO: ask UBS, Q-021; pelleting and coating weigh most, through their materials). Energy, staff and maintenance are booked as opex when the processing happens, so the processing part of the write-off counts them again, as the value lost with the lot.
+- **What a stopped lot costs.** It is written off at the raw material value plus the materials put into it that the simulator books nowhere else: each step it went through adds `materials_eur_per_raw_t` for that step × its raw tons (estimates; TODO: ask UBS, Q-021): pelleting material, seed treatment at coating, packaging. Energy, staff and maintenance are booked as opex when the work happens, so they are not counted again.
 - **The campaign measure.** Raw tons are counted when a lot finishes pelleting. A lot stopped before pelleting does not count. With the defaults, campaign 1 gives on average 3,252 t over seeds 1–5 (3,292 t without a sales minimum). The stopped lots are early in the campaign, so the legacy pelleting line has less work early and cannot make the hours up at the end; seed not pelleted in time is written off as before.
 - **Where lots were stopped.** The round report's quality section has, per step after which lots were stopped, the lots, the raw tons and the value written off, besides the germination of what was sold and of the lots in the plant, the waste share and the seed sorted out per step. The write-off has the step too. The briefing shows the stops of all rounds so far by step, so the team can judge whether a step that raises germination earlier in the flow pays.
 
@@ -351,7 +353,7 @@ Decisions are the agents' actions. Each is applied to a copy of the state, and t
 | Action | Effect |
 |---|---|
 | `add_machine_spec` | Adds a catalog entry (all numbers as Figures). |
-| `add_process_step` | Adds an optional step (`pre_cleaning`, `optical_sorting` or `priming`) to the flow, at its place (see [Process flow](#process-flow)). |
+| `add_process_step` | Adds an optional step (`pre_cleaning`, `optical_sorting` or `priming`) to the flow, at one of its allowed places (`after`; see [Process flow](#process-flow)). A step has one place at a time. |
 | `remove_process_step` | Removes an added step, if no machine stands on its lines. The locked steps cannot be removed. |
 | `add_line` | Adds a line to a process step in the flow (at most 2). |
 | `order_machine` | `ordered_round` = now. The full price is booked as capex in the order round (TODO: payment schedule). |
@@ -585,7 +587,7 @@ Per round, the simulator posts:
 | Energy (opex) | Electricity kWh × `electricity_eur_per_kwh`, plus heat kWh × `heat_eur_per_kwh`. |
 | Maintenance (opex) | `maintenance_eur_per_year` ÷ 12 for operational machines and ready utility units. Legacy is charged per raw ton. |
 | Storage (opex) | Average tons in buffers and today's storage (not the raw yard) × `storage_eur_per_t_month`. |
-| Write-off (opex) | Raw tons written off × the [raw material value](#raw-material-value) (1,000,000 DKK ≈ 134,048 EUR per ton): seed not pelleted in time, seed sorted out in a step, and lots stopped below the sales minimum, which also lose the processing they have had (see [Lot quality](#lot-quality)). |
+| Write-off (opex) | Raw tons written off × the [raw material value](#raw-material-value) (1,000,000 DKK ≈ 134,048 EUR per ton): seed not pelleted in time, seed sorted out in a step, and lots stopped below the sales minimum, which also lose the materials put into them (see [Lot quality](#lot-quality)). |
 | Raw material purchases (opex) | Not in scope yet (TODO). |
 | Project wages (capex) | Project roles and consultants, every round. |
 | Depreciation (non-cash) | Straight-line from the round an asset becomes ready, over its useful life. Project wages are not depreciated (TODO). |
@@ -658,7 +660,7 @@ budget_eur:       {value: 30000000, source: "SPEC.md#greenfield-and-budget"}
 - **Simulation state is not tagged**, because it is derived from tagged inputs. This covers:
   - the current round
   - order, installation, hire and removal rounds
-  - tons and raw tons in a lot, its progress, the end of its hold, its campaign, its germination and waste share, the value of the processing it has had, the step after which it was stopped, and measured test results
+  - tons and raw tons in a lot, its progress, the end of its hold, its campaign, its germination and waste share, the materials put into it, the step after which it was stopped, and measured test results
   - delivery delays and repairs in progress
   - consultant hours
   - intake cutoffs (team decisions)
@@ -699,7 +701,7 @@ Answers from UBS to the questions in [data/questions_for_ubs.md](data/questions_
 - [ ] **Lots per campaign:** how many lots there are per campaign, and how lots relate to the 1–35 t arrival batches (one batch = one lot for now).
 - [ ] **Raw material arrival:** the contracted volumes (3,300 / 6,600 / 6,600 t), the arrival months and the batch size distribution are estimates.
 - [ ] **Other tests:** which tests besides germination exist, with their durations and transitions.
-- [x] **Test results:** every test measures the lot's germination, and a lot below the sales minimum is stopped at the first such test and written off (see [Lot quality](#lot-quality)). The germination at intake, the minimum and the processing values are estimates (Q-018, Q-019, Q-021).
+- [x] **Test results:** every test measures the lot's germination, and a lot below the sales minimum is stopped at the first such test and written off (see [Lot quality](#lot-quality)). The germination at intake, the minimum and the material values are estimates (Q-018, Q-019, Q-021).
 - [ ] **Faster holds:** `hold_days` can be reduced per step, but no investment does it yet.
 - [ ] **Hiring and firing:** rules for hiring and firing (notice periods, recruitment lead time, limits). Firing takes effect from the next round for now.
 - [ ] **Germination holds:** LAB must confirm that tests run in parallel and which transitions are tested.

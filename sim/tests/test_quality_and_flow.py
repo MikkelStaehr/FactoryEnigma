@@ -137,15 +137,16 @@ def test_a_lot_below_the_minimum_is_stopped_at_its_first_test(populated_data) ->
     assert lot.stopped_after is FlowStage.CLEANING_CALIBRATION  # not ground or pelleted
     tests = [t for t in lot.test_history if t.after_stage is FlowStage.CLEANING_CALIBRATION]
     assert tests and all(t.passed is False and t.germination_pct == 70.0 for t in tests)
-    # Written off at the raw value plus the cleaning it had (10 EUR per raw t, estimate).
+    # Written off at the raw value: cleaning puts in no materials (energy and staff are
+    # opex already).
     [w] = [
         w
         for w in report.write_offs
         if w.kind == "below_germination" and w.stage is FlowStage.CLEANING_CALIBRATION
     ]
     raw = lot.raw_t
-    assert w.processing_eur == pytest.approx(10 * raw)
-    assert w.eur == pytest.approx(raw * RAW_EUR_PER_T + 10 * raw, rel=1e-6)
+    assert w.materials_eur == 0
+    assert w.eur == pytest.approx(raw * RAW_EUR_PER_T, rel=1e-6)
     stopped = report.quality.stopped[FlowStage.CLEANING_CALIBRATION]
     assert stopped.lots >= 1 and stopped.raw_t >= raw
     assert any(
@@ -177,8 +178,9 @@ def test_a_lot_that_falls_below_later_is_stopped_after_coating(greenfield_data) 
     assert good.status is not LotStatus.WRITTEN_OFF and good.stopped_after is None
     [written] = [w for w in report.write_offs if w.kind == "below_germination"]
     assert written.stage is FlowStage.COATING and written.lots == 1
-    # The raw value plus the coating it had (150 EUR per raw t, estimate).
-    assert written.eur == pytest.approx(2.0 * RAW_EUR_PER_T + 150 * 2.0, rel=1e-6)
+    # The raw value plus the seed treatment put into it (140 EUR per raw t, estimate).
+    assert written.materials_eur == pytest.approx(140 * 2.0)
+    assert written.eur == pytest.approx(2.0 * RAW_EUR_PER_T + 140 * 2.0, rel=1e-6)
     assert report.economics.opex_by_category[OpexCategory.WRITE_OFF] == pytest.approx(written.eur)
     assert report.quality.below_minimum_lots == 1
 
@@ -242,3 +244,104 @@ def test_next_on_route_skips_steeping_for_lots_that_do_not_need_it(populated_dat
     assert next_on_route(route, lot) is FlowStage.PELLETING
     lot.needs_steeping = True
     assert next_on_route(route, lot) is FlowStage.STEEPING
+
+
+def _sorter_at(data: dict[str, Any], after: str) -> FactoryState:
+    """The populated plant in round 9 with an optical sorter (+5 germination points)
+    placed after ``after``, a buffer after it for the germination hold, and the raw lot
+    LOT-0001 at 78 % germination, below the 80 % minimum."""
+    data = copy.deepcopy(data)
+    data["process_steps"].append(
+        {"stage": "optical_sorting", "after": after, "lines": [{"id": "L-OPT-1"}]}
+    )
+    data["machine_catalog"].append(
+        cleaner_spec(
+            id="SPEC-OPT",
+            model="Test Sorter",
+            stage="optical_sorting",
+            germination_effect_pts={"value": 5, "estimate": "Sorts out dead seed"},
+        )
+    )
+    data["machines"].append(
+        {
+            "id": "M-OPT-1",
+            "spec_id": "SPEC-OPT",
+            "zone_id": "Z-WH",
+            "line_id": "L-OPT-1",
+            "ordered_round": 1,
+        }
+    )
+    data["buffers"].append(
+        {
+            "id": "BUF-OPT-OUT",
+            "kind": "bin",
+            "capacity_t": {"value": 400, "estimate": "Test bin"},
+            "zone_id": "Z-WH",
+            "from_stage": "optical_sorting",
+            "to_stage": "grinding" if after == "cleaning_calibration" else "pelleting",
+        }
+    )
+    data["lots"][0].update(germination_pct=78.0, campaign=1)  # LOT-0001, raw
+    return FactoryState.model_validate(data)
+
+
+def test_optical_sorting_after_cleaning_rescues_a_lot(populated_data) -> None:
+    """Placed after cleaning, the sorter stands before the first germination test: the
+    lot is sorted to 83 % and then tested. Placed after grinding, the test after
+    cleaning stops the lot first."""
+    early = _sorter_at(populated_data, "cleaning_calibration")
+    assert early.flow_position(OPT) < early.flow_position(FlowStage.GRINDING)
+    new_state, _ = simulate_round(early, seed=1)
+    lot = _lot(new_state, "LOT-0001")
+    assert lot.status is not LotStatus.WRITTEN_OFF and lot.stopped_after is None
+    assert lot.germination_pct == pytest.approx(83)
+    after = {t.after_stage for t in lot.test_history}
+    assert OPT in after and FlowStage.CLEANING_CALIBRATION not in after  # sorted, then tested
+    assert all(t.passed for t in lot.test_history if t.completed is not None)
+
+    late = _sorter_at(populated_data, "grinding")
+    new_state, report = simulate_round(late, seed=1)
+    lot = _lot(new_state, "LOT-0001")
+    assert lot.status is LotStatus.WRITTEN_OFF
+    assert lot.stopped_after is FlowStage.CLEANING_CALIBRATION
+    assert lot.germination_pct == pytest.approx(78)  # never reached the sorter
+    assert FlowStage.CLEANING_CALIBRATION in report.quality.stopped
+
+
+def test_an_added_step_has_one_place_among_its_allowed_places(greenfield: FactoryState) -> None:
+    state, accepted, rejected = apply_decisions(
+        greenfield,
+        [
+            {
+                "action": "add_process_step",
+                "stage": "optical_sorting",
+                "after": "cleaning_calibration",
+            },
+            {
+                "action": "add_process_step",
+                "stage": "optical_sorting",
+                "after": "grinding",
+            },  # moved?
+            {"action": "add_process_step", "stage": "pre_cleaning", "after": "grinding"},  # fixed
+            {"action": "add_process_step", "stage": "priming"},  # default place
+        ],
+    )
+    assert [a.index for a in accepted] == [0, 3]
+    reasons = {r.index: r.detail for r in rejected}
+    assert "already in the flow, after cleaning_calibration (one place at a time" in reasons[1]
+    assert "pre_cleaning can stand after raw_receipt, not grinding" in reasons[2]
+    steps = {s.stage: s for s in state.process_steps}
+    assert steps[OPT].after is FlowStage.CLEANING_CALIBRATION
+    assert steps[FlowStage.PRIMING].after is FlowStage.STEEPING
+    assert steps[FlowStage.GRINDING].after is None  # locked steps have no place to choose
+
+
+def test_a_locked_step_has_no_place_to_choose(greenfield_data) -> None:
+    data = copy.deepcopy(greenfield_data)
+    data["process_steps"][1]["after"] = "raw_receipt"
+    with pytest.raises(ValueError, match="locked step: its place is fixed"):
+        FactoryState.model_validate(data)
+    data = copy.deepcopy(greenfield_data)
+    data["process_steps"].append({"stage": "optical_sorting", "after": "packing"})
+    with pytest.raises(ValueError, match="can stand after grinding, cleaning_calibration"):
+        FactoryState.model_validate(data)

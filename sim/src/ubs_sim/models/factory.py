@@ -274,6 +274,14 @@ class FactoryState(SimModel):
             for b in self.buffers
             if b.ordered_round is not None and b.ordered_round > self.current_round
         ]
+        problems += [
+            f"buffer {b.id!r}: from_stage {b.from_stage.value} must come before to_stage "
+            f"{b.to_stage.value} in the flow"
+            for b in self.buffers
+            if b.from_stage is not None
+            and b.to_stage is not None
+            and self.flow_position(b.from_stage) >= self.flow_position(b.to_stage)
+        ]
         return problems
 
     def _check_lots(self) -> list[str]:
@@ -363,6 +371,12 @@ class FactoryState(SimModel):
             if s.stage is stage:
                 return s
         raise KeyError(stage)
+
+    def flow_position(self, stage: FlowStage) -> float:
+        """A stage's place in the flow; an added step stands just after the step it
+        follows (SPEC.md#process-flow)."""
+        step = next((s for s in self.process_steps if s.stage is stage), None)
+        return step.position if step is not None else float(stage.order)
 
     def spec(self, spec_id: str) -> MachineSpec:
         return self._specs()[spec_id]
