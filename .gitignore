@@ -13,6 +13,8 @@ node_modules/
 .next/
 # Runs exported for the web front end (ubs-sim export-web), derived from runs/
 web/public/runs/
+*.tsbuildinfo
+next-env.d.ts
 
 # OS / editors
 .DS_Store

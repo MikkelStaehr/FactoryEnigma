@@ -1,0 +1,40 @@
+/** Reading the exported files (web/public/runs, written by `ubs-sim export-web`). */
+
+import type { RoundFile } from "./types";
+
+const cache = new Map<string, Promise<RoundFile>>();
+
+export function roundUrl(runId: string, round: number): string {
+  return `/runs/${encodeURIComponent(runId)}/round_${String(round).padStart(2, "0")}.json`;
+}
+
+export function fetchRound(runId: string, round: number): Promise<RoundFile> {
+  const url = roundUrl(runId, round);
+  let pending = cache.get(url);
+  if (!pending) {
+    pending = fetch(url).then((res) => {
+      if (!res.ok) throw new Error(`${url}: ${res.status}`);
+      return res.json() as Promise<RoundFile>;
+    });
+    pending.catch(() => cache.delete(url));
+    cache.set(url, pending);
+  }
+  return pending;
+}
+
+/** Load ``first`` now, then the other rounds in the background, a few at a time. */
+export async function loadRounds(
+  runId: string,
+  rounds: number[],
+  first: number,
+  onRound: (data: RoundFile) => void,
+): Promise<void> {
+  onRound(await fetchRound(runId, first));
+  const rest = rounds.filter((r) => r !== first).sort((a, b) => Math.abs(a - first) - Math.abs(b - first));
+  const workers = Array.from({ length: 3 }, async () => {
+    for (let r = rest.shift(); r !== undefined; r = rest.shift()) {
+      onRound(await fetchRound(runId, r));
+    }
+  });
+  await Promise.all(workers);
+}

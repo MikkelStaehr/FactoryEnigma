@@ -1,0 +1,179 @@
+"use client";
+
+import { Grid } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { easing } from "maath";
+import { useMemo } from "react";
+import {
+  BufferGeometry,
+  Float32BufferAttribute,
+  LineBasicMaterial,
+  MeshStandardMaterial,
+} from "three";
+
+import type { SceneLayout } from "@/lib/layout";
+import type { BuildingStatus } from "@/lib/types";
+
+
+const WALL_H = 1.4;
+const WALL_T = 0.35;
+
+function lines(pts: number[]): BufferGeometry {
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(pts, 3));
+  return g;
+}
+
+/** The clear height as a thin frame: the ceiling outline and the corner posts. */
+function ceilingFrame(w: number, d: number, h: number): BufferGeometry {
+  const x = w / 2;
+  const z = d / 2;
+  return lines([
+    -x, h, -z, x, h, -z,
+    x, h, -z, x, h, z,
+    x, h, z, -x, h, z,
+    -x, h, z, -x, h, -z,
+    -x, WALL_H, -z, -x, h, -z,
+    x, WALL_H, -z, x, h, -z,
+    x, WALL_H, z, x, h, z,
+    -x, WALL_H, z, -x, h, z,
+  ]);
+}
+
+/** A transparent material writes depth only once it is (nearly) opaque. */
+function settle(mat: MeshStandardMaterial) {
+  mat.depthWrite = mat.opacity > 0.97;
+}
+
+function Building({
+  rect,
+  height,
+  status,
+}: {
+  rect: SceneLayout["buildings"][number]["rect"];
+  height: number;
+  status: BuildingStatus | undefined;
+}) {
+  const built = status === "existing" || status === "ready";
+  const target = built ? 1 : status === "under_construction" ? 0.45 : status === "planned" ? 0.12 : 0;
+  const mats = useMemo(
+    () => ({
+      floor: new MeshStandardMaterial({ color: "#1d1c19", roughness: 1, transparent: true }),
+      wall: new MeshStandardMaterial({ color: "#2c2a26", roughness: 0.95, transparent: true }),
+      frame: new LineBasicMaterial({ color: "#efe8da", transparent: true, opacity: 0.16 }),
+    }),
+    [],
+  );
+  useFrame((_, dt) => {
+    easing.damp(mats.floor, "opacity", target, 0.3, dt);
+    easing.damp(mats.wall, "opacity", target, 0.3, dt);
+    easing.damp(mats.frame, "opacity", 0.16 * Math.max(target, 0.4), 0.3, dt);
+    settle(mats.wall);
+  });
+  const frame = useMemo(() => ceilingFrame(rect.w, rect.d, height), [rect.w, rect.d, height]);
+  const walls: { at: [number, number, number]; size: [number, number, number] }[] = [
+    { at: [0, WALL_H / 2, -rect.d / 2], size: [rect.w, WALL_H, WALL_T] },
+    { at: [0, WALL_H / 2, rect.d / 2], size: [rect.w, WALL_H, WALL_T] },
+    { at: [-rect.w / 2, WALL_H / 2, 0], size: [WALL_T, WALL_H, rect.d] },
+    { at: [rect.w / 2, WALL_H / 2, 0], size: [WALL_T, WALL_H, rect.d] },
+  ];
+  return (
+    <group position={[rect.x, 0, rect.z]}>
+      <mesh position={[0, 0.15, 0]} material={mats.floor} receiveShadow>
+        <boxGeometry args={[rect.w, 0.3, rect.d]} />
+      </mesh>
+      {walls.map((w, i) => (
+        <mesh key={i} position={w.at} material={mats.wall} castShadow receiveShadow>
+          <boxGeometry args={w.size} />
+        </mesh>
+      ))}
+      <lineSegments geometry={frame} material={mats.frame} />
+    </group>
+  );
+}
+
+const ZONE_TINT: Record<string, string> = {
+  production: "#2a2723",
+  warehouse: "#24231f",
+  raw_receipt: "#272520",
+  analysis_lab: "#23252a",
+  utilities: "#262421",
+  shipping: "#25241f",
+  office: "#232220",
+  other: "#232220",
+};
+
+function Zone({ zone }: { zone: SceneLayout["zones"][number] }) {
+  const { rect, element } = zone;
+  const border = useMemo(() => {
+    const x = rect.w / 2;
+    const z = rect.d / 2;
+    const y = 0.33;
+    return lines([-x, y, -z, x, y, -z, x, y, -z, x, y, z, x, y, z, -x, y, z, -x, y, z, -x, y, -z]);
+  }, [rect.w, rect.d]);
+  return (
+    <group position={[rect.x, 0, rect.z]}>
+      <mesh position={[0, 0.31, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[rect.w - 0.6, rect.d - 0.6]} />
+        <meshStandardMaterial color={ZONE_TINT[element.zone_kind] ?? "#232220"} roughness={1} />
+      </mesh>
+      <lineSegments geometry={border}>
+        <lineBasicMaterial color="#efe8da" transparent opacity={0.09} />
+      </lineSegments>
+    </group>
+  );
+}
+
+export default function Site({
+  layout,
+  buildingStatus,
+}: {
+  layout: SceneLayout;
+  buildingStatus: Map<string, BuildingStatus>;
+}) {
+  const { plot } = layout;
+  const plotEdge = useMemo(() => {
+    const x = plot.w / 2;
+    const z = plot.d / 2;
+    const y = 0.02;
+    return lines([-x, y, -z, x, y, -z, x, y, -z, x, y, z, x, y, z, -x, y, z, -x, y, z, -x, y, -z]);
+  }, [plot.w, plot.d]);
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
+        <planeGeometry args={[1400, 1400]} />
+        <meshStandardMaterial color="#0f0e0d" roughness={1} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+        <planeGeometry args={[plot.w, plot.d]} />
+        <meshStandardMaterial color="#151412" roughness={1} />
+      </mesh>
+      <Grid
+        position={[0, 0.01, 0]}
+        args={[plot.w, plot.d]}
+        cellSize={5}
+        cellThickness={0.5}
+        cellColor="#22201d"
+        sectionSize={25}
+        sectionThickness={0.8}
+        sectionColor="#2b2925"
+        fadeDistance={600}
+        fadeStrength={1}
+      />
+      <lineSegments geometry={plotEdge}>
+        <lineBasicMaterial color="#efe8da" transparent opacity={0.07} />
+      </lineSegments>
+      {layout.buildings.map((b) => (
+        <Building
+          key={b.element.id}
+          rect={b.rect}
+          height={b.height}
+          status={buildingStatus.get(b.element.id)}
+        />
+      ))}
+      {layout.zones.map((z) => (
+        <Zone key={z.element.id} zone={z} />
+      ))}
+    </group>
+  );
+}

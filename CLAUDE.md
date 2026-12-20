@@ -1,6 +1,6 @@
 # FactoryEnigma (UBS Greenfield Sim)
 
-A team of AI agents (Anthropic API) designs a sugar beet seed plant from scratch inside UBS's existing building and runs it through three campaigns, one monthly round at a time. A Python simulator (`sim/`, package `ubs_sim`) plays each month. The agent team (`agents/`, package `ubs_agents`) researches, proposes, discusses and decides. Phase 4 (a 3D GUI in `web/`) is not started.
+A team of AI agents (Anthropic API) designs a sugar beet seed plant from scratch inside UBS's existing building and runs it through three campaigns, one monthly round at a time. A Python simulator (`sim/`, package `ubs_sim`) plays each month. The agent team (`agents/`, package `ubs_agents`) researches, proposes, discusses and decides. Phase 4 (`web/`, Next.js + React Three Fiber) shows an exported run in 3D, round by round (MVP).
 
 Read these instead of guessing (this file does not repeat them):
 - [SPEC.md](SPEC.md): all game rules; `(locked)` marks rules that change only by agreement.
@@ -8,10 +8,11 @@ Read these instead of guessing (this file does not repeat them):
 - [agents/README.md](agents/README.md): the agent team, the month log, the catalogs, the configuration.
 - [data/questions_for_ubs.md](data/questions_for_ubs.md): questions only UBS can answer (in Danish). The user writes the answers there.
 - [README.md](README.md): repo layout and the simulator commands.
+- [web/README.md](web/README.md): the 3D GUI, the files it reads and how it draws them.
 
 ## Commands
 
-Run from the repo root. `sim` and `agents` are separate uv projects.
+Run from the repo root. `sim` and `agents` are separate uv projects; `web` is a pnpm project.
 
 ```bash
 # Tests and lint (run all four before every commit)
@@ -39,6 +40,13 @@ uv run --project agents ubs-agents apply-answers --apply              # make exa
 # Steering committee: a run waits when the controller rejects an order the project
 # manager decided at slack <= 0. Ask the user, then answer for them:
 uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse "..."
+
+# Web GUI (phase 4): export a run, then open http://localhost:3000
+uv run --project sim ubs-sim export-web <run_id>          # -> web/public/runs/<run_id>/ (gitignored)
+pnpm --dir web install && pnpm --dir web dev
+# Web checks (before every commit that touches web/)
+pnpm --dir web lint && pnpm --dir web typecheck && pnpm --dir web test && pnpm --dir web build
+BASE_URL=http://localhost:3000 pnpm --dir web screenshots <run_id> 1,4,10 <out_dir>   # needs pnpm dev
 ```
 
 - `run` and `resume` take `--no-escalation`: the controller's rejection then stands, and the run never waits.
@@ -54,7 +62,7 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
 - **Language.** Reply to the user in Danish. Code, comments, SPEC.md and other docs are in English. The month logs and `questions_for_ubs.md` are Danish by design.
 - **No API calls without the user's yes**, and always with `--max-usd`. Show the estimated price first (e.g. `build-price-catalog --dry-run`, or an estimate from earlier rounds in `runs/*/db/messages.jsonl`).
 - **Show a plan before larger changes**, and wait for the user's answer.
-- **After every change:** run the tests and ruff for both packages, then commit, then push to `main`.
+- **After every change:** run the tests and ruff for both packages (and the web checks when `web/` changed), then commit, then push to `main`.
   - Before committing, check that `git ls-files .env.local` prints nothing.
   - End commit messages with the attribution line the harness gives.
 - **Every number is a `Figure`** with either a `source` (a URL retrieved, `SPEC.md#anchor` for a locked rule, or `SPEC.md#answers-from-ubs` for an answer from UBS) or an `estimate` (a rationale). A known placeholder has `TODO` in its rationale, plus a question for UBS. See SPEC.md#data-provenance.
@@ -101,7 +109,17 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
   - escalation to the steering committee;
   - price overruns at delivery.
 - **Models:** Sonnet by default. Haiku for the summarizer, the controller's research, and the project manager's triage and research plan. See `config.yaml`.
-- **Tests at the last commit:** sim 174 passed; agents 137 passed, 1 skipped (it needs a database).
+- **Phase 4 MVP (`web/`, see web/README.md):**
+  - `ubs-sim export-web <run_id>` writes each round as JSON: the state, the report, the month log, the round record, and the statuses the simulator's rules derive. It does not change a state.
+  - The GUI shows:
+    - the site, building and zones, with machines auto-placed in their zone;
+    - a procedural model per kind of equipment;
+    - status as look: ordered (ghost), in storage (crate), installing (scaffold), operational, waiting for utilities, down, and legacy until removed;
+    - a timeline over rounds 1–38 with campaigns, build windows (rounds 1–7, 15–19, 27–31) and the legacy deadline (round 19);
+    - the seed flow as particles, their density proportional to the tons per step, with the bottleneck in orange;
+    - a side panel with the round's key figures, the month log, and a card per machine (spec, price, status, supplier, and the source or estimate of each number).
+  - The agents now save the controller's reserve and the free budget after it in each round record (`reserve_eur`, `free_after_reserve_eur`); export-web reads them from there. Run 1 has none, so the GUI shows "–".
+- **Tests at the last commit:** sim 182 passed; agents 137 passed, 1 skipped (it needs a database); web 13 passed.
 
 ## Open points
 
@@ -125,7 +143,10 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
     - Q-018 and Q-019: germination at intake and the sales minimum (80 %). A stopped lot now costs only its units and materials, no longer EUR 3 million.
     - Q-021: the material costs (about 0.74 EUR per unit).
   - **The other open questions** (Q-003 to Q-017, Q-020) stay estimates in the model until answered.
-- **Phase 4** (the 3D GUI in `web/`) is not started.
+- **Phase 4:** the MVP is built. Not yet done:
+  - coordinates in the model (the GUI lays the plant out itself);
+  - dimensions for legacy lines and utility units (display sizes now);
+  - buffers in a real run (run 1 has none).
 
 ## Next step
 
