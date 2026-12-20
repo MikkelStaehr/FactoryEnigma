@@ -321,3 +321,18 @@ def test_the_task_states_when_a_category_is_done(config: AgentConfig) -> None:
     assert "done only when you have searched EU tenders (TED) and fetched and read" in task
     assert "documented that nothing relevant exists" in task
     assert "X-ray or CT" in task and "multispectral" in task
+
+
+def test_the_briefing_cuts_a_long_basis_but_the_file_keeps_it(tmp_path: Path) -> None:
+    category = _category()
+    category.items[0].basis = "word " * 200  # 1,000 characters
+    catalog = pc.PriceCatalog(tmp_path / "prices.yaml", {"pelleting": category})
+    catalog.save()
+    line = next(x for x in pc.briefing_text(catalog).splitlines() if x.startswith("- pelleting"))
+    basis = line.split("Basis: ", 1)[1].split(" Sources:", 1)[0]
+    assert basis.endswith("…") and len(basis) <= pc.BRIEFING_BASIS_CHARS + 2
+    assert pc.PriceCatalog.load(tmp_path / "prices.yaml").categories["pelleting"].items[0].basis
+    assert (
+        len(pc.PriceCatalog.load(tmp_path / "prices.yaml").categories["pelleting"].items[0].basis)
+        > 900
+    )

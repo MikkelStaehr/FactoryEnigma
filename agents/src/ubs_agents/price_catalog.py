@@ -255,8 +255,20 @@ def ubs_price_answers(questions: QuestionsFile | None) -> list[Question]:
     return [q for q in questions.all if q.answered and _PRICE_WORDS.search(q.text)]
 
 
+BRIEFING_BASIS_CHARS = 200  # the basis is cut to this in the briefing; prices.yaml has it all
+
+
 def _number(value: float) -> str:
     return f"{value:,.0f}" if value >= 100 else f"{value:,.2f}"
+
+
+def _short(text: str, limit: int) -> str:
+    """The text cut at a word boundary near ``limit`` characters, marked with an ellipsis."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0].rstrip(" ,;:.")
+    return f"{cut} …"
 
 
 def briefing_text(catalog: PriceCatalog, questions: QuestionsFile | None = None) -> str:
@@ -267,7 +279,7 @@ def briefing_text(catalog: PriceCatalog, questions: QuestionsFile | None = None)
         "prices. Price a decision as an estimate from its category: scale it to the item, "
         "keep the catalog's interval and confidence (lower the confidence when you scale "
         "far), and name the category in the rationale. A price UBS has answered comes "
-        "first.",
+        "first. Each basis is cut short here; the full text is in prices.yaml.",
     ]
     answers = ubs_price_answers(questions)
     if answers:
@@ -296,7 +308,7 @@ def briefing_text(catalog: PriceCatalog, questions: QuestionsFile | None = None)
             lines.append(
                 f"- {item.item}: {_number(item.value)} {item.unit} "
                 f"[{_number(low)}-{_number(high)}], {item.confidence} confidence. "
-                f"Basis: {item.basis} Sources: {sources}"
+                f"Basis: {_short(item.basis, BRIEFING_BASIS_CHARS)} Sources: {sources}"
             )
     return "\n".join(lines)
 
