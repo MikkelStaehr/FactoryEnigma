@@ -1,163 +1,309 @@
 # Price catalog: a price basis per equipment category, built with
 # `ubs-agents build-price-catalog` (SPEC.md#price-catalog). Shared by all runs.
+whole_plant_benchmarks:
+- id: kws_einbeck_2019_2022
+  name: KWS sugar beet seed production, Einbeck (DE)
+  value: 51000000.0
+  unit: EUR in total
+  period: 2019-2022
+  covers: 'the expansion and modernisation of KWS''s sugar beet seed production: a new logistics and storage
+    centre (in use from 2019), a plant for seed treatment and packing in a machine house built for it
+    (2020), and an additional pelleting plant (2022) that raised the capacity of the pelleting section
+    by almost two thirds.'
+  note: An expansion of a running plant (about 42,000 m2 production area, about 150 staff, about 300 varieties
+    for 45 countries), not a greenfield plant, and much larger than this one. The sources give no split
+    of the amount and do not say whether buildings or land are included. Prices of 2019-2022. A whole-plant
+    order of magnitude, not a price per line.
+  sources:
+  - url: https://www.kws.com/corp/de/medien-presse/unternehmensnachrichten/zuckerruebensaatgutproduktion-kws-schliesst-umfassendes-investitionsprojekt-erfolgreich-ab/
+    gives: 'KWS press release, 7 April 2022: ''51 Millionen Euro Investitionspaket für den Ausbau und
+      die Modernisierung der Produktion von Zuckerrübensaatgut am Standort Einbeck''; logistics and storage
+      centre, treatment and packing plant in a new machine house, additional pelleting plant (+ almost
+      two thirds capacity in that section)'
+  - url: https://einbeckaktuell.blog/2022/04/08/kws-schliesst-51-millionen-investition-am-standort-einbeck-ab/
+    gives: 'Einbeck aktuell, 8 April 2022: ''rund 51 Millionen Euro'', the programme ran ''seit 2019'';
+      treatment and packing plant built in 2020'
 categories:
 - items:
-  - item: 'Complete cleaning and calibration line for sugar beet seed, 1-2 t/h raw seed: pre-cleaner,
-      air-screen fine cleaner, gravity separator, size grader, elevators, conveyors, aspiration and dust
-      filter, basic controls (new, installed equipment only, no building)'
-    unit: EUR per line
-    value: 550000.0
+  - item: 'Complete new cleaning and calibration line for sugar beet seed, ~1-2 t/h raw seed: pre-cleaner,
+      air-screen fine cleaner, gravity separator, size grader, bucket elevators, conveyors, aspiration/cyclone/dust
+      collection, buffer hoppers, controls; delivered and installed, European industrial grade'
+    unit: EUR per line (installed)
+    value: 750000.0
     interval:
-    - 300000.0
-    - 1000000.0
+    - 450000.0
+    - 1300000.0
     confidence: low
-    basis: 'No tender award or plant-investment figure for a comparable line was found. The estimate is
-      built up from used-machine asking prices scaled to new, plus engineering judgement. Used reference:
-      a reconditioned Clipper air-screen cleaner at CAD 23,940 and a reconditioned LMC gravity separator
-      at CAD 26,250 (Saskatoon dealer, 2026, about EUR 15-17k each at roughly 0.62 EUR/CAD). Both are
-      small farm-scale machines of about 100-150 bu/h, or 3-4 t/h of wheat. I assumed new industrial machines
-      of Petkus/Cimbria type cost 3-4 times the used price, because they are larger, are built for continuous
-      seed-plant duty, and come with stainless or aluminium parts. I also assumed a new machine costs
-      about 1.5-2 times a comparable used one. My own assumptions for new machines: pre-cleaner about
-      EUR 40-80k, air-screen cleaner 60-120k, gravity separator 50-100k, size grader or indent separator
-      50-100k. Elevators, conveyors, aspiration, filters, steelwork and controls add about 35-45% of the
-      total. Installation and commissioning add about 10-15%. Alibaba listings at USD 1.6-7k are small
-      Chinese or used units and I did not use them as a price basis. The same goes for Agroline listings
-      at EUR 2.6-6.4k, which are simple farm cleaners. The interval is wide because scope and quality
-      are uncertain. Danish labour and installation costs push the price toward the upper half.'
+    basis: 'No public contract value, tender or manufacturer price for a complete line was found, so this
+      is a bottom-up engineering estimate anchored on used and low-end machine prices. Used reconditioned
+      North American machines of about 3-4 t/h wheat rating cost CAD 24-26k each (about EUR 15-17k at
+      an assumed 0.63 EUR/CAD). I assumed a new industrial machine of European build costs 2-3.5 times
+      that. Sugar beet seed is light and bulky, so each machine has to be larger than its wheat rating
+      suggests. My assumed build-up in EUR: pre-cleaner 20-30k, fine cleaner 50-70k, gravity separator
+      50-70k, size grader 35-55k, 6-10 elevators 40-80k, conveyors 25-40k, aspiration and dust handling
+      50-90k, hoppers and steelwork 40-80k, electrics and PLC 60-100k, installation and engineering 100-200k.
+      That sums to roughly 470-815k for one line, plus a margin for the seed-specific features of beet
+      seed lines (dust-tight and cross-contamination-free design, variety changeover cleaning). The KWS
+      Einbeck total (EUR 51m) covers storage, treating, packing and pelleting, so it can''t be used to
+      scale this one step. Prices are in 2026 EUR. I applied no inflation to the used 2026 listings. The
+      figure is per line; the plant needs up to 2 lines, so double it for two.'
     sources:
     - url: https://vistasort.com/used-equipments/
-      gives: Used reconditioned air-screen cleaner CAD 23,940 and gravity separator CAD 26,250, 2026 asking
-        prices, Saskatoon; indent separator CAD 16,900
-    - url: https://agroline.info/-/grain-cleaners/Petkus/new--c249tm3995st13177
-      gives: Low-end new grain cleaners (listed as Petkus) at EUR 2,570-6,400, farm scale; shows the floor,
-        not industrial seed-plant prices
-  - item: Single air-screen fine cleaner or gravity separator, industrial seed-plant class, about 1-2
-      t/h of beet seed (new)
+      gives: 'Used/reconditioned seed-cleaning machines, 2026, asking prices: Clipper Super 228D air screen
+        cleaner CAD 23,940; LMC 401 gravity separator CAD 26,250; Carter Day indent separator CAD 16,900'
+    - url: https://einbeckaktuell.blog/2022/04/08/kws-schliesst-51-millionen-investition-am-standort-einbeck-ab/
+      gives: 'Context only: KWS Einbeck sugar beet seed expansion about EUR 51m in total (logistics, treating/packing,
+        pelleting); no breakdown for cleaning'
+  - item: Air-screen fine cleaner (incl. aspiration), industrial, about 2-4 t/h capacity on beet seed,
+      new, European make (Petkus, Cimbria or similar class)
     unit: EUR per machine
-    value: 75000.0
+    value: 55000.0
     interval:
-    - 40000.0
-    - 130000.0
+    - 25000.0
+    - 95000.0
     confidence: low
-    basis: 'Scaled from used asking prices: Clipper air-screen cleaner CAD 23,940 and LMC gravity separator
-      CAD 26,250, about EUR 15-17k. I applied a factor of about 1.5-2 for new against used and a further
-      factor of about 2 for industrial-grade seed-plant build, beet-specific screens, and dust handling.
-      This gives about EUR 50-100k. No new-price quote was found. The used units are North American cereal
-      machines, not beet-seed machines, so the scaling carries large uncertainty.'
+    basis: Scaled from used and low-end listings, not from a quote. A reconditioned Clipper Super 228D
+      (rated 100-150 bu/h on seed wheat) is listed at CAD 23,940, about EUR 15k at an assumed 0.63 EUR/CAD.
+      I assumed new European industrial build costs about 2.5-4 times that, and added the cyclone/fan
+      interface. Used Petkus K-series drum or air-screen cleaners are listed from about EUR 1.7k up to
+      about USD 15k, but these are old farm-grade machines of 1990 vintage. Chinese new air-screen cleaners
+      list at USD 5-30k, but they are not comparable in quality or CE status. The Clipper model page says
+      capacity on small seeds is much lower than its wheat rating, so I sized the machine up for beet
+      seed. Prices in 2026 EUR.
     sources:
     - url: https://vistasort.com/used-equipments/
-      gives: Used air-screen cleaner CAD 23,940 and gravity separator CAD 26,250 (2026)
-  searched: I searched for used Petkus, Cimbria and air-screen or gravity separator listings, and for
-    German-language investment totals for seed processing plants. I found only small-scale used and Chinese/Alibaba
-    listings, a Canadian dealer's used prices, and BASF's EUR 40 million Nunhem investment. That figure
-    is a whole-site refurbishment and extension with no breakdown, so it is not usable for one line. I
-    did not find any TED or national tender award for seed cleaning lines, any manufacturer price list,
-    or any KWS, Strube, SESVanderHave or DLF line-level cost. The gap is a verified new-price basis for
-    industrial beet-seed cleaning machines. I did not use the remaining searches and fetches.
+      gives: Reconditioned Clipper Super 228D air screen cleaner CAD 23,940 (2026), rated 100-150 bu/h
+        on seed wheat
+    - url: https://vistasort.com/air-screen-cleaner/
+      gives: Clipper model capacities; small seed runs well below wheat rating; no new price published,
+        quotes only
+    - url: https://agroline.info/-/grain-cleaners/Petkus--c249tm3995
+      gives: Used Petkus K-series cleaners (1990), asking about USD 1.9k to 15k; shows the range for old
+        farm-grade machines
+    - url: https://www.made-in-china.com/products-search/hot-china-products/Grain_Cleaning_Equipment_Factory.html
+      gives: New Chinese air-screen cleaners USD 5.8k-30k (2026 listing), a floor for non-EU equipment
+  - item: Gravity separator (gravity table), industrial, about 1.5-4 t/h on beet seed, new, European/US
+      make
+    unit: EUR per machine
+    value: 55000.0
+    interval:
+    - 25000.0
+    - 90000.0
+    confidence: low
+    basis: Scaled from one used asking price, not from a quote. The reconditioned LMC Model 401 (rated
+      100-125 bu/h on wheat) is listed at CAD 26,250, about EUR 16.5k at an assumed 0.63 EUR/CAD. I assumed
+      new costs about 2.5-4 times a reconditioned unit, which gives about EUR 40-65k. New LMC Marc models
+      (small-seed ratings 1.5-4.6 t/h, Marc 200 to 500) are quote-only, with no published price. For beet
+      seed a Marc 200-300 class machine is the likely size. Chinese gravity separators list at USD 5-7k
+      (Alibaba, 'G Series Petkus') but are not comparable. Prices in 2026 EUR.
+    sources:
+    - url: https://vistasort.com/used-equipments/
+      gives: Reconditioned LMC Model 401 gravity separator CAD 26,250 (2026), 100-125 bu/h on wheat
+    - url: https://vistasort.com/gravity-separator/
+      gives: LMC Marc 200-500 XL ratings (small seed 1.5-5.4 t/h); price on request only
+    - url: https://www.alibaba.com/showroom/petkus.html
+      gives: Chinese 'G series gravity separator (Petkus)' listing USD 5,000-7,000; low-end floor, not
+        comparable
+  searched: 'TED: one search (German query on contract award notices for Saatgutaufbereitung/Reinigungsanlage).
+    It returned only unrelated TED notices (building cleaning, plumbing, IT), so I found no TED award
+    for a seed cleaning, drying, pelleting or processing line and read no TED notice. Other searches:
+    seed-processing contract awards (only general text and a Bratney vegetable-seed project page with
+    no price); used Petkus/Cimbria/Clipper listings (Alibaba, Agroline, Agroinform, Vistasort); KWS, Strube
+    and other investment totals (KWS Einbeck about EUR 51m in total and Strube Elitespeicher about EUR
+    7.5m, neither giving the cleaning-line share); generic and Chinese price lists. Fetched: vistasort.com
+    used-equipment page (real asking prices in CAD); vistasort.com gravity-separator page and air-screen-cleaner
+    page (capacities, no new prices); the einbeckaktuell.blog KWS article (context only, no cost breakdown).
+    Not found: any Danish, Dutch, Polish or French tender or contract value; any published new-machine
+    price from Petkus, Cimbria, SATEC or Westrup; any Machineseeker, Exapro or Surplex listings, since
+    the search tool returned none; any price for beet-seed size graders, elevators or aspiration systems.
+    The line-level value is therefore an engineering estimate with low confidence. The CAD to EUR rate
+    (0.63) and the new-to-used multiplier (2.5-4) are my assumptions, not sourced."'
   id: cleaning_calibration
   name: Cleaning and calibration
   researched: '2026-12-20'
   model: claude-sonnet-5-5
 - items:
-  - item: Sugar beet seed polishing/decorticating machine (abrasive drum/rotor type), 1-2 t/h, new, single
-      machine
+  - item: Sugar beet seed polisher (pericarp-removal/decorticating machine, brush or rubbing-cylinder
+      type, stainless contact parts, with aspiration), about 1.0-1.65 t/h raw seed, new, ex works Europe
     unit: EUR per machine
-    value: 60000.0
+    value: 55000.0
     interval:
     - 25000.0
-    - 120000.0
+    - 110000.0
     confidence: low
-    basis: No public price for a beet-seed polisher/grinder was found. Estimate by analogy and engineering
-      judgement. Used Petkus seed cleaners of about 1.8-2.5 t/h are listed at about EUR 3,000-10,000.
-      A new, comparable-capacity seed machine costs about 4-6 times more. A purpose-built abrasive polisher
-      in stainless or wear-resistant steel is a specialist machine, so I assumed a price in the tens of
-      thousands of EUR. Assumes new, EUR 2026, ex works, excluding installation. Used prices would be
-      about 30-50% of new.
-    sources: []
-  - item: 'Grinding/polishing line for sugar beet seed, 1-1.65 t/h raw seed: polisher, feed and discharge
-      elevators/conveyors, aspiration, cyclone and dust filter, controls, installed'
+    basis: No public price for a beet-seed polisher was found. This is an estimate, with these anchors.
+      (1) The Forsberg Model 2 huller/scarifier, a US catalogue machine of similar size (5 HP, with aspiration),
+      lists at USD 21,562 (USD 19,022 without aspiration), roughly EUR 19-20k. I add 30-50% for EU delivery,
+      CE conformity and heavier-duty, stainless, food/seed-grade build. That gives about EUR 28-35k as
+      the floor for a standard hulling machine. (2) Chinese 'seed polishers' of 1.5-10 t/h sell for USD
+      950-3,290 (WM Machinery) and USD 1-2k on Alibaba. These are bean/grain dust polishers, not beet-seed
+      rubbing polishers, and are not CE-grade for a European plant. I use them only as the absolute floor
+      of the market, not as a basis. (3) Specialist European beet-seed polishers (Petkus, Cimbria, Seed
+      Processing Holland and similar) are custom-built machines. I assume they cost 2-3 times the US catalogue
+      huller. Used Petkus cleaners (K531, K541) are listed at about EUR 7-14k, but they are air-screen
+      cleaners and not polishers. I assumed a new machine costs about 3-5 times a used equivalent. The
+      value is a judgement figure and not read from a source.
+    sources:
+    - url: https://seedburo.com/products/forsberg-model-2-huller-scarifier
+      gives: 'Forsberg Model 2 huller/scarifier, 5 HP: USD 21,562 with aspiration, USD 19,022 without;
+        replacement cylinders about USD 3,000; export crating USD 534 (2026 catalogue)'
+    - url: https://wmmachinery.com/products/seed-polisher
+      gives: 'Chinese grain/seed polisher: WM-PG1.5 (1.5 t/h) USD 950, PG5 (5 t/h) USD 1,630, PG10 (10
+        t/h) USD 3,290. Low-end bound only, not suitable for beet pericarp polishing to EU standard'
+    - url: https://www.landwirt.com/en/grain-processing-equipment/grain-cleaners/petkus
+      gives: Used Petkus K-series seed cleaners (not polishers) asking about EUR 3.6k-13.5k; used price
+        anchor for a seed-cleaning machine of this capacity class
+  - item: 'Complete grinding/polishing line for 1 line of sugar beet seed, about 1-1.65 t/h: 1 polisher,
+      feed hopper/metering, aspiration with cyclone and dust filter, elevators/conveyors, electrics and
+      PLC, installation and commissioning'
     unit: EUR per line
     value: 160000.0
     interval:
     - 80000.0
-    - 300000.0
+    - 320000.0
     confidence: low
-    basis: 'This is the machine estimate (about EUR 60k) multiplied by about 2.5-3 for the ancillaries:
-      dust extraction with ATEX-grade filtration, since beet seed dust is combustible. The multiplier
-      also covers a buffer bin, conveying, a steel platform, electrical and PLC work, and installation
-      and commissioning. The factor is a typical rule of thumb for process equipment, not a sourced figure.
-      The plant needs at most 2 lines, so the total for 2 lines would be about EUR 320k. EUR 2026, Denmark,
-      new.'
-    sources: []
-  searched: 'I ran two searches, one in English on used sugar beet seed polishing machines and one in
-    German on Rübensaat polishing and used Petkus plants. I found no listing, tender award, annual-report
-    figure or manufacturer price for a beet-seed polisher or grinder. The English search returned only
-    sugar beet drills, which are planters and not relevant. The German search returned used Petkus seed
-    cleaners: K531 at about EUR 3,900-9,500 and Petkus 200 at about EUR 5,000, mostly on kleinanzeigen.de
-    and landwirt.com. These are cleaners, not polishers, so I used them only as a rough anchor for the
-    low end of the used-machine price level and cite no URL for the estimates. I did not search TED, Danish,
-    Dutch, Polish or French sources, nor KWS, Strube or SESVanderHave investment reports. The gaps are
-    tender values and manufacturer quotes for polishing and pelleting lines."}'
+    basis: 'Judgement estimate, not read from any source. I take the machine price of about EUR 55k and
+      apply a typical 2.5-3x factor for the whole line: infeed, dust extraction, internal transport, controls,
+      steel structure, installation in Denmark and commissioning. The factor is a rule of thumb for seed-processing
+      equipment. No tender or annual-report figure for a seed-plant polishing section was found. The plant
+      needs at most 2 such lines, so the total for the step is about EUR 320k (range 160-640k). A new
+      machine costs about 3-5 times a used one.'
+    sources:
+    - url: https://seedburo.com/products/forsberg-model-2-huller-scarifier
+      gives: Machine-level price anchor (USD 21.6k with aspiration) used to build the line estimate
+  searched: 'TED: I ran one web search aimed at TED/EU contract award notices for seed-processing, seed-conditioning
+    or pelleting equipment. It returned only unrelated notices (a North Macedonia gene-bank equipment
+    tender, plus consultancy and framework awards), with no value for a seed polishing/pelleting line.
+    I did not fetch any TED notice, because none was relevant. National tender sites (Udbud.dk, TenderNed,
+    etc.) were not searched separately. A direct search for a beet-seed polisher or a seed-plant investment
+    total also found nothing usable. Other searches: German (Saatgut Polieranlage Rübensaatgut gebraucht
+    Petkus) found only used Petkus/Cimbria cleaners on landwirt.com and kleinanzeigen, with prices of
+    EUR 3.5k-13.6k and no polishers. English used-machine searches (seed polisher/huller/scarifier, Exapro/Machineseeker-type)
+    found only Alibaba/eBay/Chinese grain polishers and the US Forsberg huller. Fetched: seedburo.com
+    Forsberg Model 2 page and wmmachinery.com seed polisher page. Not found: any real EU price for a specialist
+    beet-seed polisher; any annual-report or press-release totals from KWS, Strube, SESVanderHave, MariboHilleshög,
+    DLF or Germains for a polishing section; any dealer price list for Petkus/Cimbria/SATEC polishers.
+    I did not search Danish, Dutch, Polish or French. My search budget (5 searches) was used on the queries
+    above. The values are therefore estimates built from analogues and not from close sources, so confidence
+    is low."}'
   id: grinding
   name: Grinding
   researched: '2026-12-20'
   model: claude-sonnet-5-5
 - items:
-  - item: 'Steeping/priming line for sugar beet seed, ~1-1.65 t/h raw seed: stainless hydration drums/vessels
-      with water dosing and control, plus a fluid-bed or belt dryer with air handling, installed'
+  - item: 'Steeping/priming (hydration) line for sugar beet seed, ~1-1.65 t/h raw seed: stainless aerated
+      soaking/hydration vessels or drums with water circuit, dewatering, and fluid-bed/belt dryer after
+      them, with conveying, controls and installation (new, excluding building and utilities)'
     unit: EUR per line
-    value: 800000.0
+    value: 1100000.0
     interval:
-    - 400000.0
-    - 1600000.0
+    - 600000.0
+    - 2000000.0
     confidence: low
-    basis: No public tender, price list or plant-level figure for steeping equipment was found. This is
-      an engineering estimate. I assumed 2-4 stainless rotating hydration drums or vessels (several m3
-      in total, because residence time is hours), water and air dosing, a 1-1.65 t/h drying stage (fluid
-      bed or belt dryer with heater, fans and filters), conveyors, PLC and installation. The only anchors
-      are scale references. KWS spent about EUR 51m on its Einbeck sugar beet seed expansion (storage,
-      coating/packing building, pelleting). That figure does not split out steeping. A used or Chinese-made
-      dryer would cost far less (Chinese rotary dryer listings run about USD 10-50k), but those are not
-      comparable to a food- and seed-grade European line. My estimate is for a new line at 2026 prices.
-      A used line would cost about 40-50% less.
-    sources: []
-  searched: I searched for used and new priming/steeping drums and seed dryers (English), and for German
-    sugar beet seed plant investments. I found no TED award notices, no Machineseeker, Exapro or dealer
-    listings for Petkus, Cimbria or SATEC steeping lines, and no manufacturer price list. The KWS press
-    releases give only a package total (about EUR 51m) with no steeping split. Chinese marketplace dryer
-    prices are not comparable. I did not search Danish, Dutch, Polish or French sources, or TED directly.
+    basis: 'No public price for a steeping line was found. The value is an engineering estimate built
+      bottom-up and cross-checked against two anchors. (1) Used dryers: Bühler OTWG fluid-bed dryers (1996,
+      Machineseeker/Maschinensucher listing) are offered at EUR 63,000 (OTWG 280) and EUR 40,000 (OTWG
+      90), excl. VAT. I assume a new, seed-grade, gentle-drying dryer of 1-2 t/h costs 4-6 times a 30-year-old
+      used unit, plus a heater, fans, filters and a cooling section: about EUR 250-500k. (2) Investment
+      totals: KWS spent about EUR 51 million at Einbeck (2019-2022) on a logistics/storage centre, a treating
+      and packing plant, a machine house and an extra pelleting line. That line also covers pre-treatment,
+      cleaning, drying and pelleting, with a capacity increase of nearly two thirds in that step. No share
+      of the total is given for steeping. Strube D&S''s EUR 7.5 million ''Elitespeicher'' is a hall of
+      2,200 m2 with small-lot processing, so it does not scale to this scope. I assume hydration vessels
+      of about 20-30 m3 in total, since 8-16 h of aerated hydration at 1-1.65 t/h means a daily batch
+      volume. In stainless steel with aeration, water circulation, level and temperature control and handling,
+      I put them at about EUR 300-500k. Conveying, a PLC/automation system, engineering and commissioning
+      add about EUR 200-300k. The sum is roughly EUR 0.8-1.3 million, and I round it to EUR 1.1 million
+      per line. The wide interval reflects the lack of a direct source and the choice between a simple
+      drum or vessel design and a fully automated one. Prices are EUR 2026, with about 3% per year escalation
+      from older sources. Used equipment is shown only as a floor.'
+    sources:
+    - url: https://www.maschinensucher.at/Trocknungsanlagen/ci-635
+      gives: Used Bühler OTWG 280 fluid-bed dryer (built 1996), EUR 63,000 excl. VAT; OTWG 90 EUR 40,000.
+        Used asking prices, used here to estimate the dryer part (new assumed at 4-6x).
+    - url: https://www.kws.com/corp/de/medien-presse/unternehmensnachrichten/zuckerruebensaatgutproduktion-kws-schliesst-umfassendes-investitionsprojekt-erfolgreich-ab/
+      gives: 'KWS press release, April 2022: EUR 51 million investment package at Einbeck (storage and
+        logistics, treating/packing, additional pelleting line with pre-treatment, washing and drying),
+        capacity in that step up by nearly two thirds. No line price or steeping share given; context
+        only.'
+    - url: https://www.strube.net/switzerland/unternehmen/news-termine/news/detail/strube-ds-setzt-ersten-spatenstich-fuer-den-neuen-elitespeicher-1
+      gives: 'Strube D&S: about EUR 7.5 million for a 2,200 m2 ''Elitespeicher'' hall for small-lot sugar
+        beet seed processing. Context only, not a line price.'
+  searched: 'TED: I ran one search for contract award notices on seed conditioning, priming and drying
+    lines. It returned only unrelated notices (EU institutions, a Danish wind-energy contract), and no
+    TED notice for seed steeping, priming, drying or pelleting equipment. I did not open any TED notice,
+    so this is a null result that is not exhaustive: TED''s own search was not usable here. Other searches:
+    English on priming/hydration equipment (only scientific papers, patents and the Making.com/Seed Processing
+    (Holland) product pages without prices); used-machine markets (Machinio, Maschinensucher, Kleinanzeigen,
+    Landwirt.com); German on investments in sugar beet seed plants (KWS Einbeck about EUR 51 million,
+    Strube D&S EUR 7.5 million). Fetched: the Maschinensucher.at dryer listing page and the KWS press
+    release; both were read. Not found: a price for a hydration/priming drum or vessel for sugar beet
+    seed; any Petkus, Cimbria, SATEC or Seed Processing Holland price list; any dryer listing specific
+    to seed priming; a breakdown of the KWS or Strube investments by process step. No Danish, Dutch, Polish
+    or French search was made, because the 5-search limit was used up."}'
   id: steeping
   name: Steeping
   researched: '2026-12-20'
   model: claude-sonnet-5-5
 - items:
-  - item: Industrial sugar beet seed pelleting line incl. pans/drums, powder and liquid dosing, fluid-bed
-      or drum dryer, dust extraction and controls; 1-1.5 t/h raw seed (about 3-4.5 t/h pelleted output);
-      equipment only, excluding building, installation and utilities
+  - item: 'Pelleting line incl. drying for sugar beet seed, 1-1.5 t/h raw seed (about 3-4.5 t/h pelleted
+      output): multiple pelleting pans/drums, powder and liquid dosing, fluid-bed or belt dryer, PLC controls,
+      delivered and installed (excluding building, silos, utilities, dust and air treatment outside the
+      line)'
     unit: EUR per line
-    value: 2500000.0
+    value: 3500000.0
     interval:
-    - 1200000.0
-    - 4500000.0
+    - 2000000.0
+    - 6500000.0
     confidence: low
-    basis: 'No public price for a comparable line was found, so this is an engineering estimate. Anchor
-      1: KWS spent about EUR 51M (2019-2022) on the Einbeck sugar beet seed plant. That covered storage,
-      a logistics centre, a machine house, treating and packing, and a second pelleting plant that adds
-      nearly two thirds of capacity at the pelleting/drying stage. The pelleting plant''s share is not
-      given, so the total only shows that a full plant costs tens of millions. Anchor 2: Chinese batch
-      coater listings run USD 4k-120k. These are small, non-industrial, and unsuitable for 1 t/h with
-      drying, so they only give a floor for the pan alone. My build-up: a set of pans with dosing is about
-      EUR 0.6-1.2M, a fluid-bed dryer with air handling about EUR 0.5-1M, and dust extraction, powder/liquid
-      handling, conveyors and PLC about EUR 0.5-1M, giving roughly EUR 2.5M in 2026 prices. The interval
-      is wide because scope (number of pans, heat recovery, stainless/GMP level) varies. Used machines
-      would cost about 40-60% of this.'
-    sources: []
-  searched: 'I ran 2 searches: seed pelleting lines and prices in English, and German searches on sugar
-    beet seed pelleting plant investments. I found no EU tender award, no used Petkus/Cimbria/SATEC/Kamterter
-    listing for an industrial line, and no manufacturer price list. The only numbers were Alibaba/Made-in-China
-    small-machine prices, one used US drum coater at USD 15k, and the KWS Einbeck 51M EUR total, which
-    has no breakdown. I did not search Danish, Dutch, Polish or French sources, TED, or Machineseeker/Exapro.'
+    basis: 'No public price for a sugar beet pelleting line was found, so this is an engineering estimate
+      and not a sourced price. Anchors: (1) KWS''s 2017-2022 Einbeck programme cost about EUR 51 million
+      in total. It covered a logistics and storage centre, a machine hall with treating and packing, and
+      a pelleting plant that was the last step. The pelleting plant added almost two thirds of the capacity
+      of that production stage. KWS does not split out the cost. I assume the pelleting plant, including
+      its building share and its heat recovery and water recycling systems, was roughly EUR 8-15 million.
+      I take that to be about 2-3 lines, with equipment alone at 40-50% of it. That gives about EUR 2-5
+      million per line. (2) Bottom-up estimate: beet pelleting is a slow batch or pan process, so about
+      6-10 pans of 1.2-2 m are needed per line. At roughly EUR 60-150k per pan with drives, spray and
+      powder dosing, that is EUR 0.6-1.2 million. A dryer for 3-4.5 t/h of wet pellets is about EUR 0.5-1
+      million. Dosing, tanks, powder handling, conveying, dust extraction, PLC and installation add about
+      EUR 0.7-1.5 million. The sum is about EUR 2-4 million. (3) Used-market checks are only a floor.
+      Exapro states used coating pans at EUR 5,000-50,000 each, and US listings show single small seed
+      coaters at USD 15-30k. These are single small machines, not a line. A new line costs several times
+      the used equipment price, and I assume 2-3 times. Cimbria''s brochure (Oct 2024) confirms that pelleting
+      needs a separate drying step (jog conveyor dryer) and lists batch coater and dosing options, but
+      gives no prices. Prices are in 2026 EUR. The KWS figures are from 2017-2022 and I add about 15-20%
+      for inflation. The interval is wide because of the scope: whether the pans are standard or custom-built,
+      the dryer type, the level of automation, and whether the scope includes installation.'
+    sources:
+    - url: https://www.kws.com/de/de/produkte/zuckerruebe/news/produktion-von-zuckerruebensaatgut-kws-schliesst-umfassendes-investitionsprojekt-ab/
+      gives: 'KWS press release, 7 April 2022: EUR 51 million investment package at Einbeck. The additional
+        pelleting plant (pre-treating, cleaning, drying and pelleting of sugar beet seed) was the final
+        step. It raised capacity in that stage by almost two thirds and includes heat recovery and process-water
+        reuse. No separate price for the pelleting plant.'
+    - url: https://www.exapro.com/food-processing-machines-c8-coating-pans/
+      gives: Used coating pans (Stechel 1200 mm, Brucks, Pellegrini, 2000 mm Kesselcoater) are mostly
+        'price on request'. The page text gives a general range of EUR 5,000-50,000 per used pan. Used
+        and single-machine only, so a floor for the pan part.
+    - url: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Seed-Coating-Drying-EN.pdf
+      gives: 'Cimbria brochure (Oct 2024): batch coaters (Centricoater CC150/CC250), powder and liquid
+        dosing systems, and jog conveyor dryers for drying after pelleting. Shows the scope of equipment,
+        no prices.'
+    - url: https://www.ebay.com/itm/236087546385
+      gives: Used 32-inch drum seed coater/pelletizer, asking USD 15,000. A small single machine; shows
+        the low end for one unit.
+  searched: 'TED (ted.europa.eu): one search, in English and German, for contract awards on seed pelleting,
+    coating, drying or processing plants. It returned only unrelated notices (an IT framework agreement,
+    harvesting machinery, a forest-nursery seeding line) and TED scraper tool pages, and no relevant award
+    with a value. No TED notice was fetched. I could not run searches in Danish, Dutch, Polish or French
+    because of the search limit. Other searches: seed pelleting plant investments (KWS Einbeck: EUR 51
+    million total, no per-line split), German-language KWS investment coverage, and used seed coater and
+    coating pan listings (Exapro, eBay, Machinio, SurplusRecord: only small, single, mostly US machines,
+    and many ''price on request''). Fetched pages: the KWS German press release, the Exapro coating-pans
+    page and the Cimbria seed coating and drying brochure. Not found: any published price for a complete
+    sugar beet pelleting line or dryer, any manufacturer price list (Cimbria, Petkus, SATEC, Stechel,
+    Brucks), any used-market listing for a beet pelleting pan line or fluid-bed dryer, and any breakdown
+    of the KWS EUR 51 million. The value is therefore an engineering estimate, not a sourced price."'
   id: pelleting
   name: Pelleting incl. drying
   researched: '2026-12-20'
@@ -468,105 +614,104 @@ categories:
   researched: '2026-12-20'
   model: claude-sonnet-5-5
 - items:
-  - item: Seed counter, optical (Pfeuffer Contador class), lab bench unit
+  - item: Seed X-ray imaging system, benchtop shielded cabinet, 2D digital (empty/damaged/filled seed
+      analysis), incl. software; not micro-CT
     unit: EUR per instrument
-    value: 7000.0
+    value: 40000.0
     interval:
-    - 5500.0
-    - 9500.0
-    confidence: medium
-    basis: Ventisec (EU dealer) lists the Pfeuffer counter at EUR 5,915. A US dealer lists the Contador
-      at USD 8,200-9,150 and the Contador 2 at USD 8,800. I converted the US prices at about 0.9 EUR/USD,
-      which gives about EUR 7,400-8,200. Value is set between the EU dealer price and the US list price,
-      with software and extra feed containers added. Prices are new and not inflated, but the list prices
-      may predate 2026.
-    sources:
-    - url: https://en.ventisec.com/products/contador-graos
-      gives: Pfeuffer grain/seed counter, EUR 5,915
-    - url: https://www.hoffmanmfg.com/products/contador-seed-counter/
-      gives: Contador, USD 8,200-9,150
-    - url: https://www.hoffmanmfg.com/products/contador-seed-counter-clone/
-      gives: Contador 2, USD 8,800
-  - item: 'Small instruments: portable moisture meter (Pfeuffer HE 50 class) and manual sample divider
-      (Boerner/riffle); price is per single instrument, near EUR 700-1,000 each'
-    unit: EUR per instrument
-    value: 850.0
-    interval:
-    - 400.0
-    - 2500.0
-    confidence: medium
-    basis: A German dealer lists the HE 50 moisture meter at EUR 719 excl. VAT. Other markets list it
-      at USD 1,200-1,950 and AUD 1,990. An EU dealer lists a Pfeuffer sample divider at EUR 950, and a
-      basic Indian-made Boerner divider costs about USD 500. Value is set at about EUR 850 for either.
-      The upper end covers motorised or larger dividers. A bench-top reference moisture method would cost
-      more and is not covered here.
-    sources:
-    - url: https://agro-center.de/en/grain-moisture-meter-pfeuffer-he-50-lwtxxx000102.html
-      gives: HE 50, EUR 719 excl. VAT (EUR 855.61 incl. VAT), Germany
-    - url: https://www.hoffmanmfg.com/products/portable-moisture-tester-pfeuffer-he50/
-      gives: HE 50, USD 1,200
-    - url: https://www.graintec.com.au/products/he50-moisture-meter
-      gives: HE 50, AUD 1,990 excl. GST
-    - url: https://www.ventisec.com/en/collections/vendors?q=pfeuffer
-      gives: Pfeuffer sample divider, EUR 950
-    - url: https://www.ebay.com/itm/376142485630
-      gives: Boerner divider (India-made), USD 501
-  - item: Germination cabinet / Jacobsen germinator (ISTA-capable, temperature and light controlled),
-      about 100-200 L or 120-180 domes
-    unit: EUR per cabinet
-    value: 8000.0
-    interval:
-    - 3000.0
-    - 15000.0
+    - 18000.0
+    - 90000.0
     confidence: low
-    basis: No European list price for a seed-testing germinator was found. Chinese germination chambers
-      on Alibaba cost about EUR 600-8,700 and are not ISTA-grade. Professional European units (Rumed,
-      Binder, Jacobsen tables) are my estimate at EUR 6-12k. Value is set mid-range, and no scaling was
-      applied.
+    basis: 'No EU tender or European dealer price found for a seed X-ray. Only catalogue prices of a US
+      reseller (ConductScience) for Chinese-built seed X-ray cabinets: USD 23,750 (standard, 1.5 MP camera)
+      and USD 42,750 (large field, 16-bit HY-1600T). At an assumed 0.87-0.90 EUR/USD that is about EUR
+      21k and EUR 37k, ex-works, before freight, CE/radiation-safety documentation and installation in
+      Denmark. Branded Western seed-X-ray cabinets (e.g. Kubtec XSEED, Faxitron) are usually priced higher
+      and I assume EUR 35-60k new. This figure is from my own knowledge, not a source I retrieved. Used
+      Faxitron cabinets are listed at roughly USD 0.5-10k (medical/specimen use, mostly untested), so
+      used is not a good basis. A micro-CT/3D CT system would be a different class, which I assume at
+      EUR 150-400k; it is not in the interval. I take EUR 40k as the likely price for a European-supplied
+      2D system.'
     sources:
-    - url: https://www.alibaba.com/showroom/germination-chamber-price.html
-      gives: Chinese germination chambers EUR 600-8,700 (lower-quality reference)
-    - url: https://rumed.de/en/jacobsen-keimapparate-gb/
-      gives: Rumed Jacobsen germinators exist as models S120 and S180 (no price given)
-  - item: Seed imaging / seed analyser (MARViN-class size and count analyser; multispectral Videometer-class
-      is higher)
+    - url: https://conductscience.com/product-category/agriculture-food-science/seed-testing
+      gives: 'Catalogue 2026: Agricultural Seed X-Ray Inspection System USD 23,750; Large-Field Seed X-Ray
+        (HY-1600T) USD 42,750; AI seed counter USD 7,790; Boerner divider from USD 1,690; germinator chamber
+        USD 6,170; purity workstation USD 2,850; vacuum seed counter USD 1,375'
+    - url: https://www.machinio.com/manufacturer/faxitron
+      gives: Used Faxitron cabinet X-ray listings, USD 700 to 40,400, mostly medical/specimen units. Weak
+        lower bound only.
+  - item: Multispectral seed imaging instrument (Videometer-like, VideometerLab 19 wavelengths 365-970
+      nm, incl. PC and software license)
     unit: EUR per instrument
-    value: 22000.0
+    value: 75000.0
     interval:
-    - 14000.0
-    - 80000.0
-    confidence: low
-    basis: Indian dealers list the MARViN CompactLine and ProLine at INR 1.5 million (about EUR 15k, with
-      an Indian dealer margin). A Videometer analyser is listed at INR 5.6 million (about EUR 56k). I
-      assume an EU price of EUR 18-25k for a MARViN-class unit with PC and scale. A multispectral Videometer
-      would be EUR 55-80k. The value is for the MARViN class. Conversion assumes about INR 95-100 per
-      EUR.
-    sources:
-    - url: https://seedstest.com/products/marvin-compact-line
-      gives: MARViN CompactLine, INR 1,500,000
-    - url: https://www.indiamart.com/proddetail/videometer-seed-grain-analyser-23356709912.html
-      gives: Videometer seed analyser, INR 5,600,000
-  - item: Complete seed quality laboratory for a 6,600 t/campaign sugar beet seed plant (about 6-8 germinators
-      or a germination room, 2 counters, 3-4 moisture meters, 2 dividers, 1 imaging system, balances,
-      ovens, benches)
-    unit: EUR per laboratory
-    value: 230000.0
-    interval:
+    - 50000.0
     - 120000.0
-    - 400000.0
     confidence: low
-    basis: Built bottom-up from the unit prices above. The instruments add up to about EUR 120-150k. Another
-      50-100k covers balances, drying ovens, a climate room or large germination chambers, furniture,
-      fume hoods, LIMS or PC software and installation. No source gives a complete laboratory price. The
-      quantities are my assumption for a plant with 2 process lines, and I assume a Danish site and new
-      equipment.
-    sources: []
-  searched: I searched for seed germinator and cabinet prices, Pfeuffer Contador seed counter prices,
-    HE 50 moisture meter and sample divider prices, and MARViN, SeedCount and Videometer imaging prices.
-    I found no EU or Danish tender award for a seed laboratory. I found no list price for a European ISTA
-    germinator (Rumed, Binder, Jacobsen table) and no price for a complete laboratory. The imaging prices
-    come from Indian dealers, so they include a dealer margin and currency conversion. The German, Danish
-    and Dutch dealer and tender searches were not done, because the search budget ran out.
+    basis: 'Videometer A/S (Herlev, Denmark) lists VideometerLab in its B2B webshop only as ''request
+      a quote''; the displayed price is a 1 DKK placeholder, so there is no public list price. The only
+      numbers are from an Indian reseller (Tara International): INR 5.6-5.9 million for ''VideometerLab''
+      seed/grain analyser and multispectral system, excl. taxes. At an assumed ~INR 100 per EUR that is
+      about EUR 56-59k. This includes the reseller''s margin and import costs, and the configuration is
+      unknown. For the Danish/EU market I assume the price is higher once software/analysis licences,
+      the autofeeder option, training and calibration are included. Option variants (autofeeder, SeedLab
+      pick-and-place robot) cost more and are not in the base value.'
+    sources:
+    - url: https://shop.videometer.com/products/videometerlab
+      gives: Official webshop page for VideometerLab (19 strobes, 365-970 nm, 90x123 mm field of view);
+        prices in DKK excl. VAT; shown price is a 1 DKK placeholder, quote only; delivery 8-12 weeks
+    - url: https://www.indiamart.com/proddetail/videometer-seed-grain-analyser-23356709912.html
+      gives: 'Reseller listing: Videometer Seed/Grain Analyser INR 5,600,000 excl. taxes (19 LED sources
+        365-970 nm)'
+    - url: https://www.indiamart.com/proddetail/videometer-laboratory-food-analyser-23459185673.html
+      gives: 'Reseller listing: Videometer multispectral imaging system INR 5,900,000 excl. taxes'
+  - item: 'Complete seed quality laboratory with analysis room for a 6,600 t/campaign sugar beet seed
+      plant: 2D seed X-ray, multispectral imager, ~6 germination cabinets (Jacobsen/climate type), 2 seed
+      counters, moisture meters, dividers, purity benches, balances, sieves, ovens, microscopes, lab furniture/ventilation/climate
+      fit-out, basic LIMS/software'
+    unit: EUR per complete laboratory
+    value: 450000.0
+    interval:
+    - 300000.0
+    - 800000.0
+    confidence: low
+    basis: 'Bottom-up estimate, not a quoted price for a whole lab. Instruments: X-ray EUR 40k + multispectral
+      EUR 75k. Germination: ~6 professional germination cabinets at an assumed EUR 12-20k each (about
+      EUR 90-100k); the only price points retrieved are a Chinese-built chamber at USD 6,170 and an unreliable
+      WLW supplier text quoting EUR 800-1,200 for basic cabinets. I found no list price for Rubarth/RUMED
+      Jacobsen germinators. Seed counters: Contador EUR 4,000 and Contador 2 EUR 4,300 list in 2021 (Schramm,
+      excl. VAT and freight), about EUR 4.6-5k in 2026 with ~15% inflation. The ConductScience counters
+      and dividers are USD 1.4-7.8k and from USD 1.7k, so I assume 2 counters, 2 dividers and 3 purity
+      benches at about EUR 25-30k. Moisture meters, ovens and balances: EUR 25k, assumed. Microscopes,
+      sieves and small items: EUR 20k, assumed. Room fit-out (benches, ventilation/climate, X-ray shielding),
+      LIMS and validation: EUR 100-150k, assumed. Total about EUR 450k. The upper bound allows for an
+      extra X-ray/CT or Videometer option, a larger germination capacity, or an ISTA-accredited set-up.
+      Excludes the building shell and VAT.'
+    sources:
+    - url: http://www.getreidetechnik-schramm.de/downloads/16_Koernerzaehlgeraet-Getreideprober.pdf
+      gives: '2021 list prices (excl. VAT/freight): Körnerzählgerät Contador EUR 4,000; Contador 2 EUR
+        4,300; Contafill filler EUR 2,070; feed hoppers EUR 289'
+    - url: https://conductscience.com/product-category/agriculture-food-science/seed-testing
+      gives: 2026 catalogue prices in USD for seed counters, dividers, germinator chamber, purity workstations;
+        median US federal lab purchase USD 24,446 per germinator/growth chamber and USD 11,920 per seed
+        counter or divider
+    - url: https://rumed.de/gjs-p1060-kuehlbrutschrank/
+      gives: Specification of GJS-P1060 Jacobsen germination cabinet (1060 l, 10 levels); no price listed
+  searched: 'TED/EU tenders: one search for seed X-ray/imaging contract awards on TED, plus an earlier
+    search for tender awards of seed X-ray/CT equipment. I found no seed-laboratory or seed-X-ray award
+    with a value. TED returned only medical X-ray notices (hospital radiology, an Austrian award of EUR
+    1.97 m for a ceiling-mounted X-ray, a Norwegian dosimetry lab) that are irrelevant to seed analysis,
+    so none are used. A UK Find-a-Tender notice for a ''3D X-ray CT scanner and 3D laser seed sorter''
+    (forestry seeds) turned up in search, but it shows no value, and my fetch of it failed. A US USDA
+    notice for a Kubtec seed X-ray also gave no price. Elsewhere: Videometer pricing (no public price;
+    webshop placeholder; only Indian resale listings), Faxitron used listings, German germination cabinet
+    (Keimschrank/Jacobsen) and Körnerzähler prices. Pages fetched: Videometer webshop, Schramm 2021 price
+    list PDF, ConductScience seed testing catalogue (the UK tender page fetch failed). Not found: price
+    lists of Rubarth/RUMED, Kubtec, Faxitron new, Hamamatsu/Nikon micro-CT; real Danish or EU quotes for
+    germination cabinets, moisture meters (e.g. Dickey-john, Sartorius, Perten) and seed dividers (e.g.
+    Pfeuffer, Gamet); investment totals for any beet seed plant lab (KWS, SESVanderHave, MariboHilleshög).
+    No searches in Danish, Dutch, Polish or French were possible within the 5-search limit. Exchange rates
+    (EUR/USD ~0.87-0.90, INR ~100 per EUR) are my assumptions."}'
   id: lab
   name: Seed laboratory
   researched: '2026-12-20'
