@@ -152,6 +152,9 @@ def test_the_briefing_shows_the_flow_and_lot_quality(tmp_path, config) -> None:
     assert "priming (after steeping, for all lots)" in text
     assert "before that step's germination test" in text
     assert "one under 80 % is stopped there" in text
+    assert "Materials (estimates, EUR per raw t, Q-021): pelleting 250, coating 140, " in text
+    assert "coating 140, packing 35. A lot carries them" in text
+    assert "opex in the round it is sold (so in cost per unit)" in text
     assert "Stopped so far, by the step after which the test stopped them: none." in text
     assert "optical_sorting (campaign step; added step, no legacy)" in deadlines_text(state)
 

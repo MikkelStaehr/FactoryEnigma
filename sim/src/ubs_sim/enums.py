@@ -200,5 +200,6 @@ class OpexCategory(StrEnum):
     MAINTENANCE = "maintenance"
     RAW_MATERIAL = "raw_material"
     STORAGE = "storage"
-    WRITE_OFF = "write_off"  # raw seed not pelleted in time
+    MATERIALS = "materials"  # pelleting material, seed treatment, packaging of lots sold
+    WRITE_OFF = "write_off"  # lost raw seed, plus the materials of lots stopped
     OTHER = "other"

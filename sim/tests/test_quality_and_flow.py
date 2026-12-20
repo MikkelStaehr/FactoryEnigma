@@ -1,5 +1,6 @@
-"""Lot quality (germination, waste, sorted-out seed, the sales check) and the steps the
-team can add to the flow (SPEC.md#lot-quality, SPEC.md#process-flow)."""
+"""Lot quality (germination, waste, sorted-out seed, the sales check), the materials of
+lots sold or stopped, and the steps the team can add to the flow (SPEC.md#lot-quality,
+SPEC.md#economics, SPEC.md#process-flow)."""
 
 from __future__ import annotations
 
@@ -155,9 +156,13 @@ def test_a_lot_below_the_minimum_is_stopped_at_its_first_test(populated_data) ->
     )
 
 
-def test_a_lot_that_falls_below_later_is_stopped_after_coating(greenfield_data) -> None:
+def _two_lots(
+    greenfield_data: dict[str, Any], stage: str, status: str, low: str, good: str
+) -> FactoryState:
+    """Round 3 (off-campaign: coating, packing and palletizing run) with two lots of 2 raw
+    t at ``stage``: ``low`` under the sales minimum, ``good`` above it."""
     data = copy.deepcopy(greenfield_data)
-    data["current_round"] = 3  # off-campaign: coating, packing and palletizing run
+    data["current_round"] = 3
     data["lots"] = [
         {
             "id": lot_id,
@@ -165,14 +170,19 @@ def test_a_lot_that_falls_below_later_is_stopped_after_coating(greenfield_data) 
             "raw_t": 2.0,
             "genetic_line": "GL-A",
             "origin": "FR",
-            "status": "stored",
-            "stage": "pelleting",
+            "status": status,
+            "stage": stage,
             "campaign": 1,
             "germination_pct": germination,
         }
-        for lot_id, germination in (("LOW", 70.0), ("GOOD", 92.0))
+        for lot_id, germination in ((low, 70.0), (good, 92.0))
     ]
-    new_state, report = simulate_round(FactoryState.model_validate(data), seed=1)
+    return FactoryState.model_validate(data)
+
+
+def test_a_lot_that_falls_below_later_is_stopped_after_coating(greenfield_data) -> None:
+    state = _two_lots(greenfield_data, "pelleting", "stored", low="LOW", good="GOOD")
+    new_state, report = simulate_round(state, seed=1)
     low, good = _lot(new_state, "LOW"), _lot(new_state, "GOOD")
     assert low.status is LotStatus.WRITTEN_OFF and low.stopped_after is FlowStage.COATING
     assert good.status is not LotStatus.WRITTEN_OFF and good.stopped_after is None
@@ -183,6 +193,54 @@ def test_a_lot_that_falls_below_later_is_stopped_after_coating(greenfield_data) 
     assert written.eur == pytest.approx(2.0 * RAW_EUR_PER_T + 140 * 2.0, rel=1e-6)
     assert report.economics.opex_by_category[OpexCategory.WRITE_OFF] == pytest.approx(written.eur)
     assert report.quality.below_minimum_lots == 1
+    # The lot sold books the materials of the steps it went through as opex: seed
+    # treatment and packaging (it was pelleted before). The stopped lot's materials are
+    # in its write-off only, so they are not booked twice.
+    assert good.status is LotStatus.SHIPPED
+    assert good.materials_eur == pytest.approx((140 + 35) * 2.0)
+    materials = report.economics.opex_by_category[OpexCategory.MATERIALS]
+    assert materials == pytest.approx(good.materials_eur)
+
+
+def test_a_lot_stopped_at_dispatch_books_its_materials_once(greenfield_data) -> None:
+    """A lot with no test after its last step is checked before sale: stopped there, its
+    packaging is in the write-off and not in the materials opex."""
+    state = _two_lots(greenfield_data, "coating", "queued", low="LATE", good="OK")
+    new_state, report = simulate_round(state, seed=1)
+    late, ok = _lot(new_state, "LATE"), _lot(new_state, "OK")
+    assert late.status is LotStatus.WRITTEN_OFF and late.stopped_after is FlowStage.PALLETIZING
+    assert ok.status is LotStatus.SHIPPED
+    assert late.materials_eur == ok.materials_eur == pytest.approx(35 * 2.0)  # packaging
+    [written] = [w for w in report.write_offs if w.kind == "below_germination"]
+    assert written.materials_eur == pytest.approx(late.materials_eur)
+    opex = report.economics.opex_by_category
+    assert opex[OpexCategory.MATERIALS] == pytest.approx(ok.materials_eur)
+    assert opex[OpexCategory.WRITE_OFF] == pytest.approx(2.0 * RAW_EUR_PER_T + 35 * 2.0, rel=1e-6)
+
+
+def test_each_lot_books_its_materials_once_when_sold_or_stopped(greenfield_data) -> None:
+    """Campaign 1 and the year after it with legacy lines: each lot sold books the
+    materials of the steps it went through as opex, in the round it is sold; each lot
+    stopped has them in its write-off (SPEC.md#economics)."""
+    final, reports = run(FactoryState.model_validate(greenfield_data), rounds=20, seed=1)
+    sold = [lot for lot in final.lots if lot.status is LotStatus.SHIPPED]
+    stopped = [lot for lot in final.lots if lot.stopped_after is not None]
+    # The opening stock was pelleted before the game: seed treatment and packaging only.
+    per_raw_t = {None: 140 + 35, 1: 250 + 140 + 35}
+    assert {lot.campaign for lot in sold} == {None, 1}
+    for lot in sold:
+        assert lot.materials_eur == pytest.approx(per_raw_t[lot.campaign] * lot.raw_t)
+    booked = sum(r.economics.opex_by_category[OpexCategory.MATERIALS] for r in reports)
+    assert booked == pytest.approx(sum(lot.materials_eur for lot in sold), abs=0.01 * 20)
+    written = sum(w.materials_eur for r in reports for w in r.write_offs)
+    assert written == pytest.approx(sum(lot.materials_eur for lot in stopped), abs=0.01 * 20)
+    assert stopped and not {lot.id for lot in sold} & {lot.id for lot in stopped}
+    # Materials enter cost per unit: about 0.42 EUR per unit in campaign 1's year, where
+    # most of what is sold is the opening stock.
+    [c1, _] = campaign_results(reports)
+    year = [r for r in reports if 8 <= r.round <= 19]
+    materials = sum(r.economics.opex_by_category[OpexCategory.MATERIALS] for r in year)
+    assert materials / c1.units_sold == pytest.approx(0.42, abs=0.01)
 
 
 def test_route_helpers() -> None:

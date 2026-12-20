@@ -132,7 +132,8 @@ def book_round(
 
     ``written_off_eur`` is the value of the seed lost this round: raw tons at the locked
     raw material value (SPEC.md#raw-material-value), plus the materials put into lots
-    stopped below the sales minimum.
+    stopped below the sales minimum. The materials of the lots sold are booked as their
+    own category, so each lot's materials are booked once: when it is sold or stopped.
     """
     r = state.current_round
     p = state.sim_params
@@ -142,6 +143,7 @@ def book_round(
         + energy.heat_kwh * p.heat_eur_per_kwh.value,
         OpexCategory.MAINTENANCE: _maintenance_eur(state, month),
         OpexCategory.STORAGE: _storage_eur(state, month),
+        OpexCategory.MATERIALS: month.sold_materials_eur,
         OpexCategory.WRITE_OFF: written_off_eur,
     }
     opex = {k: round(v, 2) for k, v in opex.items()}

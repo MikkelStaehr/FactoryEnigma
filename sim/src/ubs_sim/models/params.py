@@ -73,8 +73,8 @@ def _waste_removal_by_stage() -> dict[FlowStage, Figure]:
 
 
 def _materials_value() -> dict[FlowStage, Figure]:
-    """Materials a step puts into a lot that the simulator books nowhere else, per raw
-    ton: lost with a lot stopped after the step."""
+    """Materials a step puts into a lot, per raw ton: opex when the lot is sold, part of
+    the write-off when it is stopped."""
     values = {
         FlowStage.PELLETING: (250, "pelleting material (about 2 t per raw t)"),
         FlowStage.COATING: (140, "seed treatment (coating chemicals)"),
@@ -169,10 +169,11 @@ class SimParams(SimModel):
     waste_removal_by_stage: dict[FlowStage, ShareFigure] = Field(
         default_factory=_waste_removal_by_stage
     )
-    # EUR per raw ton of materials a step puts into a lot that are booked nowhere else
-    # (pelleting material, seed treatment, packaging): a lot stopped below the sales
-    # minimum is written off at the raw value plus the materials it has had. Energy,
-    # staff and maintenance are opex when they happen, so they are not counted again.
+    # EUR per raw ton of materials a step puts into a lot (pelleting material, seed
+    # treatment, packaging). The lot carries them until it leaves the plant: a lot sold
+    # books them as opex (materials), a lot stopped below the sales minimum is written
+    # off at the raw value plus them. Each lot's materials are booked once. Energy, staff
+    # and maintenance are opex when they happen, so they are not counted here.
     materials_eur_per_raw_t: dict[FlowStage, NonNegativeFigure] = Field(
         default_factory=_materials_value
     )

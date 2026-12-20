@@ -58,7 +58,8 @@ class Lot(SimModel):
     # Quality (SPEC.md#lot-quality); None for lots without a measured quality (opening stock)
     germination_pct: float | None = Field(default=None, ge=0, le=100)
     waste_share: float = Field(default=0.0, ge=0, le=1)  # impurities in the lot's mass
-    materials_eur: float = Field(default=0.0, ge=0)  # materials put into it (booked nowhere else)
+    # Materials put into it; booked as opex when it is sold, written off when it is stopped
+    materials_eur: float = Field(default=0.0, ge=0)
     stopped_after: FlowStage | None = None  # stopped below the sales minimum after this step
     progress: float = Field(default=0.0, ge=0, le=1)
     available_at: datetime | None = None

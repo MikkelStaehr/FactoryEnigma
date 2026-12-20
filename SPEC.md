@@ -59,7 +59,8 @@ Each lot has a **germination** (%) and a **waste share** (impurities, chaff and 
 - **What a line does.** It combines its process machines' figures: the mass yields multiply, the shares combine (1 − the product of what each keeps), and the germination effects add up. A line without figures, and a legacy line, keep the step's defaults: the step's mass yield (`mass_yield`), the step's waste removal (`waste_removal_by_stage`: pre-cleaning half, cleaning all), no sorted-out seed and no effect on germination.
 - **Sorted-out seed is lost raw material.** The lot's raw tons fall by the share sorted out, and the loss is written off at the [raw material value](#raw-material-value). Waste is not raw material, so removing it costs nothing.
 - **The germination check.** Every germination test measures the lot's germination and checks it against `min_sales_germination_pct` (estimate 80 %; TODO: ask UBS, Q-019). A lot below it is stopped at the first test where it falls below, and is not processed further. A lot that reaches dispatch without a test is checked there. Lots without a measured germination (the opening stock) pass.
-- **What a stopped lot costs.** It is written off at the raw material value plus the materials put into it that the simulator books nowhere else: each step it went through adds `materials_eur_per_raw_t` for that step × its raw tons (estimates; TODO: ask UBS, Q-021): pelleting material, seed treatment at coating, packaging. Energy, staff and maintenance are booked as opex when the work happens, so they are not counted again.
+- **Materials.** Each step a lot goes through adds `materials_eur_per_raw_t` for that step × its raw tons to the lot (estimates; TODO: ask UBS, Q-021): pelleting material, seed treatment at coating, packaging. The lot carries them until it leaves the plant, and they are booked once: as opex (`materials`) in the round the lot is sold, or in its write-off when it is stopped. A lot still in the plant has booked none. Energy, staff and maintenance are booked as opex when the work happens, so they are not counted here.
+- **What a stopped lot costs.** It is written off at the raw material value plus the materials it carries. They are not booked as materials opex, so they are not counted twice.
 - **The campaign measure.** Raw tons are counted when a lot finishes pelleting. A lot stopped before pelleting does not count. With the defaults, campaign 1 gives on average 3,252 t over seeds 1–5 (3,292 t without a sales minimum). The stopped lots are early in the campaign, so the legacy pelleting line has less work early and cannot make the hours up at the end; seed not pelleted in time is written off as before.
 - **Where lots were stopped.** The round report's quality section has, per step after which lots were stopped, the lots, the raw tons and the value written off, besides the germination of what was sold and of the lots in the plant, the waste share and the seed sorted out per step. The write-off has the step too. The briefing shows the stops of all rounds so far by step, so the team can judge whether a step that raises germination earlier in the flow pays.
 
@@ -116,7 +117,7 @@ The ledger keeps capex and opex apart:
 | | Paid from the EUR 30 million? | In cost per unit? | Contents |
 |---|---|---|---|
 | `capex_budget` | Yes | Through depreciation | Machines, construction, utilities, project roles' wages, consultants |
-| `opex` | No | Yes | Operations staff's wages (maintenance manager, shift supervisors, operators), energy, maintenance, storage, raw material |
+| `opex` | No | Yes | Operations staff's wages (maintenance manager, shift supervisors, operators), energy, maintenance, storage, materials (pelleting material, seed treatment, packaging), raw material |
 | Depreciation | No (non-cash) | Yes | Straight-line, from capex entries with a useful life |
 
 **Budget check (locked):** committed capex must never exceed the budget. Committed capex is the sum of:
@@ -587,6 +588,7 @@ Per round, the simulator posts:
 | Energy (opex) | Electricity kWh × `electricity_eur_per_kwh`, plus heat kWh × `heat_eur_per_kwh`. |
 | Maintenance (opex) | `maintenance_eur_per_year` ÷ 12 for operational machines and ready utility units. Legacy is charged per raw ton. |
 | Storage (opex) | Average tons in buffers and today's storage (not the raw yard) × `storage_eur_per_t_month`. |
+| Materials (opex) | The materials the lots sold in the round carry: `materials_eur_per_raw_t` for each step a lot went through × its raw tons (see [Lot quality](#lot-quality)). They are booked when the lot is sold, so they fall in the same campaign year as its units. A stopped lot's materials are in its write-off instead. |
 | Write-off (opex) | Raw tons written off × the [raw material value](#raw-material-value) (1,000,000 DKK ≈ 134,048 EUR per ton): seed not pelleted in time, seed sorted out in a step, and lots stopped below the sales minimum, which also lose the materials put into them (see [Lot quality](#lot-quality)). |
 | Raw material purchases (opex) | Not in scope yet (TODO). |
 | Project wages (capex) | Project roles and consultants, every round. |

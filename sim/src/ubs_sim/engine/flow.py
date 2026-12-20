@@ -223,6 +223,7 @@ class MonthResult:
     campaign_tons_raw: float
     sold_t: float
     sold_germination: list[tuple[float, float]] = field(default_factory=list)  # (t, %)
+    sold_materials_eur: float = 0.0  # the materials the lots sold had put into them
     # (campaign, step) -> [lots, raw t] of seed sorted out in a step
     sorted_out: dict[tuple[int | None, FlowStage], list[float]] = field(default_factory=dict)
     below_minimum: list[Lot] = field(default_factory=list)  # written off, not sold
@@ -243,6 +244,7 @@ class MonthSim:
         self.campaign_tons_raw = 0.0
         self.sold_t = 0.0
         self.sold_germination: list[tuple[float, float]] = []
+        self.sold_materials_eur = 0.0
         self.sorted_out: dict[tuple[int | None, FlowStage], list[float]] = defaultdict(
             lambda: [0.0, 0.0]
         )
@@ -577,6 +579,9 @@ class MonthSim:
             lot.status = LotStatus.SHIPPED
             lot.location_id = None
             self.sold_t += lot.tons
+            # Booked as opex now; a stopped lot's materials are in its write-off instead
+            # (SPEC.md#economics).
+            self.sold_materials_eur += lot.materials_eur
             if lot.germination_pct is not None:
                 self.sold_germination.append((lot.tons, lot.germination_pct))
             return
@@ -888,6 +893,7 @@ class MonthSim:
             campaign_tons_raw=self.campaign_tons_raw,
             sold_t=self.sold_t,
             sold_germination=self.sold_germination,
+            sold_materials_eur=self.sold_materials_eur,
             sorted_out=dict(self.sorted_out),
             below_minimum=self.below_minimum,
         )

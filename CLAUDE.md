@@ -74,6 +74,9 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
   - **Lot quality:** a germination and a waste share per raw batch; machine specs may give their mass yield, sorted-out seed, waste removal and germination effect.
   - **Optional steps:** `pre_cleaning`, `optical_sorting` and `priming`, added with `add_process_step` at a chosen place (`after`). Optical sorting can stand after grinding or after cleaning. An added step stands before the germination test of the step it follows.
   - **The germination check at every test:** a lot below the sales minimum is stopped at the first test where it falls below. It is written off at the raw value plus the materials put into it (pelleting material, seed treatment, packaging). The report and the briefing show where in the flow lots were stopped.
+  - **Materials of sold lots:** a lot carries the materials of the steps it went through. They are booked as opex (`materials`) in the round it is sold, or in its write-off when it is stopped; never both.
+    - Campaign 1 with legacy lines only: +0.42 EUR/unit. Most of what is sold that year is the opening stock, which gets only seed treatment and packaging.
+    - Every lot through all three steps: about 0.74 EUR/unit.
   - **Savings:**
     - the research catalog appears only in research calls;
     - calls without web tools are not cached;
@@ -90,15 +93,14 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
   - escalation to the steering committee;
   - price overruns at delivery.
 - **Models:** Sonnet by default. Haiku for the summarizer, the controller's research, and the project manager's triage and research plan. See `config.yaml`.
-- **Tests at the last commit:** sim 162 passed; agents 137 passed, 1 skipped (it needs a database).
+- **Tests at the last commit:** sim 164 passed; agents 137 passed, 1 skipped (it needs a database).
 
 ## Open points
 
-- **Material costs for sold lots.** Pelleting material, seed treatment and packaging (`materials_eur_per_raw_t`) should be booked for sold lots too and enter cost per unit. Today only stopped lots carry them.
 - **UBS questions that matter most** (unanswered):
   - **The raw material value.** Q-001 gives 1,000,000 DKK/t, but not whether that is the cost price or the sales value. This is not yet a question in the file. It drives every write-off: one stopped lot is worth about EUR 3 million.
   - **Q-018:** the germination of raw seed at intake.
   - **Q-019:** the sales minimum for germination (80 % is an estimate).
-  - **Q-021:** the material costs per raw ton.
+  - **Q-021:** the material costs per raw ton. They enter cost per unit for every lot sold.
   With the current estimates, about 0.6 % of the raw seed falls below the minimum on average, so these answers dominate cost per unit.
 - **Phase 4** (the 3D GUI in `web/`) is not started.

@@ -383,9 +383,10 @@ sim_params:
   waste_removal_by_stage:
     pre_cleaning: {value: 0.5, estimate: "TODO (ask UBS, Q-020): share of waste pre-cleaning removes."}
     cleaning_calibration: {value: 1.0, estimate: "TODO (ask UBS, Q-020): cleaning removes the rest of the waste."}
-  # Materials a step puts into a lot that are booked nowhere else, EUR per raw ton: a lot
-  # stopped under the sales minimum is written off at the raw value plus these. Energy,
-  # staff and maintenance are opex when they happen, so they are not counted again.
+  # Materials a step puts into a lot, EUR per raw ton. A lot sold books them as opex
+  # (materials); a lot stopped under the sales minimum is written off at the raw value
+  # plus them. Each lot's materials are booked once. Energy, staff and maintenance are
+  # opex when they happen, so they are not counted here.
   materials_eur_per_raw_t:
     pelleting: {value: 250, estimate: "TODO (ask UBS, Q-021): pelleting material (about 2 t per raw t) per raw ton, EUR."}
     coating: {value: 140, estimate: "TODO (ask UBS, Q-021): seed treatment (coating chemicals) per raw ton, EUR."}

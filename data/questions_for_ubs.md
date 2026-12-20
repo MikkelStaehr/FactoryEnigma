@@ -148,7 +148,7 @@ teamet med sit estimat og får svaret i briefingen.
 - Påvirker: `sim_params.mass_yield.cleaning_calibration` (nu 0.85), `sim_params.mass_yield.grinding` (nu 0.9), `sim_params.raw_waste_share` (nu 0.08), `sim_params.waste_removal_by_stage.cleaning_calibration` (nu 1)
 - Svar fra UBS:
 
-### Q-021: Hvad koster de materialer, der lægges i et parti pr. ton råvare: pilleringsmasse, bejdse (coating) og emballage? Et parti, der stoppes ved en spiretest, afskrives med råvareværdien plus de materialer, det har fået.
+### Q-021: Hvad koster de materialer, der lægges i et parti pr. ton råvare: pilleringsmasse, bejdse (coating) og emballage? Materialerne bogføres som driftsomkostning, når et parti sælges, og indgår dermed i prisen pr. unit. Et parti, der stoppes ved en spiretest, afskrives i stedet med råvareværdien plus de materialer, det har fået.
 
 - Først stillet: retro efter kørsel `20261219-2121-greenfield_start-s1-2390` (v1)
 - Teamets estimat imens: EUR pr. ton råvare: pilleringsmasse 250 (ca. 2 t pr. ton råvare), bejdse 140, emballage 35. Energi, løn og vedligehold tælles ikke med, fordi de allerede bogføres som drift. Et skøn uden kilde.

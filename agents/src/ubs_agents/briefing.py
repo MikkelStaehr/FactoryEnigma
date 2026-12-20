@@ -256,6 +256,10 @@ def flow_text(state: FactoryState) -> list[str]:
         for s in sorted(ADDABLE_STAGES - set(present), key=lambda s: s.order)
     ]
     p = state.sim_params
+    materials = ", ".join(
+        f"{stage.value} {figure.value:g}"
+        for stage, figure in sorted(p.materials_eur_per_raw_t.items(), key=lambda kv: kv[0].order)
+    )
     return [
         "### Flow and lot quality",
         f"- Flow: raw_receipt -> {' -> '.join(route)} -> shipping.",
@@ -267,9 +271,11 @@ def flow_text(state: FactoryState) -> list[str]:
         f"(sd {p.raw_germination_sd_pct.value:g}), waste {p.raw_waste_share.value:.0%} of the "
         f"mass (sd {p.raw_waste_sd.value:.0%}). Every germination test checks the lot: one "
         f"under {p.min_sales_germination_pct.value:g} % is stopped there and written off at "
-        "the raw material value plus the materials put into it (pelleting material, seed "
-        "treatment, packaging). Seed a step sorts out counts "
+        "the raw material value plus the materials it carries. Seed a step sorts out counts "
         "as lost raw material too.",
+        f"- Materials (estimates, EUR per raw t, Q-021): {materials}. A lot carries them from "
+        "the steps it goes through. They are opex in the round it is sold (so in cost per "
+        "unit), or part of its write-off when it is stopped; never both.",
         f"- Stopped so far, by the step after which the test stopped them: {stops_text(state)}.",
         "- A machine spec may give mass_yield, seed_reject_share, waste_removal_share and "
         "germination_effect_pts (Figures, from its datasheet); a line without them keeps the "
