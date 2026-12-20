@@ -1,0 +1,634 @@
+# Price catalog: a price basis per equipment category, built with
+# `ubs-agents build-price-catalog` (SPEC.md#price-catalog). Shared by all runs.
+categories:
+- items:
+  - item: 'Complete cleaning and calibration line for sugar beet seed, 1-2 t/h raw seed: pre-cleaner,
+      air-screen fine cleaner, gravity separator, size grader, elevators, conveyors, aspiration and dust
+      filter, basic controls (new, installed equipment only, no building)'
+    unit: EUR per line
+    value: 550000.0
+    interval:
+    - 300000.0
+    - 1000000.0
+    confidence: low
+    basis: 'No tender award or plant-investment figure for a comparable line was found. The estimate is
+      built up from used-machine asking prices scaled to new, plus engineering judgement. Used reference:
+      a reconditioned Clipper air-screen cleaner at CAD 23,940 and a reconditioned LMC gravity separator
+      at CAD 26,250 (Saskatoon dealer, 2026, about EUR 15-17k each at roughly 0.62 EUR/CAD). Both are
+      small farm-scale machines of about 100-150 bu/h, or 3-4 t/h of wheat. I assumed new industrial machines
+      of Petkus/Cimbria type cost 3-4 times the used price, because they are larger, are built for continuous
+      seed-plant duty, and come with stainless or aluminium parts. I also assumed a new machine costs
+      about 1.5-2 times a comparable used one. My own assumptions for new machines: pre-cleaner about
+      EUR 40-80k, air-screen cleaner 60-120k, gravity separator 50-100k, size grader or indent separator
+      50-100k. Elevators, conveyors, aspiration, filters, steelwork and controls add about 35-45% of the
+      total. Installation and commissioning add about 10-15%. Alibaba listings at USD 1.6-7k are small
+      Chinese or used units and I did not use them as a price basis. The same goes for Agroline listings
+      at EUR 2.6-6.4k, which are simple farm cleaners. The interval is wide because scope and quality
+      are uncertain. Danish labour and installation costs push the price toward the upper half.'
+    sources:
+    - url: https://vistasort.com/used-equipments/
+      gives: Used reconditioned air-screen cleaner CAD 23,940 and gravity separator CAD 26,250, 2026 asking
+        prices, Saskatoon; indent separator CAD 16,900
+    - url: https://agroline.info/-/grain-cleaners/Petkus/new--c249tm3995st13177
+      gives: Low-end new grain cleaners (listed as Petkus) at EUR 2,570-6,400, farm scale; shows the floor,
+        not industrial seed-plant prices
+  - item: Single air-screen fine cleaner or gravity separator, industrial seed-plant class, about 1-2
+      t/h of beet seed (new)
+    unit: EUR per machine
+    value: 75000.0
+    interval:
+    - 40000.0
+    - 130000.0
+    confidence: low
+    basis: 'Scaled from used asking prices: Clipper air-screen cleaner CAD 23,940 and LMC gravity separator
+      CAD 26,250, about EUR 15-17k. I applied a factor of about 1.5-2 for new against used and a further
+      factor of about 2 for industrial-grade seed-plant build, beet-specific screens, and dust handling.
+      This gives about EUR 50-100k. No new-price quote was found. The used units are North American cereal
+      machines, not beet-seed machines, so the scaling carries large uncertainty.'
+    sources:
+    - url: https://vistasort.com/used-equipments/
+      gives: Used air-screen cleaner CAD 23,940 and gravity separator CAD 26,250 (2026)
+  searched: I searched for used Petkus, Cimbria and air-screen or gravity separator listings, and for
+    German-language investment totals for seed processing plants. I found only small-scale used and Chinese/Alibaba
+    listings, a Canadian dealer's used prices, and BASF's EUR 40 million Nunhem investment. That figure
+    is a whole-site refurbishment and extension with no breakdown, so it is not usable for one line. I
+    did not find any TED or national tender award for seed cleaning lines, any manufacturer price list,
+    or any KWS, Strube, SESVanderHave or DLF line-level cost. The gap is a verified new-price basis for
+    industrial beet-seed cleaning machines. I did not use the remaining searches and fetches.
+  id: cleaning_calibration
+  name: Cleaning and calibration
+  researched: '2026-12-20'
+  model: claude-sonnet-5-5
+- items:
+  - item: Sugar beet seed polishing/decorticating machine (abrasive drum/rotor type), 1-2 t/h, new, single
+      machine
+    unit: EUR per machine
+    value: 60000.0
+    interval:
+    - 25000.0
+    - 120000.0
+    confidence: low
+    basis: No public price for a beet-seed polisher/grinder was found. Estimate by analogy and engineering
+      judgement. Used Petkus seed cleaners of about 1.8-2.5 t/h are listed at about EUR 3,000-10,000.
+      A new, comparable-capacity seed machine costs about 4-6 times more. A purpose-built abrasive polisher
+      in stainless or wear-resistant steel is a specialist machine, so I assumed a price in the tens of
+      thousands of EUR. Assumes new, EUR 2026, ex works, excluding installation. Used prices would be
+      about 30-50% of new.
+    sources: []
+  - item: 'Grinding/polishing line for sugar beet seed, 1-1.65 t/h raw seed: polisher, feed and discharge
+      elevators/conveyors, aspiration, cyclone and dust filter, controls, installed'
+    unit: EUR per line
+    value: 160000.0
+    interval:
+    - 80000.0
+    - 300000.0
+    confidence: low
+    basis: 'This is the machine estimate (about EUR 60k) multiplied by about 2.5-3 for the ancillaries:
+      dust extraction with ATEX-grade filtration, since beet seed dust is combustible. The multiplier
+      also covers a buffer bin, conveying, a steel platform, electrical and PLC work, and installation
+      and commissioning. The factor is a typical rule of thumb for process equipment, not a sourced figure.
+      The plant needs at most 2 lines, so the total for 2 lines would be about EUR 320k. EUR 2026, Denmark,
+      new.'
+    sources: []
+  searched: 'I ran two searches, one in English on used sugar beet seed polishing machines and one in
+    German on Rübensaat polishing and used Petkus plants. I found no listing, tender award, annual-report
+    figure or manufacturer price for a beet-seed polisher or grinder. The English search returned only
+    sugar beet drills, which are planters and not relevant. The German search returned used Petkus seed
+    cleaners: K531 at about EUR 3,900-9,500 and Petkus 200 at about EUR 5,000, mostly on kleinanzeigen.de
+    and landwirt.com. These are cleaners, not polishers, so I used them only as a rough anchor for the
+    low end of the used-machine price level and cite no URL for the estimates. I did not search TED, Danish,
+    Dutch, Polish or French sources, nor KWS, Strube or SESVanderHave investment reports. The gaps are
+    tender values and manufacturer quotes for polishing and pelleting lines."}'
+  id: grinding
+  name: Grinding
+  researched: '2026-12-20'
+  model: claude-sonnet-5-5
+- items:
+  - item: 'Steeping/priming line for sugar beet seed, ~1-1.65 t/h raw seed: stainless hydration drums/vessels
+      with water dosing and control, plus a fluid-bed or belt dryer with air handling, installed'
+    unit: EUR per line
+    value: 800000.0
+    interval:
+    - 400000.0
+    - 1600000.0
+    confidence: low
+    basis: No public tender, price list or plant-level figure for steeping equipment was found. This is
+      an engineering estimate. I assumed 2-4 stainless rotating hydration drums or vessels (several m3
+      in total, because residence time is hours), water and air dosing, a 1-1.65 t/h drying stage (fluid
+      bed or belt dryer with heater, fans and filters), conveyors, PLC and installation. The only anchors
+      are scale references. KWS spent about EUR 51m on its Einbeck sugar beet seed expansion (storage,
+      coating/packing building, pelleting). That figure does not split out steeping. A used or Chinese-made
+      dryer would cost far less (Chinese rotary dryer listings run about USD 10-50k), but those are not
+      comparable to a food- and seed-grade European line. My estimate is for a new line at 2026 prices.
+      A used line would cost about 40-50% less.
+    sources: []
+  searched: I searched for used and new priming/steeping drums and seed dryers (English), and for German
+    sugar beet seed plant investments. I found no TED award notices, no Machineseeker, Exapro or dealer
+    listings for Petkus, Cimbria or SATEC steeping lines, and no manufacturer price list. The KWS press
+    releases give only a package total (about EUR 51m) with no steeping split. Chinese marketplace dryer
+    prices are not comparable. I did not search Danish, Dutch, Polish or French sources, or TED directly.
+  id: steeping
+  name: Steeping
+  researched: '2026-12-20'
+  model: claude-sonnet-5-5
+- items:
+  - item: Industrial sugar beet seed pelleting line incl. pans/drums, powder and liquid dosing, fluid-bed
+      or drum dryer, dust extraction and controls; 1-1.5 t/h raw seed (about 3-4.5 t/h pelleted output);
+      equipment only, excluding building, installation and utilities
+    unit: EUR per line
+    value: 2500000.0
+    interval:
+    - 1200000.0
+    - 4500000.0
+    confidence: low
+    basis: 'No public price for a comparable line was found, so this is an engineering estimate. Anchor
+      1: KWS spent about EUR 51M (2019-2022) on the Einbeck sugar beet seed plant. That covered storage,
+      a logistics centre, a machine house, treating and packing, and a second pelleting plant that adds
+      nearly two thirds of capacity at the pelleting/drying stage. The pelleting plant''s share is not
+      given, so the total only shows that a full plant costs tens of millions. Anchor 2: Chinese batch
+      coater listings run USD 4k-120k. These are small, non-industrial, and unsuitable for 1 t/h with
+      drying, so they only give a floor for the pan alone. My build-up: a set of pans with dosing is about
+      EUR 0.6-1.2M, a fluid-bed dryer with air handling about EUR 0.5-1M, and dust extraction, powder/liquid
+      handling, conveyors and PLC about EUR 0.5-1M, giving roughly EUR 2.5M in 2026 prices. The interval
+      is wide because scope (number of pans, heat recovery, stainless/GMP level) varies. Used machines
+      would cost about 40-60% of this.'
+    sources: []
+  searched: 'I ran 2 searches: seed pelleting lines and prices in English, and German searches on sugar
+    beet seed pelleting plant investments. I found no EU tender award, no used Petkus/Cimbria/SATEC/Kamterter
+    listing for an industrial line, and no manufacturer price list. The only numbers were Alibaba/Made-in-China
+    small-machine prices, one used US drum coater at USD 15k, and the KWS Einbeck 51M EUR total, which
+    has no breakdown. I did not search Danish, Dutch, Polish or French sources, TED, or Machineseeker/Exapro.'
+  id: pelleting
+  name: Pelleting incl. drying
+  researched: '2026-12-20'
+  model: claude-sonnet-5-5
+- items:
+  - item: Industrial batch/continuous film coater (seed treater) with liquid dosing, pumps, PLC, stainless,
+      for pelleted sugar beet seed, 1.5-3 t/h
+    unit: EUR per machine
+    value: 140000.0
+    interval:
+    - 70000.0
+    - 250000.0
+    confidence: low
+    basis: No public tender or manufacturer price found for this scope. Anchor is one used industrial
+      seed treater listing (Dorez RTB354, 2009, EUR 58,000 asking). I assumed a new machine costs about
+      2-2.5x a 15-year-old used one, and that a new unit with dosing, PLC, and Danish/EU installation
+      and CE documentation sells for EUR 120-160k. Low-end small treaters (Chinese units USD 3-11k, US
+      used drum coaters USD 15k, used Patriot/CT05 USD 13.6k) are not comparable to a 1.5-3 t/h industrial
+      beet-seed line, so I used them only to set the floor. Prices are nominal and not inflation-adjusted.
+      Excludes the dryer, installation, and the mixing/dosing tank station.
+    sources:
+    - url: https://agroline.info/-/seed-treaters--c244
+      gives: Used Dorez RTB354 seed treater, 2009, Ukraine, asking EUR 58,000; other seed treaters from
+        EUR 1,200 (small units)
+    - url: https://www.machinio.com/cat/seed-treater
+      gives: Used CT05 seed treater USD 13,600 (retail new USD 26,000); Goldsaat GKT-V7 2-4 t/h with no
+        price given
+    - url: https://www.ebay.com/itm/236087546385
+      gives: Used 32-inch drum seed coater/pelletizer, USD 15,000 asking
+    - url: https://seedcleaner.en.made-in-china.com/product-group/noUxKLbOZpVw/Seed-Treater-Seed-Coating-Machine-catalog-2.html
+      gives: Chinese seed coating machines FOB USD 3,500-11,000 (floor price, not comparable quality)
+  searched: 'I ran 2 searches: used seed coaters/treaters in English, and used Petkus/Cimbria seed equipment
+    in German. I found no TED award notices, no company investment figures, and no manufacturer price
+    lists for industrial film coaters (Cimbria, Petkus, Satec, Dorez, Bayer/Gustafson-type). Used listings
+    are mostly small or Chinese machines. Only one industrial used unit (Dorez, EUR 58k) had a price.
+    I did not search in Danish, Dutch, Polish or French. The value is therefore mostly an engineering
+    estimate.'
+  id: coating
+  name: Coating
+  researched: '2026-12-20'
+  model: claude-sonnet-5-5
+- items:
+  - item: 'Packing line for pelleted sugar beet seed in ~4 kg units, ~12-20 units/min (3-5 t/h pelleted
+      seed): weigher, bagger/pouch filler, checkweigher, closing and conveyors (new)'
+    unit: EUR per line
+    value: 260000.0
+    interval:
+    - 150000.0
+    - 420000.0
+    confidence: low
+    basis: 'No public tender or manufacturer price for a seed packing line was found. I built the estimate
+      from used-market asking prices and added a new-machine premium. Used asking prices (EUR, excl. VAT):
+      a 14-head multihead weigher costs about 7.6k to 60k (typical 13k-33k). A complete used weigh-and-bag
+      system costs about 36k. Used automatic weigh-and-pack lines cost about 98k-110k. Used checkweighers
+      cost about 2k-10k, and a 4-year-old Mettler CM35 is listed at 24.9k. A 2023 WeighPack pouch line
+      was originally about USD 228k installed. I assumed a new machine costs about 1.5-2x a used one.
+      That gives roughly 40-60k for a weigher, 60-100k for a bagger/pouch filler or carton filler, 15-25k
+      for a checkweigher (plus metal detector and reject), 20-40k for sealing, closing and conveyors,
+      and 20-40k for controls, installation and a dust-proof stainless frame. The pelleted seed rate comes
+      from 1-1.65 t/h raw seed x3 = 3-5 t/h, or about 750-1,250 units of 4 kg per hour per line. That
+      is modest speed, so a standard net or linear weigher is enough. Seed-specific features (gentle handling
+      to protect the pellet coating, dust extraction, lot traceability and printing) push the price up.
+      The estimate excludes palletising and cartoning, and it excludes VAT. All figures are 2025-26 listings,
+      so I applied no inflation adjustment.'
+    sources:
+    - url: https://www.machineseeker.com/mss/weigh+down
+      gives: 'Used weighers and lines: 14-head Yamato weigher EUR 33,500; Yamato/Gainsborough weigh-and-bag
+        system EUR 35,800; Weighpack weigh-and-fill machine EUR 98,000; BW Packaging weighing and packing
+        line EUR 110,000 (excl. VAT)'
+    - url: https://www.maschinensucher.de/mss/waagen
+      gives: 'Used multihead weighers: Hastamat 14-head EUR 7,640; Ishida EUR 13,000; Yamato Omega 2013
+        EUR 60,000'
+    - url: https://www.resale.de/kontrollwaage/
+      gives: Used checkweighers about EUR 2.2k-9.9k, incl. Danish listings; Mettler CM35 at EUR 24,900
+        (4 years old, 'half price')
+    - url: https://www.maschinensucher.at/mss/waage
+      gives: Used checkweighers EUR 2,950-4,350 (Sartorius, Mettler Garvens); semi-automatic multihead
+        weigher EUR 23,000
+    - url: https://www.kitmondo.com/de/chemie-pharma-kosmetik-waagen-kontrollwaagen/
+      gives: Used checkweighers typically in the EUR 5,000-10,000 range
+    - url: https://surplusrecord.com/machinery-equipment/bagging-equipment/
+      gives: A WeighPack premade-pouch line with a linear weigher, built in 2023, was originally about
+        USD 228k installed; it is now asked at USD 110k used
+  searched: Searched used-machine markets (Machineseeker, Maschinensucher, resale.de, Kitmondo, SurplusRecord)
+    for weighers, baggers, pouch lines and checkweighers. Did not search or find TED tenders, seed-company
+    investment totals or manufacturer price lists for seed packing lines (Petkus, Cimbria, SATEC and others),
+    so there is no seed-specific price. Many listings are 'price on request'. Used prices are for general
+    food and packaging equipment, not seed lines.
+  id: packing
+  name: Packing
+  researched: '2026-12-20'
+  model: claude-sonnet-5-5
+- items:
+  - item: Robot palletizer cell (bag/box gripper, infeed conveyors, pallet dispenser, safety fencing)
+      with inline automatic stretch wrapper, 10-30 units/min, new, 1 line
+    unit: EUR per line
+    value: 200000.0
+    interval:
+    - 120000.0
+    - 320000.0
+    confidence: low
+    basis: No public tender or manufacturer price was found for this scope. The estimate is scaled from
+      used-market asking prices. (1) A used Arpac ARBOT-1000 combined robot palletizer and stretch wrapper
+      (2019) is listed at USD 225,900 (about EUR 200k); it is a single-product cell and I assumed it was
+      a few years old. (2) A used-equipment dealer guide gives USD 40k-250k+ for used robotic palletizers,
+      USD 8k-40k for automatic stretch wrappers and USD 25k-120k for conveyor-fed wrap lines. (3) Exapro
+      in Germany says its used palletizers cost EUR 20k-150k, and a used 2017 Robopac Helix end-of-line
+      wrapping and handling system is also listed. Bare used robots go for EUR 13-23k, and used wrappers
+      for EUR 2-7k. Complete used cells with wrapper are typically EUR 60-150k. I assumed a new cell costs
+      about 1.5-2x a used one, so a new cell is EUR 150-250k. I added a Danish installation, safety and
+      commissioning allowance. The plant has up to 2 lines, so 1-2 cells are needed. The value is about
+      EUR 200k for a mid-size bag palletizer with a wrapper. A simple layer palletizer plus wrapper could
+      be at the low end, and a dual-line cell with labelling at the high end.
+    sources:
+    - url: https://surplusrecord.com/machinery-equipment/palletizers/
+      gives: Used Arpac ARBOT-1000 combined robot palletizer and automatic stretch wrapper (2019), asking
+        USD 225,900
+    - url: https://www.meadoworks.com/equipment/used-packaging-equipment
+      gives: 'Used price guide: robotic palletizer USD 40k-250k+, automatic stretch wrapper USD 8k-40k,
+        conveyor-fed wrap line USD 25k-120k'
+    - url: https://www.exapro.de.com/verpackungsmaschinen-palettierer-palettierroboter-c191/
+      gives: Used palletizers on Exapro priced EUR 20,000-150,000; complete palletizer and wrapper end-of-line
+        units listed
+    - url: https://www.resale.de/palettierroboter/
+      gives: Used palletizing robots EUR 17,500-22,500 (Kawasaki 2018); a used robot-only station at EUR
+        13,500
+    - url: https://www.resale.de/palettenwickler/
+      gives: Used stretch wrappers EUR 2,500-6,850
+  searched: I searched used-machine markets in English and German (Surplusrecord, Machinio, Exapro, Resale,
+    Maschinensucher) for robot palletizers with stretch wrappers. I did not search TED tenders, Danish,
+    Dutch or Polish sources, or manufacturer price lists (Robopac, Cermex, KUKA integrators). I found
+    no public contract award for a new palletizing cell, and no new-machine price list. The new-to-used
+    uplift of about 1.5-2x is my assumption.
+  id: palletizing
+  name: Palletizing
+  researched: '2026-12-20'
+  model: claude-sonnet-5-5
+- items:
+  - item: Large steel storage silos for raw/clean seed and pellets, 400-1,000 t each (about 1,000-1,500
+      t total), installed with foundation, aeration and sump, no process conveying
+    unit: EUR per t of capacity
+    value: 190.0
+    interval:
+    - 120.0
+    - 300.0
+    confidence: low
+    basis: 'The only European anchor is a Hessian state advisory (LLH) farm grain-store cost study. It
+      gives 275 EUR/t for 2x400 t, 166 EUR/t for 2x800 t and 142 EUR/t for 3x800 t, built in Germany,
+      including civil works. Those are older prices, so I added about 15-25% for inflation and Danish
+      labour. I added a premium for seed-grade handling: gentle discharge, dust control, cleanability
+      and sectioning by variety. The FAO figure for hopper silos (USD 75-100/t) is historical and I used
+      it only as a cross-check. Alibaba and Coban prices (USD 25-110/t) are Chinese ex-works and I did
+      not use them.'
+    sources:
+    - url: https://llh.hessen.de/unternehmensfuehrung/technik-energie-bauen/standortentwicklung-immissionsschutz/getreidelager/
+      gives: 'Silo plants incl. civil works in Germany: 800 t at 220,000 EUR (275 EUR/t); 1,600 t at 166
+        EUR/t; 2,400 t at 142 EUR/t'
+    - url: https://www.lw-heute.de/mediaarchiv/grab_pic.php?id=15983
+      gives: German farm silo investment about 100-400 EUR/t; 950 t at 173,000 EUR (182 EUR/t); 2005 benchmark
+        about 192 EUR/t
+    - url: https://www.fao.org/4/t1838e/T1838E1c.htm
+      gives: Tall hopper-bottom silos USD 75-100/t; tanks of 1,000-2,000 t about USD 40/t (historical)
+  - item: Small hopper-bottom buffer bins for seed and pellets, 20-50 t each (about 35 t typical), steel,
+      empty bin with legs and cone, no conveying
+    unit: EUR per t of capacity (about 8,000-12,000 EUR per 35 t bin)
+    value: 300.0
+    interval:
+    - 200.0
+    - 450.0
+    confidence: low
+    basis: 'A new 35 t hopper silo (Conpexim, 3.69 m) is listed at 8,216 EUR excl. VAT, which is about
+      235 EUR/t. A 176 t silo with a 45° hopper, ladder and inspection window is listed at 29,780 EUR
+      (about 169 EUR/t; VAT status unclear). I added about 25% for seed-grade features: smooth interior,
+      level sensors, aspiration and a cleanable design. Add erection and Danish installation as well.
+      Both listings are dealer asking prices from Austria. A 35 t bin is about 8,000-12,000 EUR. For pellets
+      (bulk density about 0.6-0.7 t/m³), the capacity in tonnes per m³ is lower, so the price per tonne
+      rises.'
+    sources:
+    - url: https://www.landwirt.com/en/grain-processing-equipment/grain-silos
+      gives: New 35 t hopper silo 9,859 EUR incl. 20% VAT (8,216 EUR excl.), 2026; 176 t silo with 45°
+        hopper 29,780 EUR
+  - item: Total silo, buffer-bin and conveying package for the plant, about 1,500 t total capacity (storage
+      silos, 20-50 t buffer bins, elevators, conveyors, slides, dust extraction, level control)
+    unit: EUR per t of total capacity (about 0.45-0.55 million EUR for 1,500 t)
+    value: 330.0
+    interval:
+    - 220.0
+    - 500.0
+    confidence: low
+    basis: 'This is a build-up, not a quoted price. It combines about 1,000 t of large silos at about
+      190 EUR/t (190k EUR), about 300-400 t of buffer bins at about 300 EUR/t (about 110k EUR), and conveying
+      at about 40-60% of bin cost. The conveying share is my assumption: low-speed bucket elevators and
+      chain or screw conveyors for 1-5 t/h of seed and pellets, plus slides, dust extraction and controls,
+      not 40 t/h grain-store elevators. Together this gives about 450-550k EUR, or about 330 EUR/t. A
+      German LW study gives 250 EUR/t for a 1,200 t farm store including an elevator and screws. That
+      supports the order of magnitude, though that scope is simpler. No seed-plant tender or manufacturer
+      price for this scope was found.'
+    sources:
+    - url: https://www.lw-heute.de/mediaarchiv/grab_pic.php?id=15983
+      gives: '1,200 t farm store with 3 silos, aeration, 40 t/h elevator and screws: about 250 EUR/t investment
+        (2012)'
+  searched: I ran 2 searches, one in English and one in German, on silo cost per tonne. I did not search
+    TED/national tender awards, used-machine markets (Machineseeker, Exapro), seed-company investment
+    reports (KWS, Strube, DLF, etc.), or Danish, Dutch, Polish and French sources. I found no public price
+    for seed-plant silos or buffer bins from Petkus, Cimbria or SATEC, and no tender award with a contract
+    value. The search results contained no pellet-specific bins. Conveying costs are my assumption. All
+    figures are scaled from farm grain stores, so confidence is low.
+  id: storage
+  name: Silos and buffers
+  researched: '2026-12-20'
+  model: claude-sonnet-5-5
+- items:
+  - item: MV/LV transformer station, 20/0.4 kV, 1.6 MVA (walk-in/compact, switchgear, transformer, LV
+      main board; ex civil works/grid fee)
+    unit: EUR per station (about 85 EUR/kVA)
+    value: 140000.0
+    interval:
+    - 90000.0
+    - 250000.0
+    confidence: low
+    basis: German 2026 price guides give about 100k EUR for a 1,000 kVA walk-in station, 160k+ for larger
+      house stations, and 206k-344k net for 1,000 kVA turnkey quotes with civil works and delivery. A
+      Swiss forum breakdown (2020s, 120k CHF) is similar. Used 800-1600 kVA stations list at 27-35k EUR
+      (used only). I scaled to 1.6 MVA (mid of 1-3 MVA) at ~85 EUR/kVA, new, supply plus basic installation,
+      excluding grid-connection fee (Danish DSO) and long cables. Denmark is probably 10-20% above Germany.
+    sources:
+    - url: https://flexbau.de/trafostation/
+      gives: 1,000 kVA 20/0.4 kV walk-in station ~100,000 EUR; 500-630 kVA 30-70k EUR; 1,000 kVA+ often
+        100k+
+    - url: https://contracting.green/trafostation
+      gives: 'Dec 2026 quotes: 1,000 kVA compact station 206,175 EUR net; 2x3,150 kVA 788,600 EUR; ex-works
+        ranges 50-80k for 630 kVA'
+    - url: https://de.tbtransformer.com/branchennachrichten/trafostation-aufbau-funktion-und-kosten-im-ueberblick-ratgeber-2026.html
+      gives: House stations from 1,000 kVA can cost 160,000 EUR and more (2026)
+    - url: https://www.netzelektriker-forum.ch/forum/8-transformatorenstationen/14-kosten-f%C3%BCr-eine-trafostation-1000-kva.html
+      gives: 1,000 kVA station about 120,000 CHF excl. VAT
+    - url: https://www.resale.de/trafostation/
+      gives: Used 800 kVA station 35,000 EUR; used 1600 kVA 27,000 EUR (asking)
+  - item: Hot water boiler (gas/oil-fired, 110 C class), 1.5 MW, with burner, controls, pressure maintenance,
+      pumps; installed
+    unit: EUR per boiler plant (about 120 EUR/kW)
+    value: 180000.0
+    interval:
+    - 100000.0
+    - 320000.0
+    confidence: low
+    basis: One dealer gives about 80k EUR for ~1 MW industrial hot water boiler and 250-500k for 5 MW,
+      with extras (pressure maintenance, pumps, insulation, installation) adding 50-80% of boiler cost.
+      For 1.5 MW I take boiler ~110k (about 75 EUR/kW) plus 60% extras = ~180k. A 1 MW woodchip boiler
+      list price (2016) was 107.5k EUR. Alibaba Chinese prices (10k-200k USD) are too wide to use. Fuel
+      type in Denmark (heat pump, biomass or electric) could shift the price a lot.
+    sources:
+    - url: https://kesselservice.de/industrie-heisswasserkessel/
+      gives: ~1 MW industrial hot water boiler from ~80,000 EUR; 5 MW 250-500k; extras 50-80% of boiler
+        cost
+    - url: https://www.ecoprotect.com/cms/de/index.php?cat=Hackgut-Grosskessel
+      gives: 1 MW woodchip boiler 107,500 EUR excl. VAT, price list April 2016, basic plant without feeding
+        system
+  - item: 'Compressed air station: oil-injected screw compressor with integrated refrigerant dryer, ~250
+      Nm3/h (about 30 kW), new, with receiver'
+    unit: EUR per compressor package (about 90 EUR per Nm3/h)
+    value: 22000.0
+    interval:
+    - 14000.0
+    - 35000.0
+    confidence: low
+    basis: 'Only used asking prices were found: Kaeser CSD 102 with dryer, 55 kW, 492 m3/h, 2008, 11,800
+      EUR; Kaeser SK/SX 11-25 units with dryer 3.6-6.5k EUR. I assume new costs about 3x used for a 55
+      kW unit (~35k EUR, ~70 EUR per m3/h). For 250 m3/h the unit price per flow is higher, so ~90 EUR
+      per Nm3/h. Excludes piping and installation (add ~20%). For 500 Nm3/h use ~35-40k, for 50 Nm3/h
+      ~8-10k.'
+    sources:
+    - url: https://www.used-machines.com/gmlp/kaeser+compressor
+      gives: 'Used Kaeser CSD 102 with dryer, 55 kW, 492 m3/h, 2008: 11,800 EUR; SK25T 3,600 EUR'
+    - url: https://www.used-machines.com/gmlp/kaeser+dryer
+      gives: Used Kaeser SK25 SFC 3,900 EUR; SX8 T 3,050 EUR; used asking prices
+    - url: https://www.resale.info/en/kaeser-compressor/
+      gives: Used Kaeser SK25 with tank and dryer 6,500 EUR
+  - item: 'Dust extraction: cartridge/bag filter with fan, rotary valve and controls, 20,000 m3/h (ex
+      ducting)'
+    unit: EUR per filter plant (about 2.3 EUR per m3/h)
+    value: 45000.0
+    interval:
+    - 25000.0
+    - 90000.0
+    confidence: low
+    basis: Fabric filter plants are quoted at 20-80k EUR in a German guide. Catalog cartridge filters
+      up to 12,000-20,000 m3/h list at about 10-17k EUR (basic unit only). A used 20,000 m3/h filter asks
+      15.7k EUR. For seed (organic dust, possible ATEX explosion protection and relief) I take 45k for
+      20,000 m3/h with fan and controls, excluding ducting and installation (add 40-100%). Scale roughly
+      linearly with an exponent of about 0.7 for 5,000-50,000 m3/h.
+    sources:
+    - url: https://dolge-systemtechnik.de/wie-funktioniert-die-entstaubung-in-produktionshallen/
+      gives: Fabric filter plants 20,000-80,000 EUR; dust extraction 15,000-150,000 EUR overall
+    - url: https://www.wlw.de/de/firma/richters-absaug-und-filtertechnik-gmbh-1870771/produkte/patronenfilteranlage-entstaubungsanlage-27139792
+      gives: 'Cartridge filter plant up to 12,000 m3/h: 13,209-17,453 EUR'
+    - url: https://www.wlw.de/de/firma/esta-apparatebau-gmbh-co-kg-342829/produkte/patronenfilter-anlage-fuer-trockene-staeube-26828
+      gives: Cartridge filter plant with fan up to 20,000 m3/h from 10,534 EUR
+    - url: https://www.maschinenfromm.de/aktuell-zum-verkauf/gebraucht_staubfilter_abscheider_k80/
+      gives: Used filter 20,000 m3/h 15,700 EUR asking
+  searched: 'I ran 4 searches: used Kaeser compressors, transformer station costs in German, industrial
+    hot water boilers, and dust extraction costs. I did not find TED or other tender award notices, seed-plant
+    investment reports with utility costs, or Danish-language prices. I found no new-compressor price
+    lists (only used listings), no Danish prices (all German or Swiss, with no Denmark uplift), and no
+    steam boiler prices. I did not fetch any pages; all numbers come from search result snippets.'
+  id: utilities
+  name: Utilities
+  researched: '2026-12-20'
+  model: claude-sonnet-5-5
+- items:
+  - item: Seed counter, optical (Pfeuffer Contador class), lab bench unit
+    unit: EUR per instrument
+    value: 7000.0
+    interval:
+    - 5500.0
+    - 9500.0
+    confidence: medium
+    basis: Ventisec (EU dealer) lists the Pfeuffer counter at EUR 5,915. A US dealer lists the Contador
+      at USD 8,200-9,150 and the Contador 2 at USD 8,800. I converted the US prices at about 0.9 EUR/USD,
+      which gives about EUR 7,400-8,200. Value is set between the EU dealer price and the US list price,
+      with software and extra feed containers added. Prices are new and not inflated, but the list prices
+      may predate 2026.
+    sources:
+    - url: https://en.ventisec.com/products/contador-graos
+      gives: Pfeuffer grain/seed counter, EUR 5,915
+    - url: https://www.hoffmanmfg.com/products/contador-seed-counter/
+      gives: Contador, USD 8,200-9,150
+    - url: https://www.hoffmanmfg.com/products/contador-seed-counter-clone/
+      gives: Contador 2, USD 8,800
+  - item: 'Small instruments: portable moisture meter (Pfeuffer HE 50 class) and manual sample divider
+      (Boerner/riffle); price is per single instrument, near EUR 700-1,000 each'
+    unit: EUR per instrument
+    value: 850.0
+    interval:
+    - 400.0
+    - 2500.0
+    confidence: medium
+    basis: A German dealer lists the HE 50 moisture meter at EUR 719 excl. VAT. Other markets list it
+      at USD 1,200-1,950 and AUD 1,990. An EU dealer lists a Pfeuffer sample divider at EUR 950, and a
+      basic Indian-made Boerner divider costs about USD 500. Value is set at about EUR 850 for either.
+      The upper end covers motorised or larger dividers. A bench-top reference moisture method would cost
+      more and is not covered here.
+    sources:
+    - url: https://agro-center.de/en/grain-moisture-meter-pfeuffer-he-50-lwtxxx000102.html
+      gives: HE 50, EUR 719 excl. VAT (EUR 855.61 incl. VAT), Germany
+    - url: https://www.hoffmanmfg.com/products/portable-moisture-tester-pfeuffer-he50/
+      gives: HE 50, USD 1,200
+    - url: https://www.graintec.com.au/products/he50-moisture-meter
+      gives: HE 50, AUD 1,990 excl. GST
+    - url: https://www.ventisec.com/en/collections/vendors?q=pfeuffer
+      gives: Pfeuffer sample divider, EUR 950
+    - url: https://www.ebay.com/itm/376142485630
+      gives: Boerner divider (India-made), USD 501
+  - item: Germination cabinet / Jacobsen germinator (ISTA-capable, temperature and light controlled),
+      about 100-200 L or 120-180 domes
+    unit: EUR per cabinet
+    value: 8000.0
+    interval:
+    - 3000.0
+    - 15000.0
+    confidence: low
+    basis: No European list price for a seed-testing germinator was found. Chinese germination chambers
+      on Alibaba cost about EUR 600-8,700 and are not ISTA-grade. Professional European units (Rumed,
+      Binder, Jacobsen tables) are my estimate at EUR 6-12k. Value is set mid-range, and no scaling was
+      applied.
+    sources:
+    - url: https://www.alibaba.com/showroom/germination-chamber-price.html
+      gives: Chinese germination chambers EUR 600-8,700 (lower-quality reference)
+    - url: https://rumed.de/en/jacobsen-keimapparate-gb/
+      gives: Rumed Jacobsen germinators exist as models S120 and S180 (no price given)
+  - item: Seed imaging / seed analyser (MARViN-class size and count analyser; multispectral Videometer-class
+      is higher)
+    unit: EUR per instrument
+    value: 22000.0
+    interval:
+    - 14000.0
+    - 80000.0
+    confidence: low
+    basis: Indian dealers list the MARViN CompactLine and ProLine at INR 1.5 million (about EUR 15k, with
+      an Indian dealer margin). A Videometer analyser is listed at INR 5.6 million (about EUR 56k). I
+      assume an EU price of EUR 18-25k for a MARViN-class unit with PC and scale. A multispectral Videometer
+      would be EUR 55-80k. The value is for the MARViN class. Conversion assumes about INR 95-100 per
+      EUR.
+    sources:
+    - url: https://seedstest.com/products/marvin-compact-line
+      gives: MARViN CompactLine, INR 1,500,000
+    - url: https://www.indiamart.com/proddetail/videometer-seed-grain-analyser-23356709912.html
+      gives: Videometer seed analyser, INR 5,600,000
+  - item: Complete seed quality laboratory for a 6,600 t/campaign sugar beet seed plant (about 6-8 germinators
+      or a germination room, 2 counters, 3-4 moisture meters, 2 dividers, 1 imaging system, balances,
+      ovens, benches)
+    unit: EUR per laboratory
+    value: 230000.0
+    interval:
+    - 120000.0
+    - 400000.0
+    confidence: low
+    basis: Built bottom-up from the unit prices above. The instruments add up to about EUR 120-150k. Another
+      50-100k covers balances, drying ovens, a climate room or large germination chambers, furniture,
+      fume hoods, LIMS or PC software and installation. No source gives a complete laboratory price. The
+      quantities are my assumption for a plant with 2 process lines, and I assume a Danish site and new
+      equipment.
+    sources: []
+  searched: I searched for seed germinator and cabinet prices, Pfeuffer Contador seed counter prices,
+    HE 50 moisture meter and sample divider prices, and MARViN, SeedCount and Videometer imaging prices.
+    I found no EU or Danish tender award for a seed laboratory. I found no list price for a European ISTA
+    germinator (Rumed, Binder, Jacobsen table) and no price for a complete laboratory. The imaging prices
+    come from Indian dealers, so they include a dealer margin and currency conversion. The German, Danish
+    and Dutch dealer and tender searches were not done, because the search budget ran out.
+  id: lab
+  name: Seed laboratory
+  researched: '2026-12-20'
+  model: claude-sonnet-5-5
+- items:
+  - item: New insulated steel production hall, 10-12 m clear height, incl. foundations, floor slab and
+      standard building services (electrical, heating, ventilation, fire), no process equipment
+    unit: EUR per m2 of floor area (excl. VAT)
+    value: 1150.0
+    interval:
+    - 850.0
+    - 1600.0
+    confidence: medium
+    basis: 'Danish supplier price lists for 2025-26: production hall 6,500-8,500 DKK/m2 and insulated
+      warehouse 5,500-7,000 DKK/m2 excl. VAT, converted at about 7.46 DKK/EUR, giving roughly 870-1,140
+      and 740-940 EUR/m2. Danish portal range for production halls is 7,000-12,000 DKK/m2 (940-1,610 EUR).
+      German sources give 800-1,500 EUR/m2 for production halls with heavy building services, and about
+      2,000 EUR/m2 (Hessen 2025 average) for factory buildings. The supplier lists assume normal eaves
+      height (about 6 m). I added about 10-20% for 10-12 m clear height, heavier floor and foundations,
+      dust/explosion and fire provisions, and installations typical of seed processing. The value sits
+      slightly above the supplier mid-range. Sources are marketing price guides, not tenders.'
+    sources:
+    - url: https://www.koncepthal.dk/halbyggeri/industrihaller-bygninger
+      gives: 'Danish 2025-26 price table, excl. VAT: production hall 6,500-8,500 DKK/m2; insulated warehouse
+        5,500-7,000 DKK/m2; combined warehouse and office 7,000-10,000 DKK/m2'
+    - url: https://udeogindeliv.dk/hvad-koster-et-halbyggeri-til-erhverv-i-2026/
+      gives: '2026 Denmark: insulated steel hall 5,000-9,000 DKK/m2; production hall 7,000-12,000 DKK/m2'
+    - url: https://hph-totalbyg.dk/industri-erhvervs-og-halbyggeri/halbyggeri/pris-paa-isoleret-hal
+      gives: 'Insulated warehouse, 2,000 m2, 6 m eaves height: from 3,500 DKK/m2 (3,100 without electrical
+        and plumbing). This is the low end.'
+    - url: https://quostra.com/de-de/blog/baukosten-pro-qm/baukosten-gewerbebau
+      gives: 'Germany: production hall with crane runway and complex building services 800-1,500 EUR/m2;
+        halls of 1,000-5,000 m2 about 700-1,100 EUR/m2 net'
+    - url: https://schneidertheissing.de/ratgeber/halle-bauen-kosten
+      gives: 'Hessen 2025 average for new factory and workshop buildings: 2,031 EUR/m2 of usable area;
+        warehouse buildings: 813 EUR/m2'
+  - item: New insulated warehouse hall for raw/pelleted seed storage, 10-12 m clear height, with foundations,
+      floor and basic installations
+    unit: EUR per m2 of floor area (excl. VAT)
+    value: 900.0
+    interval:
+    - 650.0
+    - 1200.0
+    confidence: medium
+    basis: Danish insulated warehouse list prices of 5,500-7,000 DKK/m2 excl. VAT (about 740-940 EUR at
+      7.46 DKK/EUR) and German logistics/warehouse hall ranges of 700-1,200 EUR/m2. The insulated hall
+      from HPH starts at 3,500 DKK/m2 (about 470 EUR) at 6 m height. I raised the value for 10-12 m height,
+      a heavier floor and fire requirements. Large halls (more than 3,000 m2) get scale discounts. Sources
+      are price guides, not tenders.
+    sources:
+    - url: https://www.koncepthal.dk/halbyggeri/industrihaller-bygninger
+      gives: Insulated warehouse hall 5,500-7,000 DKK/m2 excl. VAT (2025-26)
+    - url: https://www.koncepthal.dk/halbyggeri/lagerhal
+      gives: '2025: insulated warehouse construction typically 4,000-8,000 DKK/m2 excl. VAT'
+    - url: https://quostra.com/de-de/blog/baukosten-pro-qm/baukosten-gewerbebau
+      gives: 'Germany: logistics hall 700-1,200 EUR/m2; simple warehouse 250-600 EUR/m2'
+  searched: I ran two searches, in Danish and German, for hall construction prices per m2. I did not find
+    tender award notices (TED) or an actual seed-plant hall cost from KWS, Strube or others. All numbers
+    come from supplier and portal price guides, plus Hessen statistics. None of them gives a price for
+    10-12 m clear height, so I added a surcharge for it myself. The DKK/EUR rate of about 7.46 is my assumption.
+    Prices are 2025-26 and I did not inflate them further.
+  id: building
+  name: Hall per m2
+  researched: '2026-12-20'
+  model: claude-sonnet-5-5
