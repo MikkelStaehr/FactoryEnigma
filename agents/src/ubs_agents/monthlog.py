@@ -39,6 +39,7 @@ from ubs_sim.enums import StaffRole
 SECTIONS = (
     "decisions",
     "rejected",
+    "steering",
     "research",
     "questions",
     "ubs_questions",
@@ -59,6 +60,24 @@ LABELS: dict[str, dict[str, str]] = {
         "summary": "Kort fortalt",
         "decisions": "Beslutninger",
         "rejected": "Afviste beslutninger",
+        "steering": "Styregruppen",
+        "col_order": "Bestilling",
+        "col_pm": "Projektleder",
+        "col_controller": "Controller",
+        "col_deadline": "Frist og luft",
+        "col_budget": "Budget",
+        "col_committee": "Styregruppen",
+        "ans_approve": "godkendt",
+        "ans_reject": "afvist",
+        "ans_none": "ikke forelagt (--no-escalation): controllerens afvisning står",
+        "deadline": (
+            "klar senest r{need} ({what}); seneste bestilling {latest}; luft {slack} "
+            "runde(r); bestilt nu: klar r{ready}"
+        ),
+        "budget": "binder {cost}, reserve {reserve}; frit efter reserven før: {free}",
+        "what_campaign": "C{c} starter",
+        "what_legacy": "gammel linje stopper",
+        "what_supply": "forsyning til bestilte maskiner",
         "research": "Research",
         "questions": "Undringer og åbne spørgsmål",
         "ubs_questions": "Spørgsmål til UBS",
@@ -130,6 +149,24 @@ LABELS: dict[str, dict[str, str]] = {
         "summary": "In short",
         "decisions": "Decisions",
         "rejected": "Rejected decisions",
+        "steering": "Steering committee",
+        "col_order": "Order",
+        "col_pm": "Project manager",
+        "col_controller": "Controller",
+        "col_deadline": "Deadline and slack",
+        "col_budget": "Budget",
+        "col_committee": "Steering committee",
+        "ans_approve": "approved",
+        "ans_reject": "rejected",
+        "ans_none": "not asked (--no-escalation): the controller's rejection stands",
+        "deadline": (
+            "ready by r{need} ({what}); last order round {latest}; slack {slack} "
+            "round(s); ordered now: ready r{ready}"
+        ),
+        "budget": "commits {cost}, reserve {reserve}; free after the reserve before: {free}",
+        "what_campaign": "C{c} starts",
+        "what_legacy": "legacy line stops",
+        "what_supply": "supply for ordered machines",
         "research": "Research",
         "questions": "Open questions",
         "ubs_questions": "Questions for UBS",
@@ -231,6 +268,8 @@ The material is JSON below, after the SPEC and the briefing the team had.
   text, keeping its index; be concise.
 - `research`: for each task id, translate what, why and the result (findings, or why
   nothing was found); be concise.
+- `steering`: for each item (keep the index), translate the project manager's and the
+  controller's reasons; be concise.
 - `summary`: three to five sentences on what the team did this month and why.
 Do not invent anything that is not in the material. Call submit_log.
 
@@ -299,6 +338,7 @@ class Material:
     ubs_questions: list[dict[str, Any]] = field(default_factory=list)
     disagreements: list[dict[str, Any]] = field(default_factory=list)
     discussion: list[dict[str, Any]] = field(default_factory=list)
+    steering: list[dict[str, Any]] = field(default_factory=list)
 
     def for_model(self) -> dict[str, Any]:
         """What the summarizer needs: the texts to translate and prioritize."""
@@ -329,6 +369,14 @@ class Material:
             "ubs_questions": self.ubs_questions,
             "disagreements": self.disagreements,
             "discussion": self.discussion,
+            "steering": [
+                {
+                    "index": s["index"],
+                    "project_manager": s["project_manager"],
+                    "controller": s["controller"],
+                }
+                for s in self.steering
+            ],
         }
 
 
@@ -346,6 +394,21 @@ def gather(work: RoundWork, report: RoundReport) -> Material:
                 "proposed_by": ", ".join(item.proposed_by),
                 "rationale": item.rationale,
                 "seq": i,
+            }
+        )
+    for e in work.escalations:
+        m.steering.append(
+            {
+                "index": len(m.steering),
+                "order": json.dumps(dump_decision(e.item.decision)),
+                "project_manager": e.item.rationale,
+                "controller": e.controller_reason,
+                "deadline": e.deadline,
+                "cost": e.commitment_eur,
+                "reserve": e.reserve_eur,
+                "free": e.free_after_reserve_eur,
+                "answer": e.answer,
+                "reason": e.reason,
             }
         )
     for r in work.rejected:
@@ -472,6 +535,7 @@ def narrative(
     task_ids = {r["task_id"] for r in material.research}
     values = values or {}
     n_ubs = len(material.ubs_questions)
+    n_steering = len(material.steering)
 
     def check(story: LogNarrative) -> list[str]:
         problems = []
@@ -493,6 +557,9 @@ def narrative(
             bad = [i.index for i in items if not 0 <= i.index < size]
             if bad:
                 problems.append(f"{name}: unknown indexes {bad}")
+        bad_steering = [s.index for s in story.steering if not 0 <= s.index < n_steering]
+        if bad_steering:
+            problems.append(f"steering: unknown indexes {bad_steering}")
         unknown = sorted({r.task_id for r in story.research} - task_ids)
         if unknown:
             problems.append(f"research: unknown task ids {unknown}")
@@ -540,6 +607,7 @@ def narrative(
             i for i in story.estimate_rationales if 0 <= i.index < len(material.estimates)
         ]
         story.research = [r for r in story.research if r.task_id in task_ids]
+        story.steering = [s for s in story.steering if 0 <= s.index < n_steering]
         story.ubs_questions = [q for q in story.ubs_questions if 0 <= q.index < n_ubs]
         for q in story.ubs_questions:
             q.affects = [p for p in q.affects if p in values]
@@ -556,6 +624,57 @@ def narrative(
 
 
 # ---------------------------------------------------------------------- render
+
+
+def _what(what: str, t: dict[str, str]) -> str:
+    match = re.fullmatch(r"C(\d+) starts", what)
+    if match:
+        return t["what_campaign"].format(c=match.group(1))
+    if what == "legacy stops":
+        return t["what_legacy"]
+    return t["what_supply"]
+
+
+def _steering_section(material: Material, story: LogNarrative, t: dict[str, str]) -> str:
+    """The orders the steering committee was asked about, and its answers."""
+    if not material.steering:
+        return t["none"]
+    texts = {s.index: s for s in story.steering}
+    rows = []
+    for s in material.steering:
+        d = s["deadline"]
+        translated = texts.get(s["index"])
+        rows.append(
+            [
+                s["order"],
+                translated.project_manager if translated else s["project_manager"],
+                translated.controller if translated else s["controller"],
+                t["deadline"].format(
+                    need=d.need_round,
+                    what=_what(d.need_what, t),
+                    latest=f"r{d.latest}" if d.latest else "-",
+                    slack=d.slack,
+                    ready=d.ready_if_now,
+                ),
+                t["budget"].format(
+                    cost=_eur(s["cost"]) if s["cost"] is not None else "-",
+                    reserve=_eur(s["reserve"]),
+                    free=_eur(s["free"]),
+                ),
+                t[f"ans_{s['answer']}"] if s["answer"] else t["ans_none"],
+                s["reason"] or "-",
+            ]
+        )
+    headers = [
+        t["col_order"],
+        t["col_pm"],
+        t["col_controller"],
+        t["col_deadline"],
+        t["col_budget"],
+        t["col_committee"],
+        t["col_why"],
+    ]
+    return _table(headers, rows)
 
 
 def render(
@@ -606,6 +725,7 @@ def render(
         if rows
         else t["none"]
     )
+    sections["steering"] = _steering_section(material, story, t)
 
     rows = []
     for r in material.research:

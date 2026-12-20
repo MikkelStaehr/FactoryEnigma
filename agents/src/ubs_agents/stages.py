@@ -16,6 +16,7 @@ from typing import Any, Literal
 from ubs_agents.budget import BudgetExceeded
 from ubs_agents.calls import AgentCaller
 from ubs_agents.config import AgentConfig
+from ubs_agents.deadlines import Deadline, item_deadline
 from ubs_agents.estimates import (
     PRICE_AND_LEAD_TIME,
     estimate_problems,
@@ -85,6 +86,37 @@ class ResearchOutcome:
     note: str = ""
 
 
+ORDER_ACTIONS = {"order_machine", "order_utility_unit", "add_buffer", "add_building"}
+
+
+@dataclass
+class Escalation:
+    """An order the project manager decided and the controller rejected, at slack 0 or
+    below to when it is needed: the steering committee (the user) decides."""
+
+    index: int  # in the reviewed decision list
+    item: DecisionItem
+    controller_reason: str
+    deadline: Deadline
+    commitment_eur: float | None
+    reserve_eur: float  # what the order adds to the reserve for estimated prices
+    free_after_reserve_eur: float  # the free budget after the reserve, before the order
+    answer: Literal["approve", "reject"] | None = None  # None: not escalated (flag off)
+    reason: str = ""
+
+    @property
+    def key(self) -> str:
+        d = self.item.decision
+        name = (
+            getattr(d, "machine_id", None)
+            or getattr(getattr(d, "unit", None), "id", None)
+            or getattr(getattr(d, "buffer", None), "id", None)
+            or getattr(getattr(d, "building", None), "id", None)
+            or str(self.index)
+        )
+        return f"r{self.deadline.now:02d}-{name}"
+
+
 @dataclass
 class RoundWork:
     mode: Literal["full", "light"] = "light"
@@ -99,10 +131,27 @@ class RoundWork:
     figures: list[FigureUse] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     research: list[ResearchOutcome] = field(default_factory=list)
+    reviewed: list[DecisionItem] = field(default_factory=list)  # the list the review saw
+    controller_rejected: dict[int, RejectedItem] = field(default_factory=dict)
+    escalations: list[Escalation] = field(default_factory=list)
 
     @property
     def decisions(self) -> list[Any]:
         return [item.decision for item in self.final]
+
+
+def apply_steering(work: RoundWork) -> None:
+    """The steering committee's answers: an approved order goes back into the decision
+    list, in its place; a rejected one stays rejected."""
+    approved = {e.index for e in work.escalations if e.answer == "approve"}
+    if not approved:
+        return
+    for index in approved:
+        rejected = work.controller_rejected.pop(index, None)
+        if rejected is not None and rejected in work.rejected:
+            work.rejected.remove(rejected)
+    still = set(work.controller_rejected)
+    work.final = [item for i, item in enumerate(work.reviewed) if i not in still]
 
 
 def notebook_index(item: str, prefix: str, count: int) -> int | None:
@@ -309,12 +358,18 @@ with the team's working estimate. {notebook_rule} Call submit_decisions."""
 
 REVIEW_TASK = """# Your task: approve or reject spending (round {round})
 Budget: {budget}
-Decisions that cost money (index, decision, commitment, price basis):
+Decisions that cost money (index, decision, commitment, price basis, deadline):
 {items}
-You may approve orders at estimated prices, but only with a reserve: after your
-approvals, the free budget must still cover the reserve for every undelivered item
-bought at an estimated price ({shares} of the estimated price; an estimate without a
-confidence counts as low). {totals}
+Sources were checked by the code before this review: every cited URL was retrieved in
+this run or is in the research catalog. Do not judge sources or whether a figure was
+retrieved. The known facts in the briefing are settled. Judge the money and the timing:
+- the budget and the reserve: you may approve orders at estimated prices, but only with
+  a reserve: after your approvals, the free budget must still cover the reserve for
+  every undelivered item bought at an estimated price ({shares} of the estimated price;
+  an estimate without a confidence counts as low). {totals}
+- whether the price fits the price catalog, and the size of the order;
+- what a rejection costs in time: each item's deadline and slack. At slack 0 or below,
+  a rejection means the item is not ready when it is needed.
 Approve or reject each index, with a reason you would defend to the board.
 Call submit_review with one item per index."""
 
@@ -1168,31 +1223,69 @@ class TeamRound:
         return free_budget_eur(state), need
 
     def review(self, items: list[DecisionItem]) -> list[DecisionItem]:
+        self.work.reviewed = list(items)
         spending = [i for i, it in enumerate(items) if it.decision.action in SPENDING_ACTIONS]
         if not spending:
             return items
         rejected: dict[int, str] = {}
+        own: set[int] = set()  # rejected by the controller's own review
         if self.controller is None:
             rejected = {i: "no controller employed to approve spending" for i in spending}
         else:
-            rejected = self._controller_review(items, spending)
+            rejected, own = self._controller_review(items, spending)
         final = []
         for index, item in enumerate(items):
             if index in rejected:
-                self.work.rejected.append(
-                    RejectedItem(
-                        "controller",
-                        rejected[index],
-                        item.decision.action,
-                        dump_decision(item.decision),
-                        item.proposed_by,
-                    )
+                entry = RejectedItem(
+                    "controller",
+                    rejected[index],
+                    item.decision.action,
+                    dump_decision(item.decision),
+                    item.proposed_by,
                 )
+                self.work.rejected.append(entry)
+                self.work.controller_rejected[index] = entry
             else:
                 final.append(item)
+        self.work.escalations = self._escalations(items, rejected, own)
         return final
 
-    def _controller_review(self, items: list[DecisionItem], spending: list[int]) -> dict[int, str]:
+    def _deadline(self, items: list[DecisionItem], index: int) -> Deadline | None:
+        return item_deadline(self.state, items[index].decision, self._specs(items))
+
+    def _escalations(
+        self, items: list[DecisionItem], rejected: dict[int, str], own: set[int]
+    ) -> list[Escalation]:
+        """Orders the controller itself rejected at slack 0 or below."""
+        shares = self.config.estimate_reserve
+        held = sum(x.reserve_eur for x in open_reserves(self.state, shares))
+        free = free_budget_eur(self.state) - held
+        out = []
+        for i in sorted(own):
+            if items[i].decision.action not in ORDER_ACTIONS:
+                continue
+            deadline = self._deadline(items, i)
+            if deadline is None or deadline.slack > 0:
+                continue
+            reserve = price_reserve("", self._price(items[i], items), shares)
+            out.append(
+                Escalation(
+                    index=i,
+                    item=items[i],
+                    controller_reason=rejected[i],
+                    deadline=deadline,
+                    commitment_eur=self._commitment_eur(items[i], items),
+                    reserve_eur=reserve.reserve_eur if reserve else 0.0,
+                    free_after_reserve_eur=free,
+                )
+            )
+        return out
+
+    def _controller_review(
+        self, items: list[DecisionItem], spending: list[int]
+    ) -> tuple[dict[int, str], set[int]]:
+        """Rejections (index -> reason), and which of them the controller made itself
+        (the rest: no review, or the reserve rule)."""
         assert self.controller is not None
         shares = self.config.estimate_reserve
         budget = self.state.ledger.capex_budget
@@ -1223,9 +1316,11 @@ class TeamRound:
                 basis = f"sourced ({price.source})"
             else:
                 basis = "locked wage rates"
+            deadline = self._deadline(items, i)
+            when = f"; deadline: {deadline.text()}" if deadline is not None else ""
             lines.append(
                 f"- [{i}] {json.dumps(dump_decision(items[i].decision))} -> {cost}; price: "
-                f"{basis}; why: {items[i].rationale}"
+                f"{basis}{when}; why: {items[i].rationale}"
             )
         free_all, need_all = self._after(items, set())
         totals = (
@@ -1266,17 +1361,20 @@ class TeamRound:
                 validate=check,
             )
         except BudgetExceeded:
-            return {i: "not approved: no budget left for the controller's review" for i in spending}
+            none = "not approved: no budget left for the controller's review"
+            return {i: none for i in spending}, set()
         if sub is None:
-            return {i: "not approved: the controller's review failed" for i in spending}
+            return {i: "not approved: the controller's review failed" for i in spending}, set()
         decided = {item.index: item for item in sub.items}
         rejected = {}
+        own = set()
         for i in spending:
             item = decided.get(i)
             if item is None:
                 rejected[i] = "not reviewed by the controller"
             elif not item.approve:
                 rejected[i] = item.reason
+                own.add(i)
         # The reserve rule holds even if the controller's answer breaks it: drop the
         # latest orders at estimated prices until the free budget covers the reserve.
         for i in reversed(spending):
@@ -1288,4 +1386,4 @@ class TeamRound:
                     f"the free budget (EUR {free:,.0f}) does not cover the reserve for "
                     f"estimated prices (EUR {need:,.0f})"
                 )
-        return rejected
+        return rejected, own

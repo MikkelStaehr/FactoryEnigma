@@ -341,7 +341,7 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
 - Every staff member employed in the round is an agent with its own system prompt (responsibilities, expertise and what to be sceptical of). Operators are shift crews, not agents. Roles that are not employed take no part.
 - Consultants are temporary agents with a specialty (`Hire.specialty`). Their paid hours (`hours_per_month`) are booked by the simulator and cap their output tokens.
 - **The project manager makes the final decision.**
-- **Models.** The default model plays every role and stage unless the agent config sets a model per role or per role and stage. The controller runs on the small model for all its calls, and so do the project manager's triage and research plan; the process engineer, the automation/OT engineer and the project manager's proposals, discussion and decision use the default.
+- **Models.** The default model plays every role and stage unless the agent config sets a model per role or per role and stage. The controller runs on the small model for its research, but on the default model for its spending review; the project manager's triage and research plan run on the small model; the process engineer, the automation/OT engineer and the project manager's proposals, discussion and decision use the default.
 - **The controller must approve every decision that costs money:** `order_machine`, `add_buffer`, `add_building`, `order_utility_unit` and `hire`. Unapproved spending is removed and logged. Without a controller, nothing that costs money passes.
 
 ### A round
@@ -379,6 +379,9 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
    - The project manager closes the notebook's open questions that are answered or no longer relevant and its plan items that are done or out of date, by number and with a reason. Numbers that do not exist are sent back for the retry.
    - **Known facts.** The project manager adds facts the team has established (`add_facts`, one sentence with its basis) and closes facts that no longer hold (`close_facts`, F1, F2, ...). There are at most 10, including the agent config's `known_facts`, which every run keeps and which cannot be closed. A decision over the cap is sent back once; new facts still over it are left out and logged. The code keeps the facts, not the summarizer. The briefing shows them as settled, not to be researched or debated again. The first: industrial pelleting lines are built by integrators, there are no public datasheets at this size (research, round 3), and they are ordered on an estimate with a reserve.
 7. **Review.** The controller approves or rejects each decision that costs money, and keeps a reserve for estimated prices (see [Estimates and the reserve](#estimates-and-the-reserve)).
+   - Each order in the review shows its deadline: when it is needed, the last order round, the slack, and the round it is ready if ordered now (see [Order deadlines](#order-deadlines)).
+   - The code has checked the sources before the review, so the controller does not judge them. It judges the money and the timing, and treats the known facts as settled.
+   - **Steering committee.** If the controller itself rejects an order that the project manager decided, and the order's slack is 0 or below, the run stops before the simulation and asks the user (the steering committee). It shows the order, both reasons, the deadline and slack, and the effect on the budget. The user answers approve or reject, with a reason. An approved order goes back into the decision list, in its place. The question and the answer go into the month log under "Styregruppen". In a terminal the run asks there; without one, it writes the question to `runs/<run_id>/steering/` and waits for `ubs-agents steer <run_id> godkend|afvis --begrundelse "..."`. With `--no-escalation` nobody is asked and the controller's rejection stands, so runs without the user still work.
 8. **Simulation.** `simulate_round` plays the month with the approved list.
 9. **Log and notebook.** The month log is written. The shared notebook (plan, open questions, assumptions, earlier decisions) drops the items the project manager closed, then takes in the round. It keeps at most 10 plan items and 10 open questions (configurable), the most important first, and is trimmed to its token limit.
 
@@ -400,6 +403,10 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
 - **How it grows.** After each agent's research call, the summarizer model extracts every page the agent fetched, from the full page (a PDF as a document). It keeps at most 12 products per page, the ones closest to the plant, and names the others in the notes. Pages without technical data are kept too, so they are not fetched again. An extract that is cut off at the output limit, also after its retry, is not saved: a partial extract would tell the team not to fetch the page.
 - **How it is used.** The briefing shows the entries for steps that still need equipment (a step drops out once a line of it has machines), and the pages read without technical data. Catalog URLs are valid sources, and count as fetched datasheets, without a new fetch.
 - **Fetching again.** An agent fetches a catalog page again only if something specific is missing in its extract, and lists the page with what was missing. The page is then extracted again with that in focus. A catalog page fetched again without a reason is noted in the month log and its extract is kept.
+
+### Order deadlines
+
+The code computes them from each item's lead time and commissioning, with installation on delivery. A campaign step's new equipment is needed by the first round of each coming campaign; a year-round step's by the round its legacy line stops; a supply unit by the first round an ordered machine would lack it (at the latest by the next campaign). The briefing states them as facts (see [A round](#a-round)), and the controller's review shows them per order.
 
 ### Price catalog
 
@@ -471,6 +478,7 @@ There is one log per round, stored in the database and as `runs/<run_id>/log/rou
 
 - decisions, and who proposed them
 - rejected decisions (by the project manager, controller, validation or simulator) with reasons
+- the steering committee ("Styregruppen"): each escalated order, the project manager's and the controller's reasons, the deadline and slack, the budget effect, and the answer with its reason
 - research: each task (who, what, why), its status (found, partial, nothing found, not done), the result, the search queries and the sources
 - open questions: at most 8, most important first, with duplicates merged and nothing the SPEC or the briefing already answers
 - questions for UBS: the team's new questions with their id, the estimate meanwhile and the model values they affect. Questions already in `data/questions_for_ubs.md` are named by their id.

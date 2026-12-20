@@ -8,6 +8,9 @@ models:
     controller: claude-haiku-5-5    # research (proposals) and the spending review
   stages:                           # per role and stage, over the role's model
     project_manager: {triage: claude-haiku-5-5, research_plan: claude-haiku-5-5}
+    # The controller's spending review: on Haiku it judged sources it cannot see and
+    # ignored the known facts and deadlines (round 7).
+    controller: {review: claude-sonnet-5-5}
     # The project manager's proposals, discussion and decision stay on the default;
     # so do the process engineer and the automation/OT engineer.
 

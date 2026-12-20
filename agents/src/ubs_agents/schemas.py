@@ -301,6 +301,14 @@ class IndexedText(BaseModel):
     text: str
 
 
+class SteeringText(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    index: int
+    project_manager: str = Field(description="The project manager's reason, translated")
+    controller: str = Field(description="The controller's reason, translated")
+
+
 class ResearchText(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
@@ -334,6 +342,7 @@ class LogNarrative(Submission):
     rejection_reasons: list[IndexedText] = []
     estimate_rationales: list[IndexedText] = []
     research: list[ResearchText] = []
+    steering: list[SteeringText] = []
 
 
 class AnswerChange(BaseModel):

@@ -1,4 +1,4 @@
-"""Command line: ubs-agents run | resume | apply-answers | diagnose-web |
+"""Command line: ubs-agents run | resume | steer | apply-answers | diagnose-web |
 build-price-catalog | db init."""
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from ubs_agents.orchestrator import (
 from ubs_agents.research_catalog import PRICES_FILE
 from ubs_agents.scenario_values import catalog
 from ubs_agents.sources import SourceRegistry
+from ubs_agents.steering import terminal_steering
 from ubs_agents.store.base import DB_ENV, open_store
 from ubs_agents.store.records import RunRecord
 from ubs_agents.ubs_questions import QuestionsFile
@@ -248,6 +249,20 @@ def build_price_catalog(args: argparse.Namespace) -> int:
     return 0 if all(not o.problem for o in outcomes) else 1
 
 
+def steer(args: argparse.Namespace) -> int:
+    from ubs_agents import steering
+
+    try:
+        path = steering.answer(
+            args.runs_dir, args.run_id, args.verdict, args.begrundelse, args.item
+        )
+    except (ValueError, LookupError) as exc:
+        print(f"Intet svar skrevet: {exc}")
+        return 1
+    print(f"Styregruppens svar er skrevet ({_display(path)}); kørslen fortsætter.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ubs-agents", description="UBS Greenfield Sim agents")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -265,6 +280,11 @@ def main(argv: list[str] | None = None) -> int:
     resume_cmd.add_argument("--rounds", type=int, help="new total number of rounds")
 
     for cmd in (run_cmd, resume_cmd):
+        cmd.add_argument(
+            "--no-escalation",
+            action="store_true",
+            help="do not ask the steering committee: the controller's rejection stands",
+        )
         cmd.add_argument("--config", type=Path, help="agent config YAML")
         cmd.add_argument("--runs-dir", type=Path, default=Path("runs"))
         cmd.add_argument("--mock", action="store_true", help="mock LLM: no API calls, no cost")
@@ -322,6 +342,15 @@ def main(argv: list[str] | None = None) -> int:
     price_cmd.add_argument("--runs-dir", type=Path, default=REPO_ROOT / "runs")
     price_cmd.add_argument("--mock", action="store_true", help="mock LLM: no API calls")
 
+    steer_cmd = commands.add_parser(
+        "steer", help="answer the steering committee's question a waiting run asks"
+    )
+    steer_cmd.add_argument("run_id")
+    steer_cmd.add_argument("verdict", choices=["godkend", "afvis", "approve", "reject"])
+    steer_cmd.add_argument("--begrundelse", "--reason", dest="begrundelse", required=True)
+    steer_cmd.add_argument("--item", help="the question's key, when several wait")
+    steer_cmd.add_argument("--runs-dir", type=Path, default=Path("runs"))
+
     db_cmd = commands.add_parser("db", help="database commands")
     db_cmd.add_argument("action", choices=["init"])
 
@@ -343,6 +372,8 @@ def main(argv: list[str] | None = None) -> int:
         return diagnose_web(args)
     if args.command == "build-price-catalog":
         return build_price_catalog(args)
+    if args.command == "steer":
+        return steer(args)
 
     config = AgentConfig.load(args.config)
     if args.language:
@@ -356,6 +387,7 @@ def main(argv: list[str] | None = None) -> int:
         on_round=_print_round,
         questions_file=None if args.mock else QUESTIONS_PATH,
         catalog_dir=None if args.mock else CATALOG_PATH,
+        steering=None if args.no_escalation else terminal_steering(args.runs_dir),
     )
     if not args.mock:
         waiting = QuestionsFile.load(QUESTIONS_PATH).pending()

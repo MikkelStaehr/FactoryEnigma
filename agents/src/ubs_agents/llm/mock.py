@@ -440,6 +440,14 @@ class MockLLM:
             "decision_rationales": translated("decisions"),
             "rejection_reasons": translated("rejections"),
             "estimate_rationales": translated("estimates"),
+            "steering": [
+                {
+                    "index": s["index"],
+                    "project_manager": f"(da) {s['project_manager']}",
+                    "controller": f"(da) {s['controller']}",
+                }
+                for s in material.get("steering", [])
+            ],
             "research": [
                 {
                     "task_id": r["task_id"],

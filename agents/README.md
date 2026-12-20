@@ -19,6 +19,11 @@ uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 1 --s
 # refused the account (status account_blocked) once the account works again
 uv run --project agents ubs-agents resume <run_id> --max-usd 10
 
+# The steering committee: a run asks when the controller rejects an order the project
+# manager decided at slack 0 or below. In a terminal it asks there; otherwise answer with
+uv run --project agents ubs-agents steer <run_id> godkend --begrundelse "..."
+# (--no-escalation on run/resume lets the controller's rejection stand)
+
 # Show which model values UBS's answers change (nothing changes), then make exactly those changes
 uv run --project agents ubs-agents apply-answers
 uv run --project agents ubs-agents apply-answers --apply

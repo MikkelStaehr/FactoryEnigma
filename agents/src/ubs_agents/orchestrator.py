@@ -27,7 +27,8 @@ from ubs_agents.roles import active_agents
 from ubs_agents.scenario_values import ScenarioValue, catalog, format_number
 from ubs_agents.schemas import Notebook, TextSubmission
 from ubs_agents.sources import RetrievedSource, SourceRegistry, normalize
-from ubs_agents.stages import TeamRound
+from ubs_agents.stages import RoundWork, TeamRound, apply_steering
+from ubs_agents.steering import Steering
 from ubs_agents.store.base import Store
 from ubs_agents.store.records import RoundRecord, RoundReportRecord, RunRecord, now
 from ubs_agents.ubs_questions import QuestionsFile
@@ -111,6 +112,7 @@ class Orchestrator:
         on_round: Callable[[RoundSummary], None] | None = None,
         questions_file: Path | None = None,
         catalog_dir: Path | None = None,
+        steering: Steering | None = None,
     ) -> None:
         self.config = config
         self.llm = llm
@@ -121,6 +123,9 @@ class Orchestrator:
         self.questions_file = questions_file
         # The shared data/research_catalog; None keeps a catalog per run (mock runs, tests).
         self.catalog_dir = catalog_dir
+        # The steering committee for escalated orders; None lets the controller's
+        # rejection stand (--no-escalation, tests).
+        self.steering = steering
 
     def catalog_path(self, run_id: str) -> Path:
         return self.catalog_dir or self.runs_dir / run_id / "research_catalog"
@@ -233,6 +238,23 @@ class Orchestrator:
             self.store.save_run(run)
         return run
 
+    def _escalate(self, run: RunRecord, work: RoundWork) -> None:
+        """Ask the steering committee about the escalated orders, before the simulation."""
+        if not work.escalations:
+            return
+        if self.steering is None:
+            work.notes += [
+                f"steering committee not asked (--no-escalation): the controller's rejection "
+                f"of {e.key} stands"
+                for e in work.escalations
+            ]
+            return
+        for esc in work.escalations:
+            esc.answer, esc.reason = self.steering(esc, run.id)
+            verdict = "approved" if esc.answer == "approve" else "rejected"
+            work.notes.append(f"steering committee {verdict} {esc.key}: {esc.reason}")
+        apply_steering(work)
+
     def _caller(
         self,
         run: RunRecord,
@@ -304,6 +326,7 @@ class Orchestrator:
             self.store.add_messages(caller.records)
             caller.records = []
 
+        self._escalate(run, work)
         new_state, new_report = simulate_round(state, work.decisions, seed=run.seed)
 
         material = monthlog.gather(work, new_report)
