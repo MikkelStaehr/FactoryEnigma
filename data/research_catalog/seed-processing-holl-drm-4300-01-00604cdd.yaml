@@ -1,0 +1,49 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: DRM-4300-01
+  kind: Conditioned Seed Dryer (insulated cabinet with dehumidified-air drying, for seed drums, rotary
+    drying unit or fluidized bed pellet drying)
+  stages:
+  - storage
+  - automation
+  figures:
+  - name: capacity, seed in drums
+    value: 10.0
+    unit: kg
+    note: range minimum; page gives 10-150 kg seed in drums
+  - name: capacity, seed in drums
+    value: 150.0
+    unit: kg
+    note: range maximum; page gives 10-150 kg seed in drums
+  - name: capacity, pellets
+    value: 2.5
+    unit: million pellets
+    note: range minimum; page gives 2.5 million - 120 litres pellets
+  - name: capacity, pellets
+    value: 120.0
+    unit: litres
+    note: range maximum; page gives 2.5 million - 120 litres pellets
+  - name: dehumidification capacity
+    value: 18.0
+    unit: litres/h
+    note: heat pump, refrigerant based, with heat recovery
+  - name: number of individually controlled cabinets
+    value: 1.0
+    unit: '-'
+    note: ''
+notes: 'Product page for the DRM-4300-01 Conditioned Seed Dryer, the page''s example model for drying
+  medium seed lots (e.g. Solanaceae, Cucurbitaceae) with dehumidified air. Operation is automated via
+  HMI; temperature below and above the seed bed, and humidity above the bed, are measured and controlled;
+  ventilation speed is adjustable. Seed station: production and processing. Page gives a capacity range
+  only in seed-drum and pellet terms, not per hour; no kW, dimensions, weight, air flow, temperature range,
+  price, lead time, ATEX rating or regional availability. The page lists a brochure download but no technical
+  datasheet in the text. Page also notes the dryer can follow disinfection, priming or pelleting. Regional
+  offices: USA, China, Vietnam; headquarters Enkhuizen, Netherlands.'
+id: seed-processing-holl-drm-4300-01-00604cdd
+url: https://www.seedprocessing.com/equipment/drm-4300-01/
+title: DRM-4300-01 - Seed Processing
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 6
+agent_id: S-PE
+pdf: false

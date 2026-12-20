@@ -1,0 +1,78 @@
+supplier: Andrews Sykes Group PLC
+products:
+- model: 1500kW Packaged Boiler
+  kind: packaged low pressure hot water boiler (containerised, hire unit)
+  stages:
+  - utilities
+  figures:
+  - name: nominal heating duty
+    value: 1500.0
+    unit: kW
+    note: ''
+  - name: power supply
+    value: 415.0
+    unit: V
+    note: 3 phase N+E 50 Hz, run 27 A
+  - name: running current
+    value: 27.0
+    unit: A
+    note: 415 V 3 ph N+E 50 Hz
+  - name: noise level (max)
+    value: 47.0
+    unit: dBA
+    note: at 10 metres
+  - name: noise level (LWA)
+    value: 61.0
+    unit: LWA
+    note: at 10 metres
+  - name: weight
+    value: 8900.0
+    unit: kg
+    note: ''
+  - name: dimensions length
+    value: 6.058
+    unit: m
+    note: L x W x H, without flue (6,058 x 2,438 x 2,900 mm)
+  - name: dimensions width
+    value: 2.438
+    unit: m
+    note: without flue
+  - name: dimensions height
+    value: 2.9
+    unit: m
+    note: without flue
+  - name: average power consumption
+    value: 11.2
+    unit: kW/h
+    note: as stated on page
+  - name: fuel consumption, winter average heating
+    value: 67.5
+    unit: l/h
+    note: ''
+  - name: fuel consumption, summer average heating
+    value: 45.0
+    unit: l/h
+    note: ''
+  - name: fuel consumption, peak average heating
+    value: 120.0
+    unit: l/h
+    note: ''
+  - name: LPHW connection size (flow and return)
+    value: 100.0
+    unit: mm
+    note: DN100 PN16 flange
+notes: 'Product page for a hire boiler, not a process machine; it has no relevance to seed-line process
+  equipment beyond plant utilities. Fuel is gas oil, IHO or natural gas (gas needs modification for mains
+  supply). Control: automatic thermostat. Plug: BS4343 5 pin 32 A. 3-stage burner. Housed in vandal-proof
+  container with pumps, valves, heat exchanger and controls. No price, no ATEX information, no flow temperature
+  or pressure rating given. Page sells UK hire (business customers only); Andrews Sykes is a UK hire company
+  with a Wednesbury head office. Page cites ''Immediate Despatch'' and ''4 hour rapid delivery'' (service
+  claims, not technical data). Spec sheet and user manual PDFs exist but were not fetched.'
+id: andrews-sykes-group-1500kw-packaged-boiler-73621552
+url: https://www.andrews-sykes.com/boilers/packaged-boilers/1500kw-packaged-boiler/
+title: 1500kW Packaged Boiler Hire | Flexible Rental
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 6
+agent_id: S-OT
+pdf: false

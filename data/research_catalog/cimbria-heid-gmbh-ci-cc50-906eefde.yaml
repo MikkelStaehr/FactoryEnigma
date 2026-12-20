@@ -1,0 +1,95 @@
+supplier: Cimbria Heid GmbH (Cimbria brand, Stockerau, Austria)
+products:
+- model: CC50
+  kind: Centricoater (liquid seed coating machine)
+  stages:
+  - coating
+  - automation
+  - utilities
+  figures:
+  - name: mixing drum size (referred to wheat)
+    value: 50.0
+    unit: kg
+    note: batch size
+  - name: capacity (referred to wheat)
+    value: 8.5
+    unit: t/h
+    note: maximum
+  - name: dosing of slurries time
+    value: 5.0
+    unit: s
+    note: range min, 5..15 s
+  - name: dosing of slurries time
+    value: 15.0
+    unit: s
+    note: range max
+  - name: mixing after dosing time
+    value: 5.0
+    unit: s
+    note: range min, 5..10 s
+  - name: mixing after dosing time
+    value: 10.0
+    unit: s
+    note: range max
+  - name: discharging seed time
+    value: 5.0
+    unit: s
+    note: range min, 5..10 s
+  - name: discharging seed time
+    value: 10.0
+    unit: s
+    note: range max
+  - name: main power supply
+    value: 10.0
+    unit: kW
+    note: appr., standard; 3/N/PE 400 V 50 Hz, min. 32 A
+  - name: air volume requirement
+    value: 300.0
+    unit: m3/h
+    note: at dP 1.5 kPa
+  - name: pneumatic air requirement
+    value: 2.0
+    unit: Nm3/h
+    note: at 6 bar nominal
+  - name: slurry pump capacity (D15)
+    value: 55.0
+    unit: l/h
+    note: range min, 55..180 l/h
+  - name: slurry pump capacity (D15)
+    value: 180.0
+    unit: l/h
+    note: range max
+  - name: scale accuracy
+    value: 0.25
+    unit: '%'
+    note: +/- referred to max. weight
+  - name: length
+    value: 1600.0
+    unit: mm
+    note: ''
+  - name: width (without PD)
+    value: 1000.0
+    unit: mm
+    note: ''
+  - name: height (standard)
+    value: 2100.0
+    unit: mm
+    note: ''
+  - name: net weight
+    value: 1000.0
+    unit: kg
+    note: ''
+notes: 'Datasheet 104.12.06, dated 2021 September, industry use, fully automated PLC-controlled Centricoater
+  with load-cell scale, touch display, GSM/LAN modem for remote maintenance. Options: beltfeeder for scale,
+  sideable scale, glass cylinder 1.0 l, power feeder ø48 mm, sampletaker. Aspiration spout provided but
+  aspiration system must be supplied locally. Not stated: ATEX rating, price, lead time, regional availability.
+  Page says technical data can vary with machine composition. Industrial scale machine (not lab or pilot).
+  Capacity figure refers to wheat; values for other crops not given.'
+id: cimbria-heid-gmbh-ci-cc50-906eefde
+url: https://www.cimbria.com/content/dam/public/grain-and-protein/cimbria/data-sheets/centricoater/automatic/Centricoater_CC50_Datasheet_EN.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 5
+agent_id: S-PE
+pdf: true

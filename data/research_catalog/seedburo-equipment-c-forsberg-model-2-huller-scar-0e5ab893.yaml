@@ -1,0 +1,46 @@
+supplier: Seedburo Equipment Company
+products:
+- model: Forsberg Model 2 Huller/Scarifier (with aspiration, SKU MODEL2A)
+  kind: huller/scarifier with aspiration
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: motor power
+    value: 5.0
+    unit: HP
+    note: TEFC 3-phase motor; voltage and Hz to be specified by buyer
+  - name: price
+    value: 21562.0
+    unit: USD
+    note: list price on web shop, US region
+- model: Forsberg Model 2 Huller/Scarifier less aspiration (SKU MODEL2)
+  kind: huller/scarifier
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: motor power
+    value: 5.0
+    unit: HP
+    note: TEFC 3/60/230, 460 or 575 V motor; buyer to advise voltage and Hz
+  - name: price
+    value: 19022.0
+    unit: USD
+    note: list price on web shop, US region
+notes: 'Laboratory/small-scale seed huller-scarifier for seed sample work (listed among seed testing equipment),
+  not an industrial line; no capacity (t/h or kg/h), dimensions, weight, air flow (m3/h) or fan power
+  is given on the page. Product literature PDF is linked but not included in the fetched content. Hulling
+  cylinder options: Perf-grip, Linard, Urethane (replacement cylinders priced at USD 3,021 and 3,056).
+  Required crating: domestic USD 267, export USD 534. Features: all-steel construction, settling chamber
+  and exhaust fan, variable speed drive, feed control hopper, adjustable air control. Hulls/scarifies
+  clover, grass, lespedeza, millet, alfalfa, barley, birdsfoot trefoil, budzu. No ATEX rating stated.
+  Sold by Seedburo (Des Plaines, IL, USA), prices in USD, sales page shows ''Sold out'' status and shipping
+  calculated at checkout; the page''s country list includes Barbados, Canada, Mexico, Pakistan, Peru and
+  United States.'
+id: seedburo-equipment-c-forsberg-model-2-huller-scar-0e5ab893
+url: https://seedburo.com/products/forsberg-model-2-huller-scarifier
+title: Forsberg Model 2 Huller/Scarifier
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 4
+agent_id: S-PM
+pdf: false

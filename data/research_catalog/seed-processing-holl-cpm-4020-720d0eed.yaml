@@ -1,0 +1,38 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: CPM-4020
+  kind: seed brushing machine (seed polishing / de-bearding, continuous)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, continuous brushing/polishing
+    value: 20.0
+    unit: kg/h
+    note: specification table lower value
+  - name: capacity, continuous brushing/polishing
+    value: 500.0
+    unit: kg/h
+    note: specification table upper value; body text states 50 to 500 kg/h
+  - name: polishing cycle time
+    value: 60.0
+    unit: s
+    note: continuous polishing cycle, depends on seed type and treatment
+  - name: number of fractions
+    value: 2.0
+    unit: '-'
+    note: ''
+notes: Industrial-scale continuous machine for commercial seed lots (vegetables and field crops such as
+  tomato, chicory, maple, ash, eucalyptus, fennel, carrot, barley, spinach, beet, cucumber, squash). Page
+  gives capacity 20-500 kg/h in the specification but 50-500 kg/h in the body text; the two are inconsistent.
+  Process type continuous, operator control automated, method brushes; optional automatic feeder and HMI
+  recipe control. Fine dust extraction from the top side. No kW, dimensions, weight, air volume, ATEX
+  rating, or price given. Page lists no separate model variants. Regional availability not stated. Page
+  is a product page with a contact form; the cookie and disclaimer sections are boilerplate.
+id: seed-processing-holl-cpm-4020-720d0eed
+url: https://www.seedprocessing.com/equipment/cpm-4020/
+title: CPM-4020 - Seed Processing
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 4
+agent_id: S-PM
+pdf: false

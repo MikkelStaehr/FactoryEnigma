@@ -1,0 +1,116 @@
+supplier: MMCTECH
+products:
+- model: SPFT-0100
+  kind: continuous dry friction polisher
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, polishing (beans), min
+    value: 13200.0
+    unit: lb/h
+    note: clean, dry, size-graded product; page gives about 220 bushels/h at 60 lb
+  - name: capacity, polishing (beans), max
+    value: 15400.0
+    unit: lb/h
+    note: clean, dry, size-graded product; page gives about 257 bushels/h at 60 lb
+  - name: capacity, polishing (beans), min
+    value: 6.0
+    unit: t/h
+    note: clean, dry, size-graded product
+  - name: capacity, polishing (beans), max
+    value: 7.0
+    unit: t/h
+    note: clean, dry, size-graded product
+  - name: capacity, polishing (corn), min
+    value: 13200.0
+    unit: lb/h
+    note: clean, dry, size-graded product; page gives about 236 bushels/h at 56 lb
+  - name: capacity, polishing (corn), max
+    value: 15400.0
+    unit: lb/h
+    note: clean, dry, size-graded product; page gives about 275 bushels/h at 56 lb
+  - name: capacity, polishing (corn), min
+    value: 6.0
+    unit: t/h
+    note: clean, dry, size-graded product
+  - name: capacity, polishing (corn), max
+    value: 7.0
+    unit: t/h
+    note: clean, dry, size-graded product
+  - name: capacity, polishing (mung beans), min
+    value: 11000.0
+    unit: lb/h
+    note: clean, dry, size-graded product
+  - name: capacity, polishing (mung beans), max
+    value: 13200.0
+    unit: lb/h
+    note: clean, dry, size-graded product
+  - name: capacity, polishing (mung beans), min
+    value: 5.0
+    unit: t/h
+    note: clean, dry, size-graded product
+  - name: capacity, polishing (mung beans), max
+    value: 6.0
+    unit: t/h
+    note: clean, dry, size-graded product
+  - name: capacity, polishing (sunflower seed), min
+    value: 8800.0
+    unit: lb/h
+    note: clean, dry, size-graded product
+  - name: capacity, polishing (sunflower seed), max
+    value: 11000.0
+    unit: lb/h
+    note: clean, dry, size-graded product
+  - name: capacity, polishing (sunflower seed), min
+    value: 4.0
+    unit: t/h
+    note: clean, dry, size-graded product
+  - name: capacity, polishing (sunflower seed), max
+    value: 5.0
+    unit: t/h
+    note: clean, dry, size-graded product
+  - name: drive motor power
+    value: 7.4
+    unit: HP
+    note: page also gives 5.5 kW
+  - name: aspirator motor power
+    value: 3.0
+    unit: HP
+    note: page also gives 2.2 kW
+  - name: machine length
+    value: 3.04
+    unit: m
+    note: page gives 120 in
+  - name: polishing body length
+    value: 2.02
+    unit: m
+    note: page gives 80 in
+  - name: machine width
+    value: 0.84
+    unit: m
+    note: page gives 33 in
+  - name: total height
+    value: 2.28
+    unit: m
+    note: page gives 90 in
+  - name: working height
+    value: 1.42
+    unit: m
+    note: page gives 56 in
+notes: 'Product page for one machine, the SPFT-0100 continuous dry friction polisher (industrial seed
+  line scale, about 4 to 7 t/h by crop). Drive motor 5.5 kW and aspirator 2.2 kW are given in the page''s
+  kW figures too. Electrical supply: 208/240/380/460/480 VAC, 3 phase, 50/60 Hz. Capacities are for clean,
+  dry, size-graded product and vary with crop, moisture, surface dirt and finish. Not given: price (metadata
+  lists USD but no price shown), weight, air volume for the aspirator, dust connection size, ATEX rating,
+  lead time, regional availability. Technical documents (drawings, motor list, wear-parts list) are sent
+  on request. Rated figures for chickpeas, cowpeas, popcorn and pumpkin seed are mentioned as quoted only,
+  with no numbers given. Page also references related polishers (SPGT-0100 glossy, SPBT batch, SPOT-0100
+  oil) which have no data on this page and were not extracted.'
+id: mmctech-spft-0100-d2dd22d4
+url: https://mmctech.us/products/continuous-friction-polisher/
+title: Friction Polisher SPFT-0100, 15,400 Lb/h Beans | MMCTECH
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 4
+agent_id: S-PM
+pdf: false

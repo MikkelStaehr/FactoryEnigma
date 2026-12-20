@@ -1,0 +1,104 @@
+supplier: Cimbria Heid GmbH (Cimbria, 2000 Stockerau, Austria)
+products:
+- model: GA 310
+  kind: gravity separator
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, corn, wheat, soybeans
+    value: 15.0
+    unit: t/h
+    note: ''
+  - name: capacity, beans
+    value: 7.5
+    unit: t/h
+    note: ''
+  - name: capacity, clover
+    value: 5.0
+    unit: t/h
+    note: ''
+  - name: capacity, coffee (green)
+    value: 12.0
+    unit: t/h
+    note: ''
+  - name: screen area
+    value: 5.4
+    unit: m2
+    note: ''
+  - name: fan drive motor power (standard)
+    value: 15.0
+    unit: kW
+    note: ''
+  - name: reciprocating drive motor power (standard)
+    value: 1.1
+    unit: kW
+    note: ''
+  - name: air requirements
+    value: 550.0
+    unit: m3/min
+    note: ''
+  - name: length
+    value: 3.875
+    unit: m
+    note: ''
+  - name: width
+    value: 2.1
+    unit: m
+    note: ''
+  - name: height
+    value: 1.71
+    unit: m
+    note: ''
+  - name: net weight of separator
+    value: 2440.0
+    unit: kg
+    note: ''
+  - name: dynamic loading PH (at 6-10 Hz)
+    value: 750.0
+    unit: N (+/-)
+    note: ''
+  - name: dynamic loading PV (at 6-10 Hz)
+    value: 420.0
+    unit: N (+/-)
+    note: ''
+- model: Intake dust-aspiration hopper (3a)
+  kind: dust aspiration hopper
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: air requirement
+    value: 12.0
+    unit: m3/min
+    note: 300 Pa
+- model: Partial dust hood (3b)
+  kind: dust hood
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: air requirement
+    value: 270.0
+    unit: m3/min
+    note: 300 Pa
+- model: Full dust hood (3c)
+  kind: dust hood
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: air requirement
+    value: 600.0
+    unit: m3/min
+    note: 300 Pa
+notes: Datasheet 104.05.06, dated 2021 September, for the GA 310 gravity separator, use stated as industry.
+  Industrial-scale machine; the page gives no ATEX rating, no price, no lead time, no regional availability.
+  Capacity values are as listed by crop. Ancillary units shown in the diagram (SP 18 electro-magnetic
+  feeder, intake pre-storage hopper, cyclofan, exhaust fan, dust cyclone) have no figures on the page,
+  apart from the air requirements above. Page says technical data may vary due to development or machine
+  composition. Dimensions converted from mm to m.
+id: cimbria-heid-gmbh-ci-ga-310-c947969d
+url: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Gravity_Separator_GA310_Datasheet_EN.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 5
+agent_id: S-PE
+pdf: true

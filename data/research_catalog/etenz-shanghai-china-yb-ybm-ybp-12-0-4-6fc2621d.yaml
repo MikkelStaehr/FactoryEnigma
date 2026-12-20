@@ -1,0 +1,260 @@
+supplier: ETENZ (Shanghai, China; manufacturer of prefabricated enclosures and electrical integration)
+products:
+- model: YB□ / YBM / YBP-12/0.4
+  kind: compact substation, fully segregated compartments (MV, transformer and LV in one enclosure)
+  stages:
+  - utilities
+  figures:
+  - name: rated voltage, MV equipment
+    value: 7.2
+    unit: kV
+    note: 7.2 / 12 kV rating
+  - name: rated voltage, MV equipment
+    value: 12.0
+    unit: kV
+    note: 7.2 / 12 kV rating
+  - name: voltage ratio
+    value: 6.0
+    unit: kV
+    note: 6/0.4 kV primary
+  - name: voltage ratio
+    value: 10.0
+    unit: kV
+    note: 10/0.4 kV primary
+  - name: transformer capacity, minimum
+    value: 50.0
+    unit: kVA
+    note: clustered layout
+  - name: transformer capacity, maximum
+    value: 1250.0
+    unit: kVA
+    note: in-line layout
+  - name: primary side current
+    value: 200.0
+    unit: A
+    note: min
+  - name: primary side current
+    value: 630.0
+    unit: A
+    note: max
+  - name: secondary side current
+    value: 100.0
+    unit: A
+    note: min
+  - name: secondary side current
+    value: 3000.0
+    unit: A
+    note: max
+  - name: overall dimensions, in line 200-630 kVA (L x W x H)
+    value: 4.14
+    unit: m
+    note: 4.140 x 2.590 x 2.320 m
+  - name: overall dimensions, in line 200-630 kVA (L x W x H)
+    value: 2.59
+    unit: m
+    note: 4.140 x 2.590 x 2.320 m
+  - name: overall dimensions, in line 200-630 kVA (L x W x H)
+    value: 2.32
+    unit: m
+    note: 4.140 x 2.590 x 2.320 m
+  - name: overall dimensions, in line 800-1250 kVA (L x W x H)
+    value: 5.184
+    unit: m
+    note: 5.184 x 2.500 x 2.626 m
+  - name: overall dimensions, in line 800-1250 kVA (L x W x H)
+    value: 2.5
+    unit: m
+    note: 5.184 x 2.500 x 2.626 m
+  - name: overall dimensions, in line 800-1250 kVA (L x W x H)
+    value: 2.626
+    unit: m
+    note: 5.184 x 2.500 x 2.626 m
+  - name: overall dimensions, clustered 50-400 kVA (L x W x H)
+    value: 2.5
+    unit: m
+    note: 2.500 x 2.400 x 2.320 m
+  - name: overall dimensions, clustered 50-400 kVA (L x W x H)
+    value: 2.4
+    unit: m
+    note: 2.500 x 2.400 x 2.320 m
+  - name: overall dimensions, clustered 50-400 kVA (L x W x H)
+    value: 2.32
+    unit: m
+    note: 2.500 x 2.400 x 2.320 m
+  - name: ambient temperature, minimum
+    value: -25.0
+    unit: °C
+    note: segregated compartments
+  - name: ambient temperature, maximum
+    value: 40.0
+    unit: °C
+    note: segregated compartments
+  - name: altitude, maximum
+    value: 1000.0
+    unit: m
+    note: above this agreed when ordering
+  - name: wind speed, maximum
+    value: 35.0
+    unit: m/s
+    note: segregated compartments
+- model: ZBW-40.5
+  kind: compact substation, multi-box station (35 kV, one to three boxes joined by cable)
+  stages:
+  - utilities
+  figures:
+  - name: rated voltage, MV equipment
+    value: 40.5
+    unit: kV
+    note: 35 kV class
+  - name: voltage ratio
+    value: 35.0
+    unit: kV
+    note: 35/10, 35/6.3, 35/0.4 kV; primary
+  - name: transformer capacity, minimum
+    value: 400.0
+    unit: kVA
+    note: ''
+  - name: transformer capacity, maximum
+    value: 20000.0
+    unit: kVA
+    note: ''
+  - name: 35 kV breaker current
+    value: 1250.0
+    unit: A
+    note: 1250 / 1600 / 2000 A
+  - name: 35 kV breaker current
+    value: 1600.0
+    unit: A
+    note: 1250 / 1600 / 2000 A
+  - name: 35 kV breaker current
+    value: 2000.0
+    unit: A
+    note: 1250 / 1600 / 2000 A
+  - name: 10 kV breaker current, minimum
+    value: 630.0
+    unit: A
+    note: ''
+  - name: 10 kV breaker current, maximum
+    value: 3150.0
+    unit: A
+    note: ''
+  - name: ambient temperature, minimum
+    value: -25.0
+    unit: °C
+    note: multi-box
+  - name: ambient temperature, maximum
+    value: 40.0
+    unit: °C
+    note: multi-box
+  - name: altitude, maximum
+    value: 1000.0
+    unit: m
+    note: above this agreed when ordering
+  - name: wind speed, maximum
+    value: 34.0
+    unit: m/s
+    note: multi-box
+- model: ZGS11-12/0.4
+  kind: compact substation, pad-mounted style with two separate oil tanks (ONAN)
+  stages:
+  - utilities
+  figures:
+  - name: rated voltage, MV equipment
+    value: 12.0
+    unit: kV
+    note: ''
+  - name: voltage ratio
+    value: 12.0
+    unit: kV
+    note: 12/0.4 kV
+  - name: transformer capacity, minimum
+    value: 100.0
+    unit: kVA
+    note: 11 steps
+  - name: transformer capacity, maximum
+    value: 1000.0
+    unit: kVA
+    note: 11 steps
+  - name: load-break switch current
+    value: 630.0
+    unit: A
+    note: four-position
+  - name: load-break switch current
+    value: 100.0
+    unit: A
+    note: two-position
+  - name: footprint (L x W)
+    value: 2.0
+    unit: m
+    note: 2000 x 1620 mm, fixed for all capacities
+  - name: footprint (L x W)
+    value: 1.62
+    unit: m
+    note: 2000 x 1620 mm, fixed for all capacities
+  - name: height, minimum
+    value: 1.6
+    unit: m
+    note: 100-160 kVA
+  - name: height, maximum
+    value: 2.06
+    unit: m
+    note: 800-1000 kVA
+  - name: weight, minimum
+    value: 1560.0
+    unit: kg
+    note: 100 kVA
+  - name: weight, maximum
+    value: 4650.0
+    unit: kg
+    note: 1000 kVA
+  - name: recommended plinth (L x W)
+    value: 2.1
+    unit: m
+    note: level concrete 2100 x 2500 mm
+  - name: recommended plinth (L x W)
+    value: 2.5
+    unit: m
+    note: level concrete 2100 x 2500 mm
+  - name: noise level
+    value: 50.0
+    unit: dB
+    note: ''
+  - name: ambient temperature, minimum
+    value: -30.0
+    unit: °C
+    note: ''
+  - name: ambient temperature, maximum
+    value: 40.0
+    unit: °C
+    note: ''
+  - name: altitude, maximum
+    value: 1000.0
+    unit: m
+    note: ''
+  - name: wind speed, maximum
+    value: 35.0
+    unit: m/s
+    note: ''
+notes: 'This is a commercial product page for outdoor 6 to 35 kV compact (package) substations, not seed
+  processing equipment. It fits the plant only as utilities (MV/LV power supply, roughly 50 to 20000 kVA);
+  it gives nothing for cleaning, grinding, steeping, pelleting, coating or packing. Three types are listed
+  in the table; the page is the only source for the figures above. Transformer losses, transformer weight
+  for the segregated and multi-box types, and weight for the in-line/clustered types are ''per project'',
+  so no number is given. The page gives IP23D (segregated) and IP34 (pad-mounted) as text, not as figures;
+  IP54 is available per project for dusty, sandy or salt-mist sites. Per the page, the 35 kV multi-box
+  type uses glass-fibre cement or aluminium composite panels with thermal lining. Ambient, altitude and
+  wind figures are the page''s own; the page says other conditions are agreed at ordering. Ratings outside
+  the standard series (11, 22, 33 kV, 13.8 kV, 60 Hz) are confirmed against the single-line; the page
+  says the products have been sold in more than 20 countries and delivered to over 3,000 projects. Standards:
+  IEC 62271-202 (2022) is cited for the class. No ATEX rating, price or lead time is given; quotes require
+  the single-line, capacity, conditions and site limits. Contact is via WhatsApp, email or RFQ form (no
+  direct sales values on the page). Only three of the four model families are included here; the page
+  has no more products of this type.'
+id: etenz-shanghai-china-yb-ybm-ybp-12-0-4-6fc2621d
+url: https://etenz.com/products/transformer-power-conversion-equipment/compact-substations
+title: Compact Substation (Package Substation) 50–20000 kVA | ETENZ
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 6
+agent_id: S-OT
+pdf: false

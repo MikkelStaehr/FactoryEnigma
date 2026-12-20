@@ -1,0 +1,42 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: DFS-4000
+  kind: conditioned fluid bed pellet dryer (removable drying cart for seed dryer cabinet DRM-4300-01)
+  stages:
+  - pelleting
+  - storage
+  - automation
+  figures:
+  - name: capacity
+    value: 2500000.0
+    unit: pellets
+    note: stated as 2.5 million pellets per batch/load
+  - name: capacity
+    value: 120.0
+    unit: litres
+    note: stated as 120 litres
+  - name: drying time, lettuce seed pellets
+    value: 1.5
+    unit: h
+    note: approx. 2.5 units within 1.5-2 hours; minimum of range
+  - name: drying time, lettuce seed pellets
+    value: 2.0
+    unit: h
+    note: approx. 2.5 units within 1.5-2 hours; maximum of range
+notes: 'Product page for the DFS-4000 Fluid Bed Pellet Drying System, a removable cart placed inside seed
+  dryer cabinet DRM-4300-01. Two variable-speed fans above and below the pellet bed fluidize wet pellets;
+  the PLC-integrated controls reduce fan speed automatically as pellets dry. Operator control level: automated.
+  Seed station: processing. Airflow: bottom to top (blowing, fluidisation). Scale appears industrial-equipment
+  (pellet batch), not stated as laboratory or pilot. The page does not give kW, airflow m3/h, air temperature,
+  dimensions, weight, price, lead time, or ATEX rating. The 2.5 million pellets and 120 litres figures
+  are given without stating whether they are a single batch. Regional availability not stated. The page
+  is a product page; the English page is the source, and the drying-time figure refers to lettuce seed
+  pellets only.'
+id: seed-processing-holl-dfs-4000-8c911f9e
+url: https://www.seedprocessing.com/equipment/dfs-4000/
+title: DFS-4000 - Seed Processing
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 4
+agent_id: S-PE
+pdf: false

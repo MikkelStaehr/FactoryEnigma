@@ -1,0 +1,17 @@
+supplier: Nexeed Inc. (Headingley, MB, Canada)
+products: []
+notes: 'The fetched content is not the Centricoater CC150 datasheet. It is the Nexeed website shell (home
+  or navigation page) with a "link is gone or moved" notice, company tagline ("grain processing equipment
+  and seed processing equipment ... since 1993", European quality equipment), quick links, equipment menu
+  (optical color sorters, screen cleaners, gravity separators, indent cylinders, BoMill separators, Schule
+  milling, profile rotary spirals) and contact details. It contains no technical data: no model figures,
+  capacities, power, dimensions, or prices for the CC150 or any other machine. The PDF URL needs to be
+  re-checked or the datasheet fetched directly. Nothing was extracted from this page.'
+id: nexeed-inc-headingle-page-1b7aa595
+url: https://www.nexeed.ca/wp-content/uploads/2016/09/0_241_Centricoater_CC150.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 5
+agent_id: S-PE
+pdf: false

@@ -1,0 +1,204 @@
+supplier: Cimbria A/S (Thisted, Denmark)
+products:
+- model: Delta 112
+  kind: fine cleaner
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: overall length
+    value: 3.04
+    unit: m
+    note: ''
+  - name: overall height
+    value: 2.268
+    unit: m
+    note: ''
+  - name: overall width
+    value: 1.252
+    unit: m
+    note: ''
+  - name: weight, empty
+    value: 1500.0
+    unit: kg
+    note: ''
+  - name: weight, operating
+    value: 1550.0
+    unit: kg
+    note: wheat
+  - name: weight, choked
+    value: 2650.0
+    unit: kg
+    note: wheat
+  - name: screen area, total
+    value: 3.0
+    unit: m2
+    note: 6 screens, 625x800 mm each, 5 degree angle
+  - name: capacity, fine cleaning (barley)
+    value: 1.75
+    unit: t/h
+    note: bulk density 0.68 t/m3, moisture 14 (15) %
+  - name: capacity, industrial cleaning (barley)
+    value: 5.0
+    unit: t/h
+    note: bulk density 0.68 t/m3, moisture 14 (15) %
+  - name: capacity, fine cleaning (clover)
+    value: 1.0
+    unit: t/h
+    note: bulk density 0.82 t/m3, moisture 14 (15) %
+  - name: capacity, fine cleaning (coffee, green)
+    value: 2.0
+    unit: t/h
+    note: bulk density 0.65 t/m3, moisture 14 (15) %
+  - name: capacity, industrial cleaning (coffee, green)
+    value: 2.0
+    unit: t/h
+    note: bulk density 0.65 t/m3, moisture 14 (15) %
+  - name: capacity, fine cleaning (maize)
+    value: 1.5
+    unit: t/h
+    note: bulk density 0.71 t/m3, moisture 14 (15) %
+  - name: capacity, industrial cleaning (maize)
+    value: 2.5
+    unit: t/h
+    note: bulk density 0.71 t/m3, moisture 14 (15) %
+  - name: capacity, fine cleaning (oats)
+    value: 1.5
+    unit: t/h
+    note: bulk density 0.51 t/m3, moisture 14 (15) %
+  - name: capacity, industrial cleaning (oats)
+    value: 2.0
+    unit: t/h
+    note: bulk density 0.51 t/m3, moisture 14 (15) %
+  - name: capacity, fine cleaning (peas, common)
+    value: 2.0
+    unit: t/h
+    note: bulk density 0.70 t/m3, moisture 14 (15) %
+  - name: capacity, industrial cleaning (peas, common)
+    value: 2.0
+    unit: t/h
+    note: range 2-3 t/h, bulk density 0.70 t/m3, moisture 14 (15) %
+  - name: capacity, fine cleaning (rapeseed)
+    value: 1.5
+    unit: t/h
+    note: bulk density 0.74 t/m3, moisture 7-9 %
+  - name: capacity, industrial cleaning (rapeseed)
+    value: 2.0
+    unit: t/h
+    note: bulk density 0.74 t/m3, moisture 7-9 %
+  - name: capacity, fine cleaning (rice, paddy)
+    value: 1.5
+    unit: t/h
+    note: bulk density 0.51 t/m3, moisture 14 (15) %
+  - name: capacity, industrial cleaning (rice, paddy)
+    value: 1.5
+    unit: t/h
+    note: range 1.5-2 t/h, bulk density 0.51 t/m3, moisture 14 (15) %
+  - name: capacity, fine cleaning (rice, white)
+    value: 2.0
+    unit: t/h
+    note: bulk density 0.75 t/m3, moisture 14 (15) %
+  - name: capacity, industrial cleaning (rice, white)
+    value: 3.0
+    unit: t/h
+    note: bulk density 0.75 t/m3, moisture 14 (15) %
+  - name: capacity, fine cleaning (rye)
+    value: 1.75
+    unit: t/h
+    note: bulk density 0.69 t/m3, moisture 14 (15) %
+  - name: capacity, industrial cleaning (rye)
+    value: 3.0
+    unit: t/h
+    note: range 3-5 t/h, bulk density 0.69 t/m3, moisture 14 (15) %
+  - name: capacity, fine cleaning (ryegrass)
+    value: 0.4
+    unit: t/h
+    note: bulk density 0.30 t/m3, moisture 14 (15) %
+  - name: capacity, fine cleaning (sorghum)
+    value: 1.75
+    unit: t/h
+    note: bulk density 0.64 t/m3, moisture 14 (15) %
+  - name: capacity, industrial cleaning (sorghum)
+    value: 5.0
+    unit: t/h
+    note: bulk density 0.64 t/m3, moisture 14 (15) %
+  - name: capacity, fine cleaning (soybeans)
+    value: 2.0
+    unit: t/h
+    note: bulk density 0.72 t/m3, moisture 14 (15) %
+  - name: capacity, industrial cleaning (soybeans)
+    value: 2.0
+    unit: t/h
+    note: range 2-3 t/h, bulk density 0.72 t/m3, moisture 14 (15) %
+  - name: capacity, fine cleaning (sunflower)
+    value: 1.0
+    unit: t/h
+    note: bulk density 0.40 t/m3, moisture 7-9 %
+  - name: capacity, industrial cleaning (sunflower)
+    value: 1.0
+    unit: t/h
+    note: bulk density 0.40 t/m3, moisture 7-9 %
+  - name: capacity, fine cleaning (wheat)
+    value: 2.0
+    unit: t/h
+    note: bulk density 0.76 t/m3, moisture 14 (15) %
+  - name: capacity, industrial cleaning (wheat)
+    value: 5.0
+    unit: t/h
+    note: range 3-5 t/h, bulk density 0.76 t/m3, moisture 14 (15) %
+  - name: aspiration volume
+    value: 4500.0
+    unit: m3/h
+    note: ''
+  - name: motor power, shaker feeder
+    value: 0.75
+    unit: kW
+    note: ''
+  - name: motor power, screens
+    value: 1.5
+    unit: kW
+    note: ''
+  - name: shaker feeder shaft speed
+    value: 140.0
+    unit: rpm
+    note: range 140-700 rpm (max 700)
+  - name: screen shaft speed, fixed
+    value: 280.0
+    unit: rpm
+    note: range 280-285 rpm
+  - name: screen shaft speed, variable
+    value: 260.0
+    unit: rpm
+    note: range 260-320 rpm
+  - name: horizontal dynamic load Ph
+    value: 745.0
+    unit: N
+    note: +/- at 4.6-4.8 Hz, normal operation
+  - name: vertical dynamic load Pv1 (inlet end)
+    value: 544.0
+    unit: N
+    note: +/- at 4.6-4.8 Hz, normal operation
+  - name: vertical dynamic load Pv2 (outlet end)
+    value: 544.0
+    unit: N
+    note: +/- at 4.6-4.8 Hz, normal operation
+  - name: sound pressure level, empty
+    value: 79.3
+    unit: dB(A)
+    note: ''
+notes: 'Industrial-scale machine (grain and seed cleaning, not lab or pilot). Datasheet dated 2025 September.
+  Fine-cleaning capacities are the values outside parentheses; values in parentheses are industrial cleaning,
+  as stated on the page. Capacities may vary with impurity and moisture content. Control panel 110-230
+  V. Indoor use only; -20 to +40 C; altitude up to 800 m. Frame painted (corrosivity C2, low durability).
+  Intended life limit 20 years. EU machinery legislation: yes. EU ATEX and EU food contact: optional,
+  consult dealer. Not given: price, lead time, regional availability, shaker/screen dimensions beyond
+  screen size, and capacity for crops not in the table. Ranges in capacity notes are the page''s industrial
+  ranges; the number value is the lower bound shown on the page for the stated value, so check the page
+  for exact ranges.'
+id: cimbria-a-s-thisted-delta-112-d31f1ee1
+url: https://www.cimbria.com/content/dam/public/grain-and-protein/cimbria/data-sheets/screen-cleaner/110/Fine_Cleaner_112_Datasheet_EN.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 5
+agent_id: S-PE
+pdf: true

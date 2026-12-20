@@ -1,0 +1,558 @@
+supplier: Viessmann Werke GmbH & Co. KG
+products:
+- model: Vitoplex 200 Type SX2A, 700 kW
+  kind: low temperature oil/gas hot water boiler (three-pass)
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output
+    value: 700.0
+    unit: kW
+    note: ''
+  - name: rated heat input
+    value: 761.0
+    unit: kW
+    note: ''
+  - name: boiler body weight
+    value: 1620.0
+    unit: kg
+    note: ''
+  - name: total weight (incl. insulation and control unit)
+    value: 1725.0
+    unit: kg
+    note: ''
+  - name: boiler water capacity
+    value: 935.0
+    unit: litres
+    note: ''
+  - name: total length
+    value: 2280.0
+    unit: mm
+    note: ''
+  - name: total width incl. control unit
+    value: 1460.0
+    unit: mm
+    note: ''
+  - name: total height incl. lifting eyes
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: flue gas connection
+    value: 300.0
+    unit: mm diameter
+    note: ''
+  - name: pressure drop, hot gas side
+    value: 2.7
+    unit: mbar
+    note: ''
+  - name: standby loss qB,70
+    value: 0.15
+    unit: '%'
+    note: ''
+  - name: standard seasonal efficiency (fuel oil, 75/60 °C)
+    value: 89.0
+    unit: '% (Hs, gross cv)'
+    note: ''
+  - name: boiler flow and return connection
+    value: 100.0
+    unit: DN (PN 6)
+    note: ''
+- model: Vitoplex 200 Type SX2A, 900 kW
+  kind: low temperature oil/gas hot water boiler (three-pass)
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output
+    value: 900.0
+    unit: kW
+    note: ''
+  - name: rated heat input
+    value: 978.0
+    unit: kW
+    note: ''
+  - name: boiler body weight
+    value: 1870.0
+    unit: kg
+    note: ''
+  - name: total weight (incl. insulation and control unit)
+    value: 1985.0
+    unit: kg
+    note: ''
+  - name: boiler water capacity
+    value: 1325.0
+    unit: litres
+    note: ''
+  - name: total length
+    value: 2580.0
+    unit: mm
+    note: ''
+  - name: total width incl. control unit
+    value: 1460.0
+    unit: mm
+    note: ''
+  - name: total height incl. lifting eyes
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: flue gas connection
+    value: 300.0
+    unit: mm diameter
+    note: ''
+  - name: pressure drop, hot gas side
+    value: 4.6
+    unit: mbar
+    note: ''
+  - name: standby loss qB,70
+    value: 0.13
+    unit: '%'
+    note: ''
+  - name: standard seasonal efficiency (fuel oil, 75/60 °C)
+    value: 89.0
+    unit: '% (Hs, gross cv)'
+    note: ''
+  - name: boiler flow and return connection
+    value: 100.0
+    unit: DN (PN 6)
+    note: ''
+- model: Vitoplex 200 Type SX2A, 1100 kW
+  kind: low temperature oil/gas hot water boiler (three-pass)
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output
+    value: 1100.0
+    unit: kW
+    note: ''
+  - name: rated heat input
+    value: 1196.0
+    unit: kW
+    note: ''
+  - name: boiler body weight
+    value: 2120.0
+    unit: kg
+    note: ''
+  - name: total weight (incl. insulation and control unit)
+    value: 2255.0
+    unit: kg
+    note: ''
+  - name: boiler water capacity
+    value: 1525.0
+    unit: litres
+    note: ''
+  - name: total length
+    value: 2530.0
+    unit: mm
+    note: ''
+  - name: total width incl. control unit
+    value: 1555.0
+    unit: mm
+    note: ''
+  - name: total height incl. lifting eyes
+    value: 1920.0
+    unit: mm
+    note: ''
+  - name: flue gas connection
+    value: 350.0
+    unit: mm diameter
+    note: ''
+  - name: pressure drop, hot gas side
+    value: 4.0
+    unit: mbar
+    note: ''
+  - name: standby loss qB,70
+    value: 0.13
+    unit: '%'
+    note: ''
+  - name: standard seasonal efficiency (fuel oil, 75/60 °C)
+    value: 89.0
+    unit: '% (Hs, gross cv)'
+    note: ''
+  - name: boiler flow and return connection
+    value: 125.0
+    unit: DN (PN 6)
+    note: ''
+- model: Vitoplex 200 Type SX2A, 1300 kW
+  kind: low temperature oil/gas hot water boiler (three-pass)
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output
+    value: 1300.0
+    unit: kW
+    note: ''
+  - name: rated heat input
+    value: 1413.0
+    unit: kW
+    note: ''
+  - name: boiler body weight
+    value: 2340.0
+    unit: kg
+    note: ''
+  - name: total weight (incl. insulation and control unit)
+    value: 2485.0
+    unit: kg
+    note: ''
+  - name: boiler water capacity
+    value: 1690.0
+    unit: litres
+    note: ''
+  - name: total length
+    value: 2750.0
+    unit: mm
+    note: ''
+  - name: total width incl. control unit
+    value: 1555.0
+    unit: mm
+    note: ''
+  - name: total height incl. lifting eyes
+    value: 1920.0
+    unit: mm
+    note: ''
+  - name: flue gas connection
+    value: 350.0
+    unit: mm diameter
+    note: ''
+  - name: pressure drop, hot gas side
+    value: 5.7
+    unit: mbar
+    note: ''
+  - name: standby loss qB,70
+    value: 0.12
+    unit: '%'
+    note: ''
+  - name: standard seasonal efficiency (fuel oil, 75/60 °C)
+    value: 89.0
+    unit: '% (Hs, gross cv)'
+    note: ''
+  - name: boiler flow and return connection
+    value: 125.0
+    unit: DN (PN 6)
+    note: ''
+- model: Vitoplex 200 Type SX2A, 1600 kW
+  kind: low temperature oil/gas hot water boiler (three-pass)
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output
+    value: 1600.0
+    unit: kW
+    note: ''
+  - name: rated heat input
+    value: 1739.0
+    unit: kW
+    note: ''
+  - name: boiler body weight
+    value: 3000.0
+    unit: kg
+    note: ''
+  - name: total weight (incl. insulation and control unit)
+    value: 3180.0
+    unit: kg
+    note: ''
+  - name: boiler water capacity
+    value: 2510.0
+    unit: litres
+    note: ''
+  - name: total length
+    value: 3175.0
+    unit: mm
+    note: ''
+  - name: total width incl. control unit
+    value: 1660.0
+    unit: mm
+    note: ''
+  - name: total height incl. lifting eyes
+    value: 2140.0
+    unit: mm
+    note: ''
+  - name: flue gas connection
+    value: 400.0
+    unit: mm diameter
+    note: ''
+  - name: pressure drop, hot gas side
+    value: 8.2
+    unit: mbar
+    note: ''
+  - name: standby loss qB,70
+    value: 0.13
+    unit: '%'
+    note: ''
+  - name: standard seasonal efficiency (fuel oil, 75/60 °C)
+    value: 89.0
+    unit: '% (Hs, gross cv)'
+    note: ''
+  - name: boiler flow and return connection
+    value: 150.0
+    unit: DN (PN 6)
+    note: ''
+- model: Vitoplex 200 Type SX2A, 1950 kW
+  kind: low temperature oil/gas hot water boiler (three-pass)
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output
+    value: 1950.0
+    unit: kW
+    note: ''
+  - name: rated heat input
+    value: 2120.0
+    unit: kW
+    note: ''
+  - name: boiler body weight
+    value: 3580.0
+    unit: kg
+    note: ''
+  - name: total weight (incl. insulation and control unit)
+    value: 3760.0
+    unit: kg
+    note: ''
+  - name: boiler water capacity
+    value: 2420.0
+    unit: litres
+    note: ''
+  - name: total length
+    value: 3175.0
+    unit: mm
+    note: ''
+  - name: total width incl. control unit
+    value: 1660.0
+    unit: mm
+    note: ''
+  - name: total height incl. lifting eyes
+    value: 2140.0
+    unit: mm
+    note: ''
+  - name: flue gas connection
+    value: 400.0
+    unit: mm diameter
+    note: ''
+  - name: pressure drop, hot gas side
+    value: 8.5
+    unit: mbar
+    note: ''
+  - name: standby loss qB,70
+    value: 0.11
+    unit: '%'
+    note: ''
+  - name: standard seasonal efficiency (fuel oil, 75/60 °C)
+    value: 89.0
+    unit: '% (Hs, gross cv)'
+    note: ''
+  - name: boiler flow and return connection
+    value: 150.0
+    unit: DN (PN 6)
+    note: ''
+- model: Vitotrans 300 Z007212 (gas) / Z007215 (oil), for Vitoplex 700 and 900 kW
+  kind: flue gas/water condensing heat exchanger (stainless steel)
+  stages:
+  - utilities
+  figures:
+  - name: rated boiler heating output range
+    value: 620.0
+    unit: kW (min) to 900 kW (max)
+    note: ''
+  - name: rated heating output of Vitotrans 300, gas operation
+    value: 62.0
+    unit: kW (min) to 94.5 kW (max)
+    note: ''
+  - name: rated heating output of Vitotrans 300, oil operation
+    value: 43.0
+    unit: kW (min) to 64.0 kW (max)
+    note: ''
+  - name: boiler with Vitotrans 300 rated output, gas (700 / 900 kW)
+    value: 773.5
+    unit: kW / 994.5 kW
+    note: ''
+  - name: boiler with Vitotrans 300 rated output, oil (700 / 900 kW)
+    value: 750.0
+    unit: kW / 964.0 kW
+    note: ''
+  - name: total length
+    value: 1046.0
+    unit: mm
+    note: ''
+  - name: total width incl. mating flanges
+    value: 1097.0
+    unit: mm
+    note: ''
+  - name: total height
+    value: 1783.0
+    unit: mm
+    note: ''
+  - name: weight incl. insulation
+    value: 355.0
+    unit: kg
+    note: ''
+  - name: heating water content
+    value: 215.0
+    unit: litres
+    note: ''
+  - name: flue gas content
+    value: 0.336
+    unit: m3
+    note: ''
+  - name: heating water connection
+    value: 100.0
+    unit: DN (PN 16)
+    note: ''
+  - name: flue gas connection
+    value: 300.0
+    unit: DN
+    note: ''
+  - name: permissible operating pressure
+    value: 6.0
+    unit: bar
+    note: ''
+  - name: permissible flow temperature (safety)
+    value: 110.0
+    unit: °C (120 on request)
+    note: ''
+- model: Vitotrans 300 Z007213 (gas) / Z007216 (oil), for Vitoplex 1100 and 1300 kW
+  kind: flue gas/water condensing heat exchanger (stainless steel)
+  stages:
+  - utilities
+  figures:
+  - name: rated boiler heating output range
+    value: 630.0
+    unit: kW (min) to 1300 kW (max)
+    note: ''
+  - name: rated heating output of Vitotrans 300, gas operation
+    value: 63.0
+    unit: kW (min) to 136.0 kW (max)
+    note: ''
+  - name: rated heating output of Vitotrans 300, oil operation
+    value: 44.0
+    unit: kW (min) to 93.0 kW (max)
+    note: ''
+  - name: boiler with Vitotrans 300 rated output, gas (1100 / 1300 kW)
+    value: 1215.0
+    unit: kW / 1436.0 kW
+    note: ''
+  - name: boiler with Vitotrans 300 rated output, oil (1100 / 1300 kW)
+    value: 1179.0
+    unit: kW / 1393.0 kW
+    note: ''
+  - name: total length
+    value: 1046.0
+    unit: mm
+    note: ''
+  - name: total width incl. mating flanges
+    value: 1097.0
+    unit: mm
+    note: ''
+  - name: total height
+    value: 1783.0
+    unit: mm
+    note: ''
+  - name: weight incl. insulation
+    value: 355.0
+    unit: kg
+    note: ''
+  - name: heating water content
+    value: 215.0
+    unit: litres
+    note: ''
+  - name: flue gas content
+    value: 0.336
+    unit: m3
+    note: ''
+  - name: heating water connection
+    value: 100.0
+    unit: DN (PN 16)
+    note: ''
+  - name: flue gas connection
+    value: 300.0
+    unit: DN
+    note: ''
+  - name: permissible operating pressure
+    value: 6.0
+    unit: bar
+    note: ''
+  - name: permissible flow temperature (safety)
+    value: 110.0
+    unit: °C (120 on request)
+    note: ''
+- model: Vitotrans 300 Z007214 (gas) / Z007217 (oil), for Vitoplex 1600 and 1950 kW
+  kind: flue gas/water condensing heat exchanger (stainless steel)
+  stages:
+  - utilities
+  figures:
+  - name: rated boiler heating output range
+    value: 1600.0
+    unit: kW (min) to 2000 kW (max)
+    note: ''
+  - name: rated heating output of Vitotrans 300, gas operation
+    value: 160.0
+    unit: kW (min) to 204.0 kW (max)
+    note: ''
+  - name: rated heating output of Vitotrans 300, oil operation
+    value: 115.0
+    unit: kW (min) to 140.0 kW (max)
+    note: ''
+  - name: boiler with Vitotrans 300 rated output, gas (1600 / 1950 kW)
+    value: 1768.0
+    unit: kW / 2154.0 kW
+    note: ''
+  - name: boiler with Vitotrans 300 rated output, oil (1600 / 1950 kW)
+    value: 1715.0
+    unit: kW / 2090.0 kW
+    note: ''
+  - name: total length
+    value: 1200.0
+    unit: mm
+    note: ''
+  - name: total width incl. mating flanges
+    value: 1226.0
+    unit: mm
+    note: ''
+  - name: total height
+    value: 2024.0
+    unit: mm
+    note: ''
+  - name: weight incl. insulation
+    value: 470.0
+    unit: kg
+    note: ''
+  - name: heating water content
+    value: 295.0
+    unit: litres
+    note: ''
+  - name: flue gas content
+    value: 0.544
+    unit: m3
+    note: ''
+  - name: heating water connection
+    value: 125.0
+    unit: DN (PN 16)
+    note: ''
+  - name: flue gas connection
+    value: 350.0
+    unit: DN
+    note: ''
+  - name: permissible operating pressure
+    value: 6.0
+    unit: bar
+    note: ''
+  - name: permissible flow temperature (safety)
+    value: 110.0
+    unit: °C (120 on request)
+    note: ''
+notes: Industrial hot water boiler datasheet (Viessmann Vitoplex 200, type SX2A, 700 to 1950 kW, with
+  Vitotrans 300 flue gas condensing unit). This is utilities equipment (heating plant), not seed processing
+  machinery; it fits only the building/utilities side of a plant of a few MW. The page gives no ATEX information
+  and no burner; pressure-jet oil/gas burners must be ordered separately from Weishaupt or ELCO. Boiler
+  operating pressure is 6 bar, flow temperature 110 °C (120 °C on request, which requires extra safety
+  equipment and inspection). Only suitable for fully pumped hot water systems. Pressure drop curves, minimum
+  clearances and foundation sizes are on pages 3 to 6 and not fully copied here. Efficiency of 89 % (Hs)
+  is given for fuel oil at 75/60 °C; the page gives no gas efficiency. Part numbers and prices are in
+  a separate pricelist, not given here. Regional availability is not stated; the document is GB 4/2020
+  from Viessmann Ltd UK and Viessmann Werke Germany. Vitotrans 300 output conversion depends on heating
+  water inlet temperature (factor chart on page 9, not copied).
+id: viessmann-werke-gmbh-vitoplex-200-type-sx2a-700-k-481e6c55
+url: https://cdn0.scrvt.com/2828ebc457efab95be01dd36047e3b52/f69439aa8ee3be25/6a8506100df7/5797333VDP00002_1_vitoplex_200_datasheet_700-1950kw.PDF
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 6
+agent_id: S-OT
+pdf: true

@@ -1,0 +1,81 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: DRM-4300-01
+  kind: conditioned fluidized bed pellet dryer (conditioned seed dryer)
+  stages:
+  - storage
+  - other
+  figures:
+  - name: capacity, seed in drums
+    value: 10.0
+    unit: kg
+    note: minimum, seed in drums
+  - name: capacity, seed in drums
+    value: 150.0
+    unit: kg
+    note: maximum, seed in drums
+  - name: capacity, pellets
+    value: 2.5
+    unit: million pellets
+    note: minimum, as listed; page gives '2.5 million - 120 litres pellets' as a range
+  - name: capacity, pellets
+    value: 120.0
+    unit: litres
+    note: maximum, as listed
+- model: DFS-4000
+  kind: fluid bed pellet drying system
+  stages:
+  - other
+  figures:
+  - name: capacity, pellets
+    value: 2.5
+    unit: million pellets
+    note: minimum, as listed; page gives '2.5 million pellets – 120 litres'
+  - name: capacity, pellets
+    value: 120.0
+    unit: litres
+    note: maximum, as listed
+- model: DFM-4320
+  kind: conditioned fluidized bed pellet dryer
+  stages:
+  - other
+  figures:
+  - name: capacity, pellets
+    value: 8.0
+    unit: litres
+    note: minimum
+  - name: capacity, pellets
+    value: 64.0
+    unit: litres
+    note: maximum
+  - name: capacity, pellets (approx.)
+    value: 2.0
+    unit: kg
+    note: minimum, page says ±2-32 kg
+  - name: capacity, pellets (approx.)
+    value: 32.0
+    unit: kg
+    note: maximum, page says ±2-32 kg
+  - name: compartments
+    value: 1.0
+    unit: compartments
+    note: minimum
+  - name: compartments
+    value: 4.0
+    unit: compartments
+    note: maximum
+notes: Product group page listing three conditioned fluidized bed pellet dryers (DRM-4300-01, DFS-4000,
+  DFM-4320); it is a family overview with capacity ranges only. Scale appears to be laboratory/small-batch
+  (litres of pellets), not industrial throughput; no t/h, kW, air flow, dimensions, weight, price, or
+  ATEX data given. Page says the dryers dehumidify process air independently of ambient climate and prevent
+  pellet cracking. Capacity for DRM-4300-01 is shown as '10-150 kg seed in drums' and '2.5 million - 120
+  litres pellets'; the pellet count figure is copied as written. Regional availability not stated (Netherlands
+  HQ; offices in USA, China, Vietnam). Page is in English on the English site.
+id: seed-processing-holl-drm-4300-01-961a825b
+url: https://www.seedprocessing.com/productgroup/conditioned-fluidized-bed-pellet-dryer/
+title: Conditioned Fluidized Bed Pellet Dryer equipment | machines | solutions - Seed Processing
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 6
+agent_id: S-PE
+pdf: false

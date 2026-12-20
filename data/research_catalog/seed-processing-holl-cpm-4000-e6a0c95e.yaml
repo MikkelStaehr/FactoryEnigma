@@ -1,0 +1,99 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: CPM-4000
+  kind: seed brushing machine
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, lower bound
+    value: 10.0
+    unit: g
+    note: basis (batch or per hour) not stated on the group page
+  - name: capacity, upper bound
+    value: 100.0
+    unit: g
+    note: basis (batch or per hour) not stated on the group page
+- model: CPM-4050
+  kind: seed brushing machine
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, lower bound
+    value: 100.0
+    unit: g
+    note: 'as listed: ''100 grams - 40 Kg/h'''
+  - name: capacity, upper bound
+    value: 40.0
+    unit: kg/h
+    note: ''
+- model: CPM-4020
+  kind: seed brushing machine
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, lower bound
+    value: 20.0
+    unit: kg/h
+    note: ''
+  - name: capacity, upper bound
+    value: 500.0
+    unit: kg/h
+    note: ''
+- model: CPM-4220
+  kind: seed polishing machine
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: number of drums
+    value: 2.0
+    unit: drums
+    note: ''
+  - name: capacity, total of 2 drums
+    value: 30.0
+    unit: kg
+    note: 'as listed: ''2 drums (30 kg total)''; basis not stated'
+- model: CPM-4210
+  kind: seed polishing machine
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, lower bound
+    value: 10.0
+    unit: kg
+    note: basis (batch or per hour) not stated
+  - name: capacity, upper bound
+    value: 75.0
+    unit: kg
+    note: basis (batch or per hour) not stated
+- model: CPM-4200
+  kind: seed polishing machine
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, lower bound
+    value: 10.0
+    unit: kg
+    note: basis (batch or per hour) not stated
+  - name: capacity, upper bound
+    value: 150.0
+    unit: kg
+    note: basis (batch or per hour) not stated
+notes: 'This is a product family listing page (Seed Polishing group, Cleaning category), not a single
+  product datasheet. It lists 10 equipment items; only 6 are on page 1 (CPM-4000, 4050, 4020, 4220, 4210,
+  4200). The other 4 are on page 2 and were not fetched. The page gives only capacity, type and a photo
+  per model: no kW, dimensions, weight, air flow, ATEX rating, price or lead time. Capacity basis (per
+  batch or per hour) is not stated for most models; the CPM-4050 and CPM-4020 ranges are given in kg/h,
+  the others without a time basis. Scale: the listed capacities (grams to 500 kg/h) suggest lab to small
+  industrial equipment; the page does not say which. Process: the page classes the models under Cleaning
+  and Seed Polishing, polishing/brushing to smooth seeds (e.g. tomato, carrot, spinach, beet). Stage set
+  to cleaning_calibration as the closest match. Regional availability not stated; the company is in Enkhuizen,
+  Netherlands, with offices in USA, China and Vietnam. Detailed datasheets are on each model''s own page,
+  which would be needed for power and dimensions.'
+id: seed-processing-holl-cpm-4000-e6a0c95e
+url: https://www.seedprocessing.com/productgroup/seed-polishing/
+title: Seed Polishing equipment | machines | solutions - Seed Processing
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 4
+agent_id: S-PM
+pdf: false

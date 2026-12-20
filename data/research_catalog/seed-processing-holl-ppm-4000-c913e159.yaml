@@ -1,0 +1,113 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: PPM-4000
+  kind: Seed Pelleting Pan
+  stages:
+  - pelleting
+  figures:
+  - name: capacity (pellets per batch)
+    value: 250000.0
+    unit: pellets
+    note: approximate (±), pan Ø 500 mm
+  - name: pan diameter
+    value: 500.0
+    unit: mm
+    note: ''
+- model: PPM-4100
+  kind: Seed Pelleting Pan
+  stages:
+  - pelleting
+  figures:
+  - name: capacity (pellets per batch)
+    value: 1000000.0
+    unit: pellets
+    note: approximate (±), pan Ø 965 mm
+  - name: pan diameter
+    value: 965.0
+    unit: mm
+    note: ''
+- model: PRM-4000
+  kind: Rotary Pelleting Machine
+  stages:
+  - pelleting
+  figures:
+  - name: capacity (pellets)
+    value: 45000.0
+    unit: pellets
+    note: min, approximate, chamber Ø 300 mm
+  - name: capacity (pellets)
+    value: 150000.0
+    unit: pellets
+    note: max, approximate, chamber Ø 300 mm
+  - name: chamber diameter
+    value: 300.0
+    unit: mm
+    note: ''
+- model: PRM-4010
+  kind: Rotary Pelleting Machine
+  stages:
+  - pelleting
+  figures:
+  - name: capacity (pellets)
+    value: 45000.0
+    unit: pellets
+    note: min, approximate, chamber Ø 300 mm
+  - name: capacity (pellets)
+    value: 150000.0
+    unit: pellets
+    note: max, approximate, chamber Ø 300 mm
+  - name: chamber diameter
+    value: 300.0
+    unit: mm
+    note: ''
+- model: PRM-4100
+  kind: Rotary Pelleting Machine
+  stages:
+  - pelleting
+  figures:
+  - name: capacity (pellets)
+    value: 200000.0
+    unit: pellets
+    note: min, approximate, chamber Ø 500 mm
+  - name: capacity (pellets)
+    value: 1000000.0
+    unit: pellets
+    note: max, approximate, chamber Ø 500 mm
+  - name: chamber diameter
+    value: 500.0
+    unit: mm
+    note: ''
+- model: PRM-4200
+  kind: Rotary Pelleting Machine
+  stages:
+  - pelleting
+  figures:
+  - name: capacity (pellets)
+    value: 1500000.0
+    unit: pellets
+    note: min, approximate, chamber Ø 800 mm
+  - name: capacity (pellets)
+    value: 2500000.0
+    unit: pellets
+    note: max, approximate, chamber Ø 800 mm
+  - name: chamber diameter
+    value: 800.0
+    unit: mm
+    note: ''
+notes: 'Page 1 of 3 of the pelleting product group (the fetched URL is page 2, but the listing shows the
+  first five items, PPM-4000 to PRM-4200, and 13 equipment items in total). It is a product listing: capacities
+  are given only as pellet counts per batch-type figure, with no kW, dimensions beyond pan/chamber diameter,
+  weight, price, or lead time. Capacity basis (per batch or per hour) is not stated. Descriptive text
+  also covers dry pellet calibration, wet pellet calibration, and powder feeders, which have no figures
+  on the page. No ATEX information. Scale appears industrial (pan and rotary pelleting machines for vegetable
+  and beet seeds). Pages 2 and 3 of the listing and the individual model pages were not fetched; the remaining
+  8 items are not in this extract. The page''s header says ''Number of equipment: 13''. Regional availability
+  not stated; offices in NL, USA, China, Vietnam and partners.'
+id: seed-processing-holl-ppm-4000-c913e159
+url: https://www.seedprocessing.com/productgroup/pelleting/?jsf=jet-engine:machinesfilter&pagenum=2
+title: Pelleting equipment | machines | solutions - Seed Processing
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 4
+agent_id: S-PE
+pdf: false

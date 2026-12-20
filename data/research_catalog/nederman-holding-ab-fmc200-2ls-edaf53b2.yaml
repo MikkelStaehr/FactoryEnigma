@@ -1,0 +1,178 @@
+supplier: Nederman Holding AB
+products:
+- model: FMC200-2Ls
+  kind: cartridge dust filter (type L cartridges)
+  stages:
+  - other
+  figures:
+  - name: filter elements
+    value: 8.0
+    unit: pcs
+    note: ''
+  - name: capacity, max airflow (series)
+    value: 21000.0
+    unit: m3/h
+    note: ''
+- model: FMC200-2Lc
+  kind: cartridge dust filter (type L cartridges)
+  stages:
+  - other
+  figures:
+  - name: filter elements
+    value: 8.0
+    unit: pcs
+    note: ''
+  - name: capacity, max airflow (series)
+    value: 21000.0
+    unit: m3/h
+    note: ''
+- model: FMC200-4Ls
+  kind: cartridge dust filter (type L cartridges)
+  stages:
+  - other
+  figures:
+  - name: filter elements
+    value: 16.0
+    unit: pcs
+    note: ''
+  - name: capacity, max airflow (series)
+    value: 21000.0
+    unit: m3/h
+    note: ''
+- model: FMC200-4Lc
+  kind: cartridge dust filter (type L cartridges)
+  stages:
+  - other
+  figures:
+  - name: filter elements
+    value: 16.0
+    unit: pcs
+    note: ''
+  - name: capacity, max airflow (series)
+    value: 21000.0
+    unit: m3/h
+    note: ''
+- model: FMC200-6Ls
+  kind: cartridge dust filter (type L cartridges)
+  stages:
+  - other
+  figures:
+  - name: filter elements
+    value: 24.0
+    unit: pcs
+    note: ''
+  - name: capacity, max airflow (series)
+    value: 21000.0
+    unit: m3/h
+    note: ''
+- model: FMC200-6Lc
+  kind: cartridge dust filter (type L cartridges)
+  stages:
+  - other
+  figures:
+  - name: filter elements
+    value: 24.0
+    unit: pcs
+    note: ''
+  - name: capacity, max airflow (series)
+    value: 21000.0
+    unit: m3/h
+    note: ''
+- model: FMC200-8Ls
+  kind: cartridge dust filter (type L cartridges)
+  stages:
+  - other
+  figures:
+  - name: filter elements
+    value: 32.0
+    unit: pcs
+    note: ''
+  - name: capacity, max airflow (series)
+    value: 21000.0
+    unit: m3/h
+    note: ''
+- model: FMC200-8Lc
+  kind: cartridge dust filter (type L cartridges)
+  stages:
+  - other
+  figures:
+  - name: filter elements
+    value: 32.0
+    unit: pcs
+    note: ''
+  - name: capacity, max airflow (series)
+    value: 21000.0
+    unit: m3/h
+    note: ''
+- model: FMC200-2As
+  kind: cartridge dust filter (type A cartridges)
+  stages:
+  - other
+  figures:
+  - name: filter elements
+    value: 8.0
+    unit: pcs
+    note: ''
+  - name: capacity, max airflow (series)
+    value: 21000.0
+    unit: m3/h
+    note: ''
+- model: FMC200-2Ac
+  kind: cartridge dust filter (type A cartridges)
+  stages:
+  - other
+  figures:
+  - name: filter elements
+    value: 8.0
+    unit: pcs
+    note: ''
+  - name: capacity, max airflow (series)
+    value: 21000.0
+    unit: m3/h
+    note: ''
+- model: FMC200-4As
+  kind: cartridge dust filter (type A cartridges)
+  stages:
+  - other
+  figures:
+  - name: filter elements
+    value: 16.0
+    unit: pcs
+    note: ''
+  - name: capacity, max airflow (series)
+    value: 21000.0
+    unit: m3/h
+    note: ''
+- model: FMC200-4Ac
+  kind: cartridge dust filter (type A cartridges)
+  stages:
+  - other
+  figures:
+  - name: filter elements
+    value: 16.0
+    unit: pcs
+    note: ''
+  - name: capacity, max airflow (series)
+    value: 21000.0
+    unit: m3/h
+    note: ''
+notes: 'Product leaflet (dated 2026-08-26) for the FMC cartridge filter, a compact pulse-jet dust and
+  fume collector for industrial use. Industrial-scale equipment, not a lab or pilot unit. Series data
+  for all models: air volume 1 200-21 000 m3/h; standard polyester cartridge CA100 rated 10 g/m3 max (fine
+  or coarse dust); nanofiber cartridge CA178 rated 1 g/m3 max (cold fumes); operating temperature -20
+  to 75 °C; working pressure -6.0 to 1.5 (unit not stated on the page); housing galvanised sheet steel
+  2 mm; dustbin 50 l, 100 l or none; inlet/outlet 160, 250, 315, 400, 500 or 560 mm; certified CE; indoor
+  or outdoor installation, standard top-mounted fan. Page states the unit is NOT suitable for combustible
+  dust (ProductSuitableForCombustableDust: False); no ATEX data. Controller DFC-8M, 230 V 50 Hz or 110
+  V 60 Hz. Page gives no kW, fan power, weight, filter area, or price. Only 12 of the 16 models are listed
+  here; not included: FMC200-6As, FMC200-6Ac, FMC200-8As, FMC200-8Ac. The page does not explain the s/c
+  suffix. Accessories (bins, backpacks, platforms, silencers, damper NFUS3) are listed by item number
+  only, without technical data. Dimension drawings for 2L/2A through 8L/8A are on pages 9-10, not transcribed.'
+id: nederman-holding-ab-fmc200-2ls-edaf53b2
+url: https://api.nip.nederman.com/media/v1/file?name=ProductLeaflet%2F509469.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 6
+agent_id: S-PM
+pdf: true

@@ -1,0 +1,97 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: VLM-4120
+  kind: Osmotic priming unit (seed liquid priming)
+  stages:
+  - steeping
+  figures:
+  - name: capacity (vessels 2 x 8 litres)
+    value: 10.0
+    unit: g seed
+    note: minimum seed quantity per the page
+  - name: capacity, maximum seed
+    value: 1.6
+    unit: kg seed
+    note: 'as listed on the page: ''2x8 litres - 10 gram - 1.6 Kg seed'''
+- model: VLM-4150
+  kind: Osmotic priming unit (seed liquid priming)
+  stages:
+  - steeping
+  figures:
+  - name: capacity (vessels 5 x 8 litres)
+    value: 10.0
+    unit: g seed
+    note: minimum seed quantity per the page
+  - name: capacity, maximum seed
+    value: 4.0
+    unit: kg seed
+    note: as listed on the page
+- model: VLM-4360
+  kind: Osmotic priming unit (seed liquid priming)
+  stages:
+  - steeping
+  figures:
+  - name: capacity (vessels 6 x 31 litres)
+    value: 1.0
+    unit: kg seed
+    note: minimum seed quantity per the page
+  - name: capacity, maximum seed
+    value: 18.0
+    unit: kg seed
+    note: as listed on the page
+- model: VLM-4560
+  kind: Seed priming unit (seed liquid priming)
+  stages:
+  - steeping
+  figures:
+  - name: capacity (vessels 6 x 100 litres)
+    value: 10.0
+    unit: kg seed
+    note: minimum seed quantity per the page
+  - name: capacity, maximum seed
+    value: 60.0
+    unit: kg seed
+    note: as listed on the page
+- model: VDS-4100
+  kind: Drum priming rotation unit
+  stages:
+  - steeping
+  figures:
+  - name: capacity
+    value: 18.0
+    unit: drums
+    note: drums of 6 litres each
+  - name: drum volume
+    value: 6.0
+    unit: litres per drum
+    note: ''
+- model: VDS-4200
+  kind: Drum priming rotation unit
+  stages:
+  - steeping
+  figures:
+  - name: capacity
+    value: 12.0
+    unit: drums
+    note: drums of 42 litres each
+  - name: drum volume
+    value: 42.0
+    unit: litres per drum
+    note: ''
+notes: 'Page is the priming product group listing (page 1 of 2, 7 equipment items in total). Only six
+  items are shown here; the seventh is on page 2 and was not fetched. Listing gives capacities only: no
+  kW, dimensions, weight, price, lead time, or throughput in t/h. Drum priming units (VDS) must be placed
+  in a climate-controlled chamber, per the page. The page describes equipment for pre-germination of seeds
+  such as onion, fennel, tomato, pepper, lettuce; it gives no crop-specific throughput. Also described:
+  seed density separation (liquid density grading) as a priming family, not quantified. Supplier is in
+  Enkhuizen, Netherlands; regional offices in USA, China, Vietnam. No ATEX information. Vessel capacities
+  of the VLM units are given as ''8 litres'' etc. without a fill-volume basis; the page does not say whether
+  the seed mass refers to dry seed or soaked seed.'
+id: seed-processing-holl-vlm-4120-6ff8a7ff
+url: https://www.seedprocessing.com/productgroup/priming/
+title: Priming equipment | machines | solutions - Seed Processing
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 4
+agent_id: S-PE
+pdf: false

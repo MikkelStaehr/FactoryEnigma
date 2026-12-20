@@ -1,0 +1,353 @@
+supplier: KAESER KOMPRESSOREN SE
+products:
+- model: SX 8
+  kind: rotary screw compressor, V-belt drive (fixed speed)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 0.8
+    unit: m³/min
+    note: at 7.5 bar gauge working pressure, ISO 1217:2009 Annexe C
+  - name: flow rate, complete system
+    value: 0.67
+    unit: m³/min
+    note: at 10 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 0.54
+    unit: m³/min
+    note: at 13 bar gauge working pressure
+  - name: drive motor rated power
+    value: 5.5
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 590.0
+    unit: mm
+    note: x 632 x 970 mm
+  - name: mass
+    value: 155.0
+    unit: kg
+    note: ''
+  - name: sound pressure level
+    value: 64.0
+    unit: dB(A)
+    note: tolerance ±3 dB(A)
+- model: SM 13
+  kind: rotary screw compressor, V-belt drive (fixed speed)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 1.32
+    unit: m³/min
+    note: at 7.5 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 1.08
+    unit: m³/min
+    note: at 10 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 0.85
+    unit: m³/min
+    note: at 13 bar gauge working pressure
+  - name: drive motor rated power
+    value: 7.5
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 630.0
+    unit: mm
+    note: x 790 x 1100 mm
+  - name: mass
+    value: 240.0
+    unit: kg
+    note: ''
+  - name: sound pressure level
+    value: 65.0
+    unit: dB(A)
+    note: ''
+- model: SK 25
+  kind: rotary screw compressor, V-belt drive (fixed speed)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 2.5
+    unit: m³/min
+    note: at 7.5 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 2.11
+    unit: m³/min
+    note: at 10 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 1.72
+    unit: m³/min
+    note: at 13 bar gauge working pressure
+  - name: drive motor rated power
+    value: 15.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 750.0
+    unit: mm
+    note: x 895 x 1260 mm
+  - name: mass
+    value: 320.0
+    unit: kg
+    note: ''
+  - name: sound pressure level
+    value: 67.0
+    unit: dB(A)
+    note: ''
+- model: ASK 40
+  kind: rotary screw compressor, V-belt drive (fixed speed)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 4.06
+    unit: m³/min
+    note: at 7.5 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 3.52
+    unit: m³/min
+    note: at 10 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 2.94
+    unit: m³/min
+    note: at 13 bar gauge working pressure
+  - name: drive motor rated power
+    value: 22.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 800.0
+    unit: mm
+    note: x 1100 x 1530 mm
+  - name: mass
+    value: 525.0
+    unit: kg
+    note: ''
+  - name: sound pressure level
+    value: 69.0
+    unit: dB(A)
+    note: ''
+- model: ASD 60
+  kind: rotary screw compressor, 1:1 direct drive (fixed speed)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 5.53
+    unit: m³/min
+    note: at 7.5 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 4.49
+    unit: m³/min
+    note: at 10 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 3.71
+    unit: m³/min
+    note: at 13 bar gauge working pressure
+  - name: drive motor rated power
+    value: 30.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 1460.0
+    unit: mm
+    note: x 900 x 1530 mm
+  - name: mass
+    value: 750.0
+    unit: kg
+    note: ''
+  - name: sound pressure level
+    value: 69.0
+    unit: dB(A)
+    note: ''
+- model: CSD 125
+  kind: rotary screw compressor, 1:1 direct drive (fixed speed)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 12.02
+    unit: m³/min
+    note: at 7.5 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 10.04
+    unit: m³/min
+    note: at 10 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 8.06
+    unit: m³/min
+    note: at 13 bar gauge working pressure
+  - name: drive motor rated power
+    value: 75.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 1760.0
+    unit: mm
+    note: x 1110 x 1900 mm
+  - name: mass
+    value: 1320.0
+    unit: kg
+    note: ''
+  - name: sound pressure level
+    value: 72.0
+    unit: dB(A)
+    note: ''
+- model: CSDX 165
+  kind: rotary screw compressor, 1:1 direct drive (fixed speed)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 16.16
+    unit: m³/min
+    note: at 7.5 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 13.53
+    unit: m³/min
+    note: at 10 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 11.49
+    unit: m³/min
+    note: at 13 bar gauge working pressure
+  - name: drive motor rated power
+    value: 90.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 2110.0
+    unit: mm
+    note: x 1290 x 1950 mm
+  - name: mass
+    value: 1925.0
+    unit: kg
+    note: ''
+  - name: sound pressure level
+    value: 72.0
+    unit: dB(A)
+    note: ''
+- model: DSD 240
+  kind: modular rotary screw compressor, 1:1 drive (fixed speed), no integrated dryer
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 25.15
+    unit: m³/min
+    note: at 7.5 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 20.4
+    unit: m³/min
+    note: at 10 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 16.15
+    unit: m³/min
+    note: at 13 bar gauge working pressure
+  - name: drive motor rated power
+    value: 132.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 2450.0
+    unit: mm
+    note: x 1730 x 2150 mm
+  - name: mass
+    value: 3430.0
+    unit: kg
+    note: ''
+  - name: sound pressure level
+    value: 74.0
+    unit: dB(A)
+    note: ''
+- model: ESD 445
+  kind: modular rotary screw compressor, 1:1 drive (fixed speed), no integrated dryer
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 42.2
+    unit: m³/min
+    note: at 7.5 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 37.32
+    unit: m³/min
+    note: at 10 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 29.67
+    unit: m³/min
+    note: at 13 bar gauge working pressure
+  - name: drive motor rated power
+    value: 250.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 2960.0
+    unit: mm
+    note: x 2030 x 2140 mm
+  - name: mass
+    value: 5060.0
+    unit: kg
+    note: ''
+  - name: sound pressure level
+    value: 76.0
+    unit: dB(A)
+    note: ''
+- model: HSD 842
+  kind: modular rotary screw compressor, 1:1 drive (fixed speed), no integrated dryer
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 84.4
+    unit: m³/min
+    note: at 7.5 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 71.15
+    unit: m³/min
+    note: at 10 bar gauge working pressure
+  - name: flow rate, complete system
+    value: 58.27
+    unit: m³/min
+    note: at 13 bar gauge working pressure
+  - name: drive motor rated power
+    value: 500.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 3570.0
+    unit: mm
+    note: x 2145 x 2350 mm
+  - name: mass
+    value: 8700.0
+    unit: kg
+    note: ''
+  - name: sound pressure level
+    value: 73.0
+    unit: dB(A)
+    note: ''
+notes: 'This is a general KAESER compressor catalogue (P-650ED, 2020), not seed-processing equipment.
+  It covers rotary screw compressors, dryers and controls for compressed air only. No grinding, cleaning,
+  steeping, coating, packing or dust-handling equipment is described. Figures are from the fixed-speed
+  tables (SX-ASK, ASD-CSDX, DSD-HSD) and are ISO 1217:2009 Annexe C performance data for the complete
+  system; sound per ISO 2151, tolerance ±3 dB(A). Maximum gauge pressure differs by model (SX-ASK: 8/11/15
+  bar; ASD-HSD: 8.5/12/15 bar, some 9 or 10 bar), so check the table. Only 10 of the 11 listed SX-ASK
+  to HSD fixed-speed models were kept, not counting the dryer variants (AIRCENTER, SX T to DSD T) or the
+  SFC variable-speed series (SM SFC to HSD SFC, up to 515 kW), which are in the catalogue too. The page
+  gives no ATEX rating, no price and no lead time. Dryer data (refrigerant R-513A, pressure dew point
+  +3 °C) is on pages 29 and 31 and is not included. Regional availability is not stated beyond the global
+  network. For a plant with a few MW of utilities, several of these units (e.g. HSD 842 at 500 kW, or
+  dryer packages) would be needed, and a dust-hazard area would need separate ATEX-rated equipment, which
+  the catalogue does not cover.'
+id: kaeser-kompressoren-sx-8-205745d6
+url: https://web.s-cdn.boostkit.dev/webaction-files/597c6bbfee786c8284e8d3bb_uploadpdf/kaeser-general-catlog-63a1a4e22313b43f9c64d2f8.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 6
+agent_id: S-PM
+pdf: true

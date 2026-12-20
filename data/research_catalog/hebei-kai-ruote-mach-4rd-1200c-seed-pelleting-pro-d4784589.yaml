@@ -1,0 +1,159 @@
+supplier: Hebei Kai Ruote Machinery Manufacturing Company (Kairuote)
+products:
+- model: 4RD-1200C seed pelleting production line
+  kind: seed pelleting production line (complete line)
+  stages:
+  - pelleting
+  - utilities
+  - automation
+  figures:
+  - name: rated working voltage
+    value: 380.0
+    unit: V
+    note: AC
+  - name: total installed power
+    value: 61.65
+    unit: kW
+    note: whole line
+  - name: single seed rate
+    value: 99.0
+    unit: '%'
+    note: over 99% stated; gravimetric seed elevator
+  - name: powder feeding tolerance
+    value: 5.0
+    unit: g
+    note: per 1000 g powder, stated as ±5 g per 1000 g
+  - name: centrifugal disc to barrel wall clearance
+    value: 0.1
+    unit: mm
+    note: range 0.1–0.15 mm (min)
+  - name: centrifugal disc to barrel wall clearance
+    value: 0.15
+    unit: mm
+    note: range 0.1–0.15 mm (max)
+- model: 4RD-1200C pelleting main unit
+  kind: pelleting pan (centrifugal coating drum)
+  stages:
+  - pelleting
+  figures:
+  - name: dimensions (L x W x H)
+    value: 5.3
+    unit: m
+    note: 5300*4500*5000 mm; width 4.5 m, height 5.0 m
+  - name: pelleting pan diameter
+    value: 1200.0
+    unit: mm
+    note: ''
+  - name: spindle motor power
+    value: 22.0
+    unit: kW
+    note: ''
+  - name: water spray motor power
+    value: 1.5
+    unit: kW
+    note: ''
+  - name: batch output within 30 minutes (finished pellets)
+    value: 150.0
+    unit: kg
+    note: ≤150 kg; raw seed input 10–15 kg per batch, depends on seed size and target pellet diameter
+  - name: raw seed input per batch
+    value: 10.0
+    unit: kg
+    note: range 10–15 kg (min)
+  - name: raw seed input per batch
+    value: 15.0
+    unit: kg
+    note: range 10–15 kg (max)
+  - name: cylinder wall thickness
+    value: 3.0
+    unit: cm
+    note: high-strength carbon steel, surface coated
+- model: 4RD-1200C Z-type seed elevator
+  kind: seed elevator with weighing hopper (bucket elevator)
+  stages:
+  - cleaning_calibration
+  - pelleting
+  figures:
+  - name: hopper dimensions (L x W x H)
+    value: 1000.0
+    unit: mm
+    note: 1000*800*1980 mm
+  - name: main hopper volume
+    value: 300.0
+    unit: L
+    note: ''
+  - name: weighing hopper volume
+    value: 80.0
+    unit: L
+    note: ''
+  - name: weighing module range
+    value: 1.0
+    unit: kg
+    note: 1–100 kg (min)
+  - name: weighing module range
+    value: 100.0
+    unit: kg
+    note: 1–100 kg (max)
+  - name: PP bucket volume
+    value: 1.8
+    unit: L
+    note: ''
+  - name: lifting height
+    value: 4700.0
+    unit: mm
+    note: range 4700–4900 mm (min)
+  - name: lifting height
+    value: 4900.0
+    unit: mm
+    note: range 4700–4900 mm (max)
+  - name: capacity
+    value: 2.0
+    unit: m3/h
+    note: up to
+- model: 4RD-1200C dual-screw powder elevator
+  kind: powder elevator with horizontal screw feeder
+  stages:
+  - pelleting
+  figures:
+  - name: dimensions (L x W x H)
+    value: 6600.0
+    unit: mm
+    note: 6600*1700*5500 mm
+  - name: hopper volume
+    value: 800.0
+    unit: L
+    note: ''
+  - name: conveying capacity
+    value: 200.0
+    unit: L/min
+    note: ≤200 L/min
+  - name: screw feeder capacity
+    value: 120.0
+    unit: L
+    note: ''
+  - name: total power
+    value: 15.0
+    unit: kW
+    note: ''
+  - name: single feeding rate
+    value: 2.0
+    unit: kg/min
+    note: ≤2 kg/min
+notes: 'Industrial-scale seed pelleting line (centrifugal pan, 1200 mm), batch-type, about 10-15 kg seed
+  per batch and up to 150 kg finished pellets per 30 minutes. Page is a news article from Kairuote, not
+  a full datasheet. Stated: Siemens control system with servo-driven powder metering and formula memory;
+  pulse dust collector is mentioned in the equipment list but has no data. Not given: ATEX rating, weight,
+  price, lead time, pan speed, utility air/water demand, delivery region. Section dimensions for the powder
+  elevator are given as 6600*1700*5500 mm; the line also includes a control cabinet with no data. Page
+  text says 4RD-1200C in the body but title says 4RD-1200. Suitability for the 0.5-5 t/h plant: this is
+  a batch pelleting line, well below that throughput (about 0.15 t/h finished pellets per 30 min batch).
+  Language versions of the page exist, but the English text is used here.'
+id: hebei-kai-ruote-mach-4rd-1200c-seed-pelleting-pro-d4784589
+url: https://www.krtseeder.com/news/4rd-1200-seed-pelleting-production-line-setti-85635959.html
+title: '4RD-1200 Seed Pelleting Production Line: Setting A New Benchmark For Precision Seed Pelleting
+  in Modern Agriculture - News - Kai Ruote'
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 4
+agent_id: S-PE
+pdf: false
