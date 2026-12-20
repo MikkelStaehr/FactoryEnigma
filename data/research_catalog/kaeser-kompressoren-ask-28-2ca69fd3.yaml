@@ -1,0 +1,448 @@
+supplier: KAESER KOMPRESSOREN, sold in the UK by Kerr Compressor Engineers (EK) Ltd
+products:
+- model: ASK 28
+  kind: rotary screw compressor (standard, star-delta)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 3.17
+    unit: m3/min
+    note: gauge working pressure 6 bar; max gauge pressure 6 bar; ISO 1217 Annex C/E, inlet 1 bar(a),
+      +20 °C
+  - name: flow rate, complete system
+    value: 2.86
+    unit: m3/min
+    note: gauge working pressure 7.5 bar; max gauge pressure 8 bar
+  - name: flow rate, complete system
+    value: 2.4
+    unit: m3/min
+    note: gauge working pressure 10 bar; max gauge pressure 11 bar
+  - name: flow rate, complete system
+    value: 1.93
+    unit: m3/min
+    note: gauge working pressure 13 bar; max gauge pressure 15 bar
+  - name: drive motor rated power
+    value: 15.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 0.8
+    unit: m
+    note: width; D 1.11 m, H 1.53 m
+  - name: sound pressure level
+    value: 65.0
+    unit: dB(A)
+    note: ISO 2151 / ISO 9614-2, tolerance ±3 dB(A)
+  - name: mass
+    value: 485.0
+    unit: kg
+    note: ''
+- model: ASK 34
+  kind: rotary screw compressor (standard, star-delta)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 3.87
+    unit: m3/min
+    note: gauge working pressure 6 bar; max gauge pressure 6 bar; ISO 1217 Annex C/E
+  - name: flow rate, complete system
+    value: 3.51
+    unit: m3/min
+    note: gauge working pressure 7.5 bar; max gauge pressure 8 bar
+  - name: flow rate, complete system
+    value: 3.0
+    unit: m3/min
+    note: gauge working pressure 10 bar; max gauge pressure 11 bar
+  - name: flow rate, complete system
+    value: 2.5
+    unit: m3/min
+    note: gauge working pressure 13 bar; max gauge pressure 15 bar
+  - name: drive motor rated power
+    value: 18.5
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 0.8
+    unit: m
+    note: width; D 1.11 m, H 1.53 m
+  - name: sound pressure level
+    value: 67.0
+    unit: dB(A)
+    note: ''
+  - name: mass
+    value: 505.0
+    unit: kg
+    note: ''
+- model: ASK 40
+  kind: rotary screw compressor (standard, star-delta)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 4.45
+    unit: m3/min
+    note: gauge working pressure 6 bar; max gauge pressure 6 bar; ISO 1217 Annex C/E
+  - name: flow rate, complete system
+    value: 4.06
+    unit: m3/min
+    note: gauge working pressure 7.5 bar; max gauge pressure 8 bar
+  - name: flow rate, complete system
+    value: 3.52
+    unit: m3/min
+    note: gauge working pressure 10 bar; max gauge pressure 11 bar
+  - name: flow rate, complete system
+    value: 2.94
+    unit: m3/min
+    note: gauge working pressure 13 bar; max gauge pressure 15 bar
+  - name: drive motor rated power
+    value: 22.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 0.8
+    unit: m
+    note: width; D 1.11 m, H 1.53 m
+  - name: sound pressure level
+    value: 69.0
+    unit: dB(A)
+    note: ''
+  - name: mass
+    value: 525.0
+    unit: kg
+    note: ''
+- model: ASK 34 SFC
+  kind: rotary screw compressor (variable speed, integrated frequency converter)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system (min)
+    value: 0.8
+    unit: m3/min
+    note: gauge working pressure 10 bar; range 0.80 - 3.14 m3/min; max gauge pressure 11 bar
+  - name: flow rate, complete system (max)
+    value: 3.14
+    unit: m3/min
+    note: gauge working pressure 10 bar
+  - name: flow rate, complete system (min)
+    value: 0.94
+    unit: m3/min
+    note: gauge working pressure 7.5 bar; range 0.94 - 3.60 m3/min; max gauge pressure 8 bar
+  - name: flow rate, complete system (max)
+    value: 3.6
+    unit: m3/min
+    note: gauge working pressure 7.5 bar
+  - name: flow rate, complete system (min)
+    value: 0.88
+    unit: m3/min
+    note: gauge working pressure 13 bar; range 0.88 - 2.70 m3/min; max gauge pressure 15 bar
+  - name: flow rate, complete system (max)
+    value: 2.7
+    unit: m3/min
+    note: gauge working pressure 13 bar
+  - name: drive motor rated power
+    value: 18.5
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 0.8
+    unit: m
+    note: width; D 1.11 m, H 1.53 m
+  - name: sound pressure level
+    value: 68.0
+    unit: dB(A)
+    note: ''
+  - name: mass
+    value: 530.0
+    unit: kg
+    note: ''
+- model: ASK 40 SFC
+  kind: rotary screw compressor (variable speed, integrated frequency converter)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system (min)
+    value: 0.8
+    unit: m3/min
+    note: gauge working pressure 10 bar; range 0.80 - 3.71 m3/min; max gauge pressure 11 bar
+  - name: flow rate, complete system (max)
+    value: 3.71
+    unit: m3/min
+    note: gauge working pressure 10 bar
+  - name: flow rate, complete system (min)
+    value: 0.94
+    unit: m3/min
+    note: gauge working pressure 7.5 bar; range 0.94 - 4.19 m3/min; max gauge pressure 8 bar
+  - name: flow rate, complete system (max)
+    value: 4.19
+    unit: m3/min
+    note: gauge working pressure 7.5 bar
+  - name: flow rate, complete system (min)
+    value: 0.88
+    unit: m3/min
+    note: gauge working pressure 13 bar; range 0.88 - 3.17 m3/min; max gauge pressure 15 bar
+  - name: flow rate, complete system (max)
+    value: 3.17
+    unit: m3/min
+    note: gauge working pressure 13 bar
+  - name: drive motor rated power
+    value: 22.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 0.8
+    unit: m
+    note: width; D 1.11 m, H 1.53 m
+  - name: sound pressure level
+    value: 70.0
+    unit: dB(A)
+    note: ''
+  - name: mass
+    value: 550.0
+    unit: kg
+    note: ''
+- model: ASK 28 T
+  kind: rotary screw compressor with integrated refrigeration dryer (standard)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 3.17
+    unit: m3/min
+    note: gauge working pressure 6 bar; max gauge pressure 6 bar
+  - name: flow rate, complete system
+    value: 2.86
+    unit: m3/min
+    note: gauge working pressure 7.5 bar; max gauge pressure 8 bar
+  - name: flow rate, complete system
+    value: 2.4
+    unit: m3/min
+    note: gauge working pressure 10 bar; max gauge pressure 11 bar
+  - name: flow rate, complete system
+    value: 1.93
+    unit: m3/min
+    note: gauge working pressure 13 bar; max gauge pressure 15 bar
+  - name: drive motor rated power
+    value: 15.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 0.8
+    unit: m
+    note: width; D 1.46 m, H 1.53 m
+  - name: sound pressure level
+    value: 65.0
+    unit: dB(A)
+    note: ''
+  - name: mass
+    value: 580.0
+    unit: kg
+    note: ''
+- model: ASK 34 T
+  kind: rotary screw compressor with integrated refrigeration dryer (standard)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 3.87
+    unit: m3/min
+    note: gauge working pressure 6 bar; max gauge pressure 6 bar
+  - name: flow rate, complete system
+    value: 3.51
+    unit: m3/min
+    note: gauge working pressure 7.5 bar; max gauge pressure 8.0 bar
+  - name: flow rate, complete system
+    value: 3.0
+    unit: m3/min
+    note: gauge working pressure 10 bar; max gauge pressure 11 bar
+  - name: flow rate, complete system
+    value: 2.5
+    unit: m3/min
+    note: gauge working pressure 13 bar; max gauge pressure 15 bar
+  - name: drive motor rated power
+    value: 18.5
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 0.8
+    unit: m
+    note: width; D 1.46 m, H 1.53 m
+  - name: sound pressure level
+    value: 67.0
+    unit: dB(A)
+    note: ''
+  - name: mass
+    value: 600.0
+    unit: kg
+    note: ''
+- model: ASK 40 T
+  kind: rotary screw compressor with integrated refrigeration dryer (standard)
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system
+    value: 4.45
+    unit: m3/min
+    note: gauge working pressure 6 bar; max gauge pressure 6 bar
+  - name: flow rate, complete system
+    value: 4.06
+    unit: m3/min
+    note: gauge working pressure 7.5 bar; max gauge pressure 8 bar
+  - name: flow rate, complete system
+    value: 3.52
+    unit: m3/min
+    note: gauge working pressure 10 bar; max gauge pressure 11 bar
+  - name: flow rate, complete system
+    value: 2.94
+    unit: m3/min
+    note: gauge working pressure 13 bar; max gauge pressure 15 bar
+  - name: drive motor rated power
+    value: 22.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 0.8
+    unit: m
+    note: width; D 1.46 m, H 1.53 m
+  - name: sound pressure level
+    value: 69.0
+    unit: dB(A)
+    note: ''
+  - name: mass
+    value: 620.0
+    unit: kg
+    note: ''
+- model: ASK 34 T SFC
+  kind: rotary screw compressor, variable speed, with integrated refrigeration dryer
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system (min)
+    value: 0.8
+    unit: m3/min
+    note: gauge working pressure 10 bar; range 0.80 - 3.14 m3/min; max gauge pressure 11 bar
+  - name: flow rate, complete system (max)
+    value: 3.14
+    unit: m3/min
+    note: gauge working pressure 10 bar
+  - name: flow rate, complete system (min)
+    value: 0.94
+    unit: m3/min
+    note: gauge working pressure 7.5 bar; range 0.94 - 3.60 m3/min; max gauge pressure 8 bar
+  - name: flow rate, complete system (max)
+    value: 3.6
+    unit: m3/min
+    note: gauge working pressure 7.5 bar
+  - name: flow rate, complete system (min)
+    value: 0.88
+    unit: m3/min
+    note: gauge working pressure 13 bar; range 0.88 - 2.70 m3/min; max gauge pressure 15 bar
+  - name: flow rate, complete system (max)
+    value: 2.7
+    unit: m3/min
+    note: gauge working pressure 13 bar
+  - name: drive motor rated power
+    value: 18.5
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 0.8
+    unit: m
+    note: width; D 1.46 m, H 1.53 m
+  - name: sound pressure level
+    value: 68.0
+    unit: dB(A)
+    note: ''
+  - name: mass
+    value: 625.0
+    unit: kg
+    note: ''
+- model: ASK 40 T SFC
+  kind: rotary screw compressor, variable speed, with integrated refrigeration dryer
+  stages:
+  - utilities
+  figures:
+  - name: flow rate, complete system (min)
+    value: 0.8
+    unit: m3/min
+    note: gauge working pressure 10 bar; range 0.80 - 3.71 m3/min; max gauge pressure 11 bar
+  - name: flow rate, complete system (max)
+    value: 3.71
+    unit: m3/min
+    note: gauge working pressure 10 bar
+  - name: flow rate, complete system (min)
+    value: 0.94
+    unit: m3/min
+    note: gauge working pressure 7.5 bar; range 0.94 - 4.19 m3/min; max gauge pressure 8 bar
+  - name: flow rate, complete system (max)
+    value: 4.19
+    unit: m3/min
+    note: gauge working pressure 7.5 bar
+  - name: flow rate, complete system (min)
+    value: 0.88
+    unit: m3/min
+    note: gauge working pressure 13 bar; range 0.88 - 3.17 m3/min; max gauge pressure 15 bar
+  - name: flow rate, complete system (max)
+    value: 3.17
+    unit: m3/min
+    note: gauge working pressure 13 bar
+  - name: drive motor rated power
+    value: 22.0
+    unit: kW
+    note: ''
+  - name: dimensions W x D x H
+    value: 0.8
+    unit: m
+    note: width; D 1.46 m, H 1.53 m
+  - name: sound pressure level
+    value: 70.0
+    unit: dB(A)
+    note: ''
+  - name: mass
+    value: 645.0
+    unit: kg
+    note: ''
+- model: ABT 40
+  kind: add-on refrigeration dryer (R-513A)
+  stages:
+  - utilities
+  figures:
+  - name: refrigeration dryer power consumption
+    value: 0.6
+    unit: kW
+    note: ''
+  - name: pressure dew point
+    value: 3.0
+    unit: °C
+    note: ''
+  - name: refrigerant charge
+    value: 0.57
+    unit: kg
+    note: ''
+  - name: global warming potential
+    value: 631.0
+    unit: GWP
+    note: ''
+  - name: CO2 equivalent
+    value: 0.36
+    unit: t
+    note: ''
+notes: 'This is a KAESER ASK series rotary screw air compressor brochure (P-651/23ED, supplied in the
+  UK by Kerr Compressor Engineers), not seed processing equipment. Its data is for utility compressed
+  air only, at industrial scale of about 0.8 to 4.45 m3/min, so it is a candidate only for the plant''s
+  utilities. Flow figures are at the gauge working pressures given in the note; for SFC models the page
+  gives a flow range, entered as min and max. Dimensions are converted from mm to m (width 0.80 m, depth
+  1.11 m or 1.46 m, height 1.53 m). The page does not give ATEX rating, electrical supply voltage, heat
+  recovery figures (an optional HR system is mentioned without data), prices, or lead times. Air-cooled,
+  IP55 motor, IP54 control cabinet, ambient up to +45 °C. Cover headline quotes 0.79 to 4.65 m3/min and
+  5.5 to 15 bar, which is wider than the tables. Contact: Kerr Compressor Engineers, East Kilbride, enquiry@kerrcompressors.co.uk,
+  01355 248 222.'
+id: kaeser-kompressoren-ask-28-2ca69fd3
+url: https://www.kerrcompressors.co.uk/wp-content/uploads/2024/11/KERR-KAESER-ASK-Series-P651-23ED-15-20.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 7
+agent_id: S-OT
+pdf: true

@@ -113,6 +113,20 @@ teamet med sit estimat og får svaret i briefingen.
 - Påvirker: ingen tal i modellen
 - Svar fra UBS:
 
+### Q-016: Steeper UBS lots med vand i timer eller primer de i dage, og hvor stor en andel af partierne (og hvilken opholdstid) har behov for steeping?
+
+- Først stillet: kørsel `20261219-2121-greenfield_start-s1-2390`, runde 6
+- Teamets estimat imens: Teamet regner med 30 % af partierne, én linje, opholdstid i dage (SPH VLM-4560: sukkerroer 5-7 dages priming), kapacitet 1,0 raa-t/h. Grundlag: leverandørsider, ikke verificeret mod UBS.
+- Påvirker: ingen tal i modellen
+- Svar fra UBS:
+
+### Q-017: Hvilke pulvere og fyldstoffer bruger UBS til pillering (Kst, St-klasse, minimum antændelsesenergi), og er Z-WH et støveksplosionsområde (zone 22)?
+
+- Først stillet: kørsel `20261219-2121-greenfield_start-s1-2390`, runde 7
+- Teamets estimat imens: Teamet antager St1-støv og ingen klassificeret zone i Z-WH; udsugningsfiltre købes med eksplosionsbeskyttelse og placeres udendørs. Grundlag: typisk pilleringspulver; ikke verificeret.
+- Påvirker: ingen tal i modellen
+- Svar fra UBS:
+
 ## Besvaret
 
 ### Q-001: Hvad er råvarens værdi pr. ton?

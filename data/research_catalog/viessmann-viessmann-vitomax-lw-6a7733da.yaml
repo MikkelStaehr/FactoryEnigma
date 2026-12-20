@@ -1,0 +1,222 @@
+supplier: Viessmann (Viessmann Limited, UK brochure 9442 702 GB 04/2019, hosted on precisionheating.ie)
+products:
+- model: Vitomax LW
+  kind: low pressure hot water boiler (oil or gas)
+  stages:
+  - utilities
+  figures:
+  - name: heating output, range minimum
+    value: 0.65
+    unit: MW
+    note: low pressure hot water boiler
+  - name: heating output, range maximum
+    value: 22.0
+    unit: MW
+    note: low pressure hot water boiler
+  - name: permissible operating pressure
+    value: 6.0
+    unit: bar
+    note: also 10 and 16 bar versions
+  - name: permissible operating pressure
+    value: 16.0
+    unit: bar
+    note: maximum of the 6, 10, 16 bar versions
+  - name: permissible flow temperature
+    value: 110.0
+    unit: °C
+    note: 120 °C subject to individual test certification
+- model: Vitoplex 300 TX3A
+  kind: low temperature oil/gas boiler, three-pass
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output, range minimum
+    value: 405.0
+    unit: kW
+    note: ''
+  - name: rated heating output, range maximum
+    value: 2000.0
+    unit: kW
+    note: ''
+  - name: standard seasonal efficiency with fuel oil [gross cv]
+    value: 90.0
+    unit: '%'
+    note: Hs basis
+  - name: length (405 kW size, excl. burner and hood)
+    value: 1.935
+    unit: m
+    note: ''
+  - name: weight (405 kW size, incl. thermal insulation and control unit)
+    value: 1075.0
+    unit: kg
+    note: ''
+  - name: boiler water capacity (405 kW size)
+    value: 600.0
+    unit: litres
+    note: ''
+- model: Vitoplex 200 SX2A
+  kind: low temperature oil/gas boiler, three-pass
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output, range minimum
+    value: 440.0
+    unit: kW
+    note: ''
+  - name: rated heating output, range maximum
+    value: 1950.0
+    unit: kW
+    note: ''
+  - name: standard seasonal efficiency with fuel oil [gross cv]
+    value: 89.0
+    unit: '%'
+    note: Hs basis
+  - name: length (440 kW size, excl. burner and hood)
+    value: 1.885
+    unit: m
+    note: ''
+  - name: weight (440 kW size, incl. thermal insulation and control unit)
+    value: 960.0
+    unit: kg
+    note: ''
+  - name: boiler water capacity (440 kW size)
+    value: 600.0
+    unit: litres
+    note: ''
+- model: Vitorond 200 VD2A
+  kind: sectional cast iron low temperature oil/gas boiler, three-pass
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output, range minimum
+    value: 440.0
+    unit: kW
+    note: ''
+  - name: rated heating output, range maximum
+    value: 1080.0
+    unit: kW
+    note: ''
+  - name: standard seasonal efficiency with fuel oil [gross cv]
+    value: 88.0
+    unit: '%'
+    note: Hs basis
+  - name: weight (440 kW size, incl. thermal insulation and control unit)
+    value: 2110.0
+    unit: kg
+    note: ''
+  - name: boiler water capacity (440 kW size)
+    value: 303.0
+    unit: litres
+    note: ''
+- model: Vitoradial 300-T VR3
+  kind: oil/gas condensing boiler with Inox-Radial heat exchanger
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output 50/30 °C, range minimum
+    value: 101.0
+    unit: kW
+    note: ''
+  - name: rated heating output 50/30 °C, range maximum
+    value: 545.0
+    unit: kW
+    note: ''
+  - name: standard seasonal efficiency with fuel oil [gross cv]
+    value: 97.0
+    unit: '%'
+    note: Hs basis
+  - name: boiler water capacity (101 kW size)
+    value: 185.0
+    unit: litres
+    note: ''
+- model: Vitocrossal 200 CM2
+  kind: floor standing gas condensing boiler, MatriX cylinder burner
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output 50/30 °C, range minimum
+    value: 400.0
+    unit: kW
+    note: ''
+  - name: rated heating output 50/30 °C, range maximum
+    value: 620.0
+    unit: kW
+    note: ''
+  - name: standard seasonal efficiency [gross cv]
+    value: 98.0
+    unit: '%'
+    note: Hs basis; 109% net cv (Hi)
+  - name: modulation range
+    value: 20.0
+    unit: '%'
+    note: minimum; to 100%
+  - name: NOx
+    value: 24.0
+    unit: mg/kWh
+    note: BREEAM UK New Construction 2018 criteria
+- model: Vitocrossal 200 CRU
+  kind: gas condensing unit, MatriX disc burner
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output 50/30 °C, range minimum
+    value: 800.0
+    unit: kW
+    note: ''
+  - name: rated heating output 50/30 °C, range maximum
+    value: 1000.0
+    unit: kW
+    note: ''
+  - name: modulation range
+    value: 6.0
+    unit: 1:6 (down to)
+    note: ''
+  - name: length (800 kW size)
+    value: 3.187
+    unit: m
+    note: ''
+  - name: weight (800 kW size)
+    value: 1435.0
+    unit: kg
+    note: ''
+  - name: boiler water capacity (800 kW size)
+    value: 1150.0
+    unit: litres
+    note: ''
+- model: Vitotrans 300
+  kind: flue gas/water heat exchanger (condensing)
+  stages:
+  - utilities
+  figures:
+  - name: boiler output range, minimum
+    value: 80.0
+    unit: kW
+    note: ''
+  - name: boiler output range, maximum
+    value: 6750.0
+    unit: kW
+    note: ''
+  - name: boiler efficiency increase
+    value: 11.0
+    unit: '%'
+    note: up to, standard seasonal efficiency [to DIN]
+notes: 'This is not a seed processing catalogue. It is a Viessmann UK commercial heating brochure (oil/gas
+  boilers, low pressure hot water boilers up to 22 MW, DHW cylinders, system technology, controls). Nothing
+  on it covers seed cleaning, grinding, steeping, pelleting, coating, packing, storage or sampling. Only
+  utilities for a plant of a few MW are relevant, so the entries are limited to boilers and a flue gas
+  heat exchanger. Figures are as printed; the ranges are given as minimum and maximum, and the single-size
+  dimensions and weights are for the first size listed in each table. Dimensions in the Vitocrossal 200
+  CRU row are converted from mm to m. Other boilers in the brochure (Vitodens 200-W 49 to 150 kW, Vitocrossal
+  200 CM2C 87 to 311 kW, Vitocrossal 100 CI 80 to 318 kW, Vitorondens 200-T 20.2 to 107.3 kW, Vitocell
+  DHW cylinders, Vitotronic controls, Vitocontrol 200-M) are smaller or are controls and are not listed.
+  No ATEX, no price, no lead time, no fuel-to-kW efficiency under a different fuel. Gas supply pressures
+  and NOx limits for the low NOx Vitomax LW version (gas < 70 mg/m3, oil < 150 mg/m3) are given in the
+  brochure. Regional availability: UK (Viessmann Limited, Telford) contact details on the back page.'
+id: viessmann-viessmann-vitomax-lw-6a7733da
+url: https://precisionheating.ie/wp-content/uploads/2019/12/Commercial-Oil-and-Gas-brochure.pdf
+title: null
+fetched: '2026-12-20'
+run_id: 20261219-2121-greenfield_start-s1-2390
+round: 7
+agent_id: S-PE
+pdf: true
