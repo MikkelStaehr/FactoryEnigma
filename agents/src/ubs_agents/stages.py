@@ -49,6 +49,7 @@ from ubs_agents.sources import (
 from ubs_sim import FactoryState
 from ubs_sim.engine import RoundReport, apply_decisions
 from ubs_sim.enums import LINE_STAGES, MachineCategory, StaffRole, UtilityKind, ZoneKind
+from ubs_sim.models import UTILITY_UNITS
 from ubs_sim.rules import ROLE_WAGE_CLASS, TOTAL_ROUNDS, hourly_rate_eur, monthly_hours
 
 SPENDING_ACTIONS = {"order_machine", "add_buffer", "add_building", "order_utility_unit", "hire"}
@@ -121,6 +122,47 @@ def agent_of(ref: str) -> str:
     return ref.split("/", 1)[0]
 
 
+DEPENDENCY = "ordered equipment:"  # marks the plan problems that do not void the plan
+
+
+def order_dependencies(state: FactoryState) -> list[tuple[str, str]]:
+    """What ordered machines depend on that is not ordered yet: utility capacity ready by
+    the round each machine is ready. One (machine id, what it lacks) per machine."""
+    specs = {s.id: s for s in state.machine_catalog}
+    out = []
+    for m in state.machines:
+        spec = specs.get(m.spec_id)
+        ready = m.ready_round(spec) if spec is not None else None
+        if spec is None or m.ordered_round is None or ready is None:
+            continue
+        short = []
+        for kind in UtilityKind:
+            need = spec.utility_demand(kind)
+            capacity = state.utility_capacity(kind, ready)
+            demand = state.utility_demand(kind, ready)
+            if need > 0 and capacity < demand:
+                unit = UTILITY_UNITS[kind]
+                short.append(
+                    f"{kind.value} {need:,.0f} {unit} (ready by then: {capacity:,.0f} of "
+                    f"{demand:,.0f} {unit})"
+                )
+        if short:
+            out.append(
+                (
+                    m.id,
+                    f"{m.id} ({spec.model}) is ready in round {ready} and needs "
+                    f"{'; '.join(short)}. The supply units must be ordered in time for "
+                    f"their lead time and commissioning to end before round {ready}.",
+                )
+            )
+    return out
+
+
+def ordered_ids(state: FactoryState) -> set[str]:
+    machines = {m.id for m in state.machines if m.ordered_round is not None}
+    return machines | {u.id for u in state.utilities.units if u.ordered_round is not None}
+
+
 # Estimates that need no search first: prices come from the price catalog, the rest are
 # planning numbers.
 NOT_TECHNICAL = PRICE_AND_LEAD_TIME | {"useful_life_years", "commissioning_months"}
@@ -148,6 +190,12 @@ RESEARCH_PLAN_TASK = """# Your task: plan this round's research
 LIMITS (a plan over them is sent back): at most {max_tasks} tasks in total, and at most
 {per_agent} tasks per member. When a member already has {per_agent}, give the next task to
 another member or leave it for next round.
+PRIORITY: list the tasks most important first. Members research in that order, and when
+the round's budget runs short, the last tasks are cut.
+ORDERED EQUIPMENT FIRST: what equipment already ordered depends on comes before
+everything else. Give it a task, set `for_order` to the ordered machine's or unit's id,
+and put it first.
+{dependencies}
 Data the team is missing (from the machine catalog and the state):
 {gaps}
 The notebook's open questions and the research catalog are in the briefing above: do not
@@ -304,7 +352,12 @@ class TeamRound:
         self.pm = find(agents, StaffRole.PROJECT_MANAGER)
         self.controller = find(agents, StaffRole.CONTROLLER)
         self.risk = find(agents, StaffRole.RISK_MANAGER)
-        self.reserve = config.limits.decision_reserve_usd
+        limits = config.limits
+        # What each stage leaves for the later ones: research the discussion's and the
+        # decision's reserves, the discussion the decision's, the decision the review's.
+        self.reserve = limits.decision_reserve_usd
+        self.research_reserve = limits.decision_reserve_usd + limits.discussion_reserve_usd
+        self.review_reserve = limits.review_reserve_usd
         self.pm_id = self.pm.staff_id if self.pm else ""
 
     def run(self) -> RoundWork:
@@ -345,7 +398,7 @@ class TeamRound:
                 tool_name="submit_triage",
                 tool_description="Submit full or light for this round, with a reason.",
                 effort=self.config.effort.summarizer,
-                reserve=self.reserve,
+                reserve=self.research_reserve,
             )
         except BudgetExceeded as exc:
             if exc.scope == "run":
@@ -402,9 +455,16 @@ class TeamRound:
             ids = [t.id for t in sub.tasks]
             if len(set(ids)) != len(ids):
                 problems.append("task ids must be unique")
-            return problems
+            return problems + self._dependency_problems(sub, deps)
 
         gaps = self.research_gaps()
+        deps = order_dependencies(self.state)
+        dependencies = (
+            "What ordered equipment still lacks (a plan without a task for it is sent back):\n"
+            + "\n".join(f"- {text}" for _, text in deps)
+            if deps
+            else "Nothing ordered lacks supply at the moment."
+        )
         try:
             sub, errors = self.caller.call(
                 agent=self.pm,
@@ -414,13 +474,14 @@ class TeamRound:
                     max_tasks=limits.max_research_tasks,
                     per_agent=limits.max_research_tasks_per_agent,
                     agents=", ".join(sorted(known)),
+                    dependencies=dependencies,
                 ),
                 submission=ResearchPlanSubmission,
                 tool_name="submit_research_plan",
                 tool_description="Submit the research tasks for this round.",
                 effort=self.config.effort.research_plan,
-                reserve=self.reserve,
-                meta={"gaps": gaps, "agents": sorted(known)},
+                reserve=self.research_reserve,
+                meta={"gaps": gaps, "agents": sorted(known), "dependencies": [d for d, _ in deps]},
                 validate=check,
             )
         except BudgetExceeded as exc:
@@ -428,10 +489,51 @@ class TeamRound:
                 raise
             self.work.notes.append("no research plan: round budget reserved for the decision")
             return
-        if sub is None or errors:
+        if sub is None or [e for e in errors if not e.startswith(DEPENDENCY)]:
             self.work.notes.append("the research plan failed; no tasks this round")
             return
-        self.work.research = [ResearchOutcome(task=t, status="not_done") for t in sub.tasks]
+        if errors:  # still after the retry: kept, and noted
+            self.work.notes += [f"research plan: {e}" for e in errors]
+        known_ids = ordered_ids(self.state)
+        for t in sub.tasks:
+            if t.for_order is not None and t.for_order not in known_ids:
+                t.for_order = None
+        # Ordered equipment first, whatever the plan's order; otherwise the plan's order.
+        tasks = sorted(sub.tasks, key=lambda t: t.for_order is None)
+        if [t.id for t in tasks] != [t.id for t in sub.tasks]:
+            self.work.notes.append(
+                "research plan: tasks for ordered equipment moved first: "
+                + ", ".join(t.id for t in tasks if t.for_order)
+            )
+        self.work.research = [ResearchOutcome(task=t, status="not_done") for t in tasks]
+
+    def _dependency_problems(
+        self, sub: ResearchPlanSubmission, deps: list[tuple[str, str]]
+    ) -> list[str]:
+        known_ids = ordered_ids(self.state)
+        problems = [
+            f"{DEPENDENCY} task {t.id} sets for_order {t.for_order!r}, which is not ordered "
+            f"equipment (ordered: {', '.join(sorted(known_ids)) or 'none'})"
+            for t in sub.tasks
+            if t.for_order is not None and t.for_order not in known_ids
+        ]
+        covered = {t.for_order for t in sub.tasks if t.for_order}
+        missing = [d for d, _ in deps if d not in covered]
+        if missing:
+            problems.append(
+                f"{DEPENDENCY} {', '.join(missing)} depend(s) on supply that no task "
+                "researches; give each a task with `for_order` set, first in the plan"
+            )
+        return problems
+
+    def _by_priority(self) -> list[Agent]:
+        """Members in the order of their most important task (the plan's order), then
+        the members without tasks, in their usual order."""
+        rank: dict[str, int] = {}
+        for i, outcome in enumerate(self.work.research):
+            rank.setdefault(outcome.task.agent, i)
+        last = len(self.work.research)
+        return sorted(self.agents, key=lambda a: rank.get(a.staff_id, last))
 
     def _tasks_for(self, agent: Agent) -> list[ResearchOutcome]:
         return [o for o in self.work.research if o.task.agent == agent.staff_id]
@@ -562,7 +664,8 @@ class TeamRound:
 
     def proposals(self) -> None:
         limits = self.config.limits
-        for agent in self.agents:
+        ordered = self._by_priority()
+        for n, agent in enumerate(ordered):
             tasks = self._tasks_for(agent)
             duty = (
                 RESEARCH_DUTY.format(
@@ -591,7 +694,7 @@ class TeamRound:
                     tool_description="Submit your proposals, questions and concerns.",
                     effort=self.config.effort.proposals,
                     web=True,
-                    reserve=self.reserve,
+                    reserve=self.research_reserve,
                     validate=lambda s, a=agent: (
                         self._check_sources(s, a)
                         + self._check_research(s, a)
@@ -602,9 +705,17 @@ class TeamRound:
             except BudgetExceeded as exc:
                 if exc.scope == "run":
                     raise
+                cut = [o for a in ordered[n:] for o in self._tasks_for(a)]
+                for outcome in cut:
+                    outcome.note = (
+                        "not done: the round's budget ran short, and the least important "
+                        "tasks are cut"
+                    )
+                skipped = ", ".join(a.staff_id for a in ordered[n:])
+                tasks_cut = ", ".join(o.task.id for o in cut) or "none"
                 self.work.notes.append(
-                    f"proposals stopped before {agent.staff_id}: round budget reserved for "
-                    "the decision"
+                    f"research stopped before {skipped}: the round's budget is kept for the "
+                    f"discussion, the decision and the review; tasks cut: {tasks_cut}"
                 )
                 return
             if sub is not None:
@@ -655,7 +766,7 @@ class TeamRound:
                     )
                     continue
             entry, problem = extract(
-                self.caller, document, agent.staff_id, date.today(), focus, self.reserve
+                self.caller, document, agent.staff_id, date.today(), focus, self.research_reserve
             )
             if entry is None:
                 self.work.notes.append(f"research catalog: {problem}")
@@ -951,6 +1062,7 @@ class TeamRound:
                 tool_name="submit_decisions",
                 tool_description="Submit the final decision list and the round's record.",
                 effort=self.config.effort.decision,
+                reserve=self.review_reserve,
                 meta=meta,
                 validate=self._validate_decisions,
             )

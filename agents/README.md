@@ -67,7 +67,7 @@ The briefing shows the catalog, with prices UBS has answered above it. The team 
 
 - models per role and per role and stage (`claude-sonnet-5-5` by default; `claude-haiku-5-5` for summaries, the research catalog, the controller, and the project manager's triage and research plan)
 - effort per stage, and per role and stage (`effort.roles`)
-- USD caps per round (USD 3 per round)
+- USD caps per round (USD 3.50 per round) and the reserves each stage leaves for the next
 - web tools: the tool versions (`web_search_20250305` and `web_fetch_20250910`, chosen with `diagnose-web`), a cap on fetched content, and searches and fetches per agent call (6 and 6)
 - supplier websites for seed processing (`suppliers`), shown in every briefing so agents can fetch them directly
 - the controller's reserve for estimated prices (`estimate_reserve`: high 5 %, medium 15 %, low 30 %)

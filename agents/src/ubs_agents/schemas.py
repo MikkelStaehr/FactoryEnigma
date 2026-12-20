@@ -88,10 +88,19 @@ class ResearchTask(BaseModel):
         description="true if the task asks for data on machines or units (capacity, power, "
         "dimensions)",
     )
+    for_order: str | None = Field(
+        default=None,
+        description="The id of an ordered machine or utility unit this task is needed for "
+        "(e.g. 'M-PEL-1'); null if none",
+    )
 
 
 class ResearchPlanSubmission(Submission):
-    tasks: list[ResearchTask] = []
+    tasks: list[ResearchTask] = Field(
+        default=[],
+        description="Most important first: members research in this order, and when the "
+        "round's budget runs short the last tasks are cut",
+    )
 
 
 class ResearchResult(BaseModel):

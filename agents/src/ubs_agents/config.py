@@ -84,7 +84,9 @@ class EffortConfig(_Model):
 
 class Limits(_Model):
     max_usd_per_round: float
-    decision_reserve_usd: float
+    decision_reserve_usd: float  # kept free for the decision, the review and the log
+    discussion_reserve_usd: float  # research also leaves this, so the discussion runs
+    review_reserve_usd: float  # the decision leaves this for the controller's review
     max_web_searches_per_agent: int
     max_web_fetches_per_agent: int
     max_research_tasks: int

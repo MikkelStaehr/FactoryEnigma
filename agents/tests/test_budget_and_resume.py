@@ -65,11 +65,13 @@ def test_round_budget_skips_optional_stages_but_decides(tmp_path, lean_config) -
     # call plus the reserve, and the reserve keeps the decision and review affordable.
     lean_config.limits.max_usd_per_round = 0.04
     lean_config.limits.decision_reserve_usd = 0.015
+    lean_config.limits.discussion_reserve_usd = 0.0
+    lean_config.limits.review_reserve_usd = 0.0
     orchestrator, store, llm = make_orchestrator(tmp_path, lean_config)
     run = orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="round")
     assert run.status == "completed"
     log = (tmp_path / "runs" / "round" / "log" / "round_01.md").read_text()
-    assert "proposals stopped before" in log
+    assert "research stopped before" in log
     assert any(r.stage == "decision" for r in llm.requests)
     round_cost = store.get_round("round", 1).cost_usd
     spec_cost = sum(m.cost_usd for m in store.list_messages("round", 1) if m.stage == "spec")

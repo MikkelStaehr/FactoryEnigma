@@ -25,8 +25,13 @@ effort:                             # output_config.effort per stage
     automation_ot_engineer: {proposals: high}
 
 limits:
-  max_usd_per_round: 3.0            # hard cap per round (the run cap is --max-usd)
+  max_usd_per_round: 3.5            # hard cap per round (the run cap is --max-usd)
+  # What each stage leaves for the later ones. Research stops first: it leaves the
+  # discussion's and the decision's reserves (in rounds 4-5 research used the round and
+  # the discussion was cut short).
   decision_reserve_usd: 0.6         # kept free in a round for decision, review and log
+  discussion_reserve_usd: 0.6       # research leaves this too, so the discussion runs
+  review_reserve_usd: 0.15          # the decision leaves this for the controller's review
   max_web_searches_per_agent: 6     # per agent call (each retry gets its own)
   max_web_fetches_per_agent: 6      # per agent call
   max_research_tasks: 6             # research tasks the project manager hands out per round
