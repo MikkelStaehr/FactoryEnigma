@@ -176,6 +176,20 @@ teamet med sit estimat og får svaret i briefingen.
 - Påvirker: ingen tal i modellen
 - Svar fra UBS:
 
+### Q-029: Hvilke produkter dækker de 3.300 t råvare ved indtag?
+
+- Først stillet: kontroltal fra UBS (Mikkel, 2026-12-20)
+- Teamets estimat imens: Modellen regner alle 3.300 t som råvare til pillet, konventionelt monogerm sukkerroefrø. Hvis de også dækker foderroer, multigerm og cikorie, er monogerm-delen af råvaren mindre.
+- Påvirker: `sim_params.raw_supply_t_by_campaign.1` (nu 3300), `sim_params.raw_supply_t_by_campaign.2` (nu 6600), `sim_params.raw_supply_t_by_campaign.3` (nu 6600), `process_steps[cleaning_calibration].legacy.capacity_t_per_campaign` (nu 4250); svaret kan kræve ny kalibrering
+- Svar fra UBS:
+
+### Q-030: Hvor mange af de 1.885.000 units sidste år var konventionelt monogerm?
+
+- Først stillet: kontroltal fra UBS (Mikkel, 2026-12-20)
+- Teamets estimat imens: Modellen giver ca. 149 units pr. høstet ton, altså ca. 0,5 mio. units af 3.300 t (20 % udbytte til pillering, pillen vejer 40 g pr. 1.000). Dækker de 3.300 t alle produkter, svarer salget til ca. 570 units pr. ton, og så er udbyttet eller pillevægten forkert.
+- Påvirker: `sim_params.pellet_tkw_g` (nu 40), `sim_params.inherent_yield_by_stage.cleaning_calibration` (nu 0.49), `sim_params.inherent_yield_by_stage.grinding` (nu 0.55), `sim_params.legacy_seed_loss_by_stage.cleaning_calibration` (nu 0.18), `sim_params.legacy_seed_loss_by_stage.grinding` (nu 0.1); svaret kan kræve ny kalibrering
+- Svar fra UBS:
+
 ## Besvaret
 
 ### Q-001: Hvad er råvarens værdi pr. ton?
@@ -209,3 +223,11 @@ teamet med sit estimat og får svaret i briefingen.
 - Påvirker: `sim_params.raw_purchase_eur_per_t_by_line` (en pris pr. genetisk linje)
 - Svar fra UBS: Ja, prisen afhænger af genetikken. Kilde: UBS (Mikkel, 2026-12-20).
 - Anvendt: 2026-12-20: hver genetisk linje har sin egen indkøbspris pr. høstet ton, trukket omkring 3.000 EUR (SPEC.md#raw-material-purchases). Selve priserne er estimater (Q-022).
+
+### Q-028: Hvor mange units solgte UBS sidste år?
+
+- Først stillet: Mikkel, 2026-12-20
+- Teamets estimat imens: Ikke spurgt før: modellen giver ca. 0,5 mio. units af 3.300 t råvare.
+- Påvirker: ingen tal i modellen (kontroltal for SPEC.md#calibration)
+- Svar fra UBS: 1.885.000 units, fordelt på foderroer, multigerm, cikorie og konventionelt monogerm. Kilde: UBS (Mikkel, 2026-12-20).
+- Anvendt: 2026-12-20: noteret som kontroltal i SPEC.md#calibration. Ingen tal er ændret: modellen kalibreres ikke om, før Q-029 og Q-030 er besvaret.

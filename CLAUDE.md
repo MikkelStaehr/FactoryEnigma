@@ -84,7 +84,7 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
     - The line prices were drawn once around 3,000 EUR/t (sd 20 %, scaled to that mean): 1,870 to 4,470 EUR. All are estimates (Q-022).
     - Lost seed (process loss, stopped lots, seed not pelleted in time) is no longer written off at 1,000,000 DKK/t: it gives no units.
     - Legacy scenario, campaign 1 (20 rounds, seeds 0–4): cost per unit 27.52 ± 0.37 EUR (was 5.41), of which raw material about 23 EUR; 149 units per harvested ton; 3,245 t pelleted. `test_yield_and_purchases.py` checks it.
-  - **Recorded from UBS:** the answers to Q-002, Q-026 and Q-027 (see [Open points](#open-points)).
+  - **Recorded from UBS:** the answers to Q-002, Q-026, Q-027 and the sales figure Q-028 (see [Open points](#open-points)).
   - **Savings:**
     - the research catalog appears only in research calls;
     - calls without web tools are not cached;
@@ -112,12 +112,15 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
       - Q-002: the 3,300 t is raw material at intake, including sticks, stones, foreign seed and multigerm.
       - Q-026: the germination tests run in parallel while the lot stands still (`hold_days` now has a source).
       - Q-027: the purchase price depends on the genetics.
+      - Q-028 (a control figure): UBS sold 1,885,000 units last year, across fodder beet, multigerm, chicory and conventional monogerm. The model gives about 0.5 million units from 3,300 t (149 per t); if the 3,300 t covers all products, sales are about 570 units per t, and the yield or the pellet weight is wrong. Noted in SPEC.md#calibration; not recalibrated until Q-029 and Q-030 are answered.
   - **Open, needed before the next run:**
     - **Q-022:** what 1,000,000 DKK/t covers (harvested raw material or usable seed, cost price or sales value), and the purchase price per harvested ton per genetic line (or a typical interval).
       - The purchase price drives most of cost per unit (about 23 of 27.5 EUR).
       - The working hypothesis (a sales value of usable seed) is in SPEC.md#raw-material-value. The locked value itself is unchanged until the user says yes.
     - **Q-023 and Q-024:** the yield cap (27 %), how the loss splits into inherent loss and process loss, and how it splits over cleaning, calibration and grinding. Today's 20 % is oral and unconfirmed.
     - **Q-025:** whether sorted-out material has a sales value (none in the model now).
+    - **Q-029:** which products the 3,300 t of raw material at intake covers.
+    - **Q-030:** how many of the 1,885,000 units sold last year were conventional monogerm.
   - **Open, also important:**
     - Q-018 and Q-019: germination at intake and the sales minimum (80 %). A stopped lot now costs only its units and materials, no longer EUR 3 million.
     - Q-021: the material costs (about 0.74 EUR per unit).
@@ -126,10 +129,10 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
 
 ## Next step
 
-A **new run in January, once UBS has answered Q-022 to Q-025.** Until then, no run.
+A **new run in January, once UBS has answered Q-022 to Q-025, Q-029 and Q-030.** Until then, no run.
 
 1. The user writes the answers in `data/questions_for_ubs.md`.
 2. Preview them with `apply-answers`. It makes a small LLM call, so ask the user first. Then run it with `--apply`.
 3. If Q-022 changes what 1,000,000 DKK/t means, change SPEC.md#raw-material-value first, with the user's agreement: it is locked.
-4. Run the tests and ruff for both packages. The calibration and the legacy cost per unit in `test_yield_and_purchases.py` may need new numbers. Then commit and push.
+4. Run the tests and ruff for both packages. The calibration and the legacy cost per unit in `test_yield_and_purchases.py` may need new numbers, also to match the sales figure (Q-028). Then commit and push.
 5. Show the run's estimated price: about USD 1.75 per full round, not measured yet; the round cap is USD 3.50. Start the run only after the user's yes, with `--max-usd`.

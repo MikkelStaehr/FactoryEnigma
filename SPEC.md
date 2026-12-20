@@ -638,6 +638,12 @@ The first sanity check of the simulator: **campaign 1 with legacy lines only and
 
 Today's process loss is calibrated too: the legacy lines get 19.9 % of the harvested mass to pelleting (the 27 % cap × 0.82 × 0.90), against UBS's "about 20 %" (orally, not confirmed). The same test file checks it. The yield does not change the tons: legacy capacity is per harvested ton. With 3,000 EUR per harvested ton on average, campaign 1's cost per unit is about 27 EUR (26.6–28.0 over seeds 1–5), most of it raw material; a harvested ton gives about 149 units.
 
+**Check against sales (not calibrated yet).** UBS sold 1,885,000 units last year, across fodder beet, multigerm, chicory and conventional monogerm (Mikkel, 2026-12-20; Q-028).
+- The model gives about 149 units per harvested ton: about 0.5 million units from 3,300 t.
+- If the 3,300 t covers all products, the sales correspond to about 570 units per ton. Then the yield (20 % to pelleting) or the pellet weight (40 g per 1,000) is wrong.
+- The mass yields before the yield model gave 574 units per ton.
+- The model is not recalibrated until UBS answers which products the 3,300 t covers (Q-029) and how many of the units were conventional monogerm (Q-030).
+
 The calibration uses the current scenario: contracted supply of 3,300 t in campaign 1 and the opening stock. Since the supply equals today's volume, campaign 1 can never give more than 3,300 t. The question is therefore how much capacity today's plant needs to pellet all of its contracted seed within the window.
 
 **Criterion:** the legacy capacity of the four campaign steps (cleaning, grinding, steeping, pelleting) is the smallest value, in steps of 25 t, at which campaign 1 pellets at least 99 % of its contracted raw seed on average over seeds 1–10. A larger value would overstate today's capacity.
@@ -720,6 +726,7 @@ Answers from UBS to the questions in [data/questions_for_ubs.md](data/questions_
 | Q-002 | What does the 3,300 t baseline measure? | Raw material at intake, including sticks, stones, foreign seed and multigerm (Mikkel). | The campaign measure counts harvested tons (`intake_raw_t`), see [Campaign](#campaign). Legacy capacity (4,250 t) is per harvested ton and unchanged. | 2026-12-20 |
 | Q-026 | Do the four germination tests run in parallel, with the lot standing still? | Yes (Mikkel). | `germination_holds[*].hold_days` (14) now has this section as its source, see [Germination tests](#germination-tests). Which transitions are tested is still an estimate. | 2026-12-20 |
 | Q-027 | Does the raw seed's purchase price depend on the genetics? | Yes (Mikkel). | One price per genetic line (`raw_purchase_eur_per_t_by_line`, estimates, Q-022), see [Raw material purchases](#raw-material-purchases). | 2026-12-20 |
+| Q-028 | How many units did UBS sell last year? | 1,885,000 units, across fodder beet, multigerm, chicory and conventional monogerm (Mikkel). | None: a control figure, see [Calibration](#calibration). Not recalibrated until Q-029 and Q-030 are answered. | 2026-12-20 |
 
 ## Open points (TODO)
 

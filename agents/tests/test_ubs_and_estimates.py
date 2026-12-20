@@ -262,7 +262,7 @@ def test_the_shared_questions_file_is_in_its_own_format():
     text = QUESTIONS.read_text(encoding="utf-8")
     parsed = QuestionsFile.parse(text, QUESTIONS)
     assert parsed.render() == text  # stable: rewriting the file changes nothing
-    assert [q.id for q in parsed.answered] == ["Q-001", "Q-002", "Q-026", "Q-027"]
+    assert [q.id for q in parsed.answered] == ["Q-001", "Q-002", "Q-026", "Q-027", "Q-028"]
     assert len(parsed.open) >= 8 and not parsed.pending()
     values = catalog(SCENARIO.read_text(encoding="utf-8"))
     for q in parsed.open:
