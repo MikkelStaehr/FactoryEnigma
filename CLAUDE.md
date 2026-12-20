@@ -117,9 +117,11 @@ BASE_URL=http://localhost:3000 pnpm --dir web screenshots <run_id> 1,4,10 <out_d
     - status as look: ordered (ghost), in storage (crate), installing (scaffold), operational, waiting for utilities, down, and legacy until removed;
     - a timeline over rounds 1–38 with campaigns, build windows (rounds 1–7, 15–19, 27–31) and the legacy deadline (round 19);
     - the seed flow as a thin stream per line along the aisles, its density proportional to the tons per step, with the bottleneck in orange;
-    - a side panel with the round's key figures, the month log, and a card per machine (spec, price, status, supplier, and the source or estimate of each number).
+    - a side panel with the round's key figures, the month log, and a card per machine (spec, price, status, supplier, and the source or estimate of each number);
+    - the simulator's events in Danish (translated in `web/lib/events.ts` by kind; an unknown kind or sentence stays as it is);
+    - a camera that opens on the hall (about 70 % of the free screen), a switch to the whole plot, and a double-click zoom into a zone (Esc goes back).
   - The agents now save the controller's reserve and the free budget after it in each round record (`reserve_eur`, `free_after_reserve_eur`); export-web reads them from there. Run 1 has none, so the GUI shows "–".
-- **Tests at the last commit:** sim 182 passed; agents 137 passed, 1 skipped (it needs a database); web 19 passed.
+- **Tests at the last commit:** sim 182 passed; agents 137 passed, 1 skipped (it needs a database); web 42 passed.
 
 ## Open points
 

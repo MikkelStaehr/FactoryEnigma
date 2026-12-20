@@ -78,6 +78,8 @@ export interface PlantElementProps {
   hovered: boolean;
   onHover: (id: string | null) => void;
   onSelect: (id: string) => void;
+  /** Double-click: zoom into the element's zone. */
+  onZoom: (zoneId: string) => void;
 }
 
 function PlantElementImpl({
@@ -89,6 +91,7 @@ function PlantElementImpl({
   hovered,
   onHover,
   onSelect,
+  onZoom,
 }: PlantElementProps) {
   const look = LOOK[status];
   const group = useRef<Group>(null);
@@ -227,6 +230,10 @@ function PlantElementImpl({
       onClick={(e: ThreeEvent<MouseEvent>) => {
         e.stopPropagation();
         onSelect(box.id);
+      }}
+      onDoubleClick={(e: ThreeEvent<MouseEvent>) => {
+        e.stopPropagation();
+        if (box.zoneId) onZoom(box.zoneId);
       }}
     >
       <group rotation={[0, turned ? Math.PI / 2 : 0, 0]}>

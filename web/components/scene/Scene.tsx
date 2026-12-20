@@ -10,15 +10,26 @@ import {
   ToneMapping,
   Vignette,
 } from "@react-three/postprocessing";
+import { easing } from "maath";
 import { ToneMappingMode } from "postprocessing";
 import { type Ref, useEffect, useMemo, useRef } from "react";
-import { type PerspectiveCamera as Camera, Vector3 } from "three";
+import type { PerspectiveCamera as Camera, Vector3 } from "three";
 
+import {
+  FILL,
+  type Framing,
+  fitView,
+  framePoints,
+  freeArea,
+  freeNdc,
+  type Pose,
+  VIEW_DIRECTION,
+} from "@/lib/camera";
 import { flowSegments, stagePorts } from "@/lib/flow";
 import type { SceneLayout } from "@/lib/layout";
 import { elementTone, lineNumbers, TONE_COLOR } from "@/lib/lines";
 import { visualStatus } from "@/lib/status";
-import { useView } from "@/lib/store";
+import { useView, useViewStore } from "@/lib/store";
 import type { BuildingStatus, Manifest, PlacedElement, RoundFile } from "@/lib/types";
 
 import { LabelProjector } from "./Labels";
@@ -32,8 +43,11 @@ type AOPass = Parameters<typeof N8AO>[0]["ref"] extends Ref<infer T> | undefined
 /** The parts of drei's OrbitControls the camera rig uses. */
 interface Controls {
   target: Vector3;
+  minDistance: number;
   maxDistance: number;
   update: () => void;
+  addEventListener: (type: "start", listener: () => void) => void;
+  removeEventListener: (type: "start", listener: () => void) => void;
 }
 
 declare global {
@@ -52,41 +66,50 @@ function isBottleneck(e: PlacedElement, data: RoundFile | undefined): boolean {
   return false;
 }
 
-// The screen the panels leave free (CSS px): the side panel on the right, the timeline
-// at the bottom, the title at the top left. Matches the panel and timeline CSS.
-const FREE = { left: 16, top: 72, right: 392, bottom: 110 };
-// Isometric-like, from the front right: 25 degrees round from the front, 40 degrees up,
-// so the plot's long side runs across the screen and fills the free area.
-const VIEW_AZIMUTH = (25 * Math.PI) / 180;
-const VIEW_ELEVATION = (40 * Math.PI) / 180;
-const VIEW_DIRECTION = new Vector3(
-  Math.sin(VIEW_AZIMUTH) * Math.cos(VIEW_ELEVATION),
-  Math.sin(VIEW_ELEVATION),
-  Math.cos(VIEW_AZIMUTH) * Math.cos(VIEW_ELEVATION),
-);
-const FIT_MARGIN = 0.05;
-
-/** Point the orbit controls at the framed view (and let the user zoom out a little). */
-function aim(controls: Controls, target: Vector3, dist: number) {
-  controls.target.copy(target);
-  controls.maxDistance = dist * 2.2;
+/** Point the orbit controls at a pose. */
+function place(camera: Camera, controls: Controls, pose: Pose) {
+  controls.target.copy(pose.target);
+  camera.position.copy(pose.position);
   controls.update();
 }
 
-function freeArea(width: number, height: number, panelOpen: boolean) {
-  const right = panelOpen && width > 900 ? FREE.right : FREE.left;
-  return { left: FREE.left, right: width - right, top: FREE.top, bottom: height - FREE.bottom };
+/** Zoom limits: in to a single machine, out to a little beyond the whole plot. */
+function limit(controls: Controls, plotDist: number) {
+  controls.minDistance = 12;
+  controls.maxDistance = plotDist * 2.2;
+}
+
+/** One frame of a camera move; true once it has arrived. */
+function glide(camera: Camera, controls: Controls, goal: Pose, dt: number): boolean {
+  easing.damp3(controls.target, goal.target, 0.32, dt);
+  easing.damp3(camera.position, goal.position, 0.32, dt);
+  const done =
+    controls.target.distanceTo(goal.target) < 0.02 && camera.position.distanceTo(goal.position) < 0.02;
+  if (done) {
+    controls.target.copy(goal.target);
+    camera.position.copy(goal.position);
+  }
+  controls.update();
+  return done;
 }
 
 /**
- * The camera: the orbit centre sits in the middle of the free screen (a view offset),
- * and the first view, and every resize, frames the whole plot with a little air.
+ * The camera. The orbit centre sits in the middle of the free screen (a view offset).
+ * The first view frames the hall, or the whole plot; the view buttons switch between
+ * them, a double-click zooms into a zone, and Escape goes back to the view before it.
+ * Switches glide; a resize reframes at once. The user's own orbit is kept otherwise,
+ * and stops a glide.
  */
 function CameraRig({ layout }: { layout: SceneLayout }) {
   const camera = useThree((s) => s.camera) as Camera;
   const controls = useThree((s) => s.controls) as unknown as Controls | null;
   const size = useThree((s) => s.size);
   const panelOpen = useView((s) => s.panelOpen);
+  const request = useView((s) => s.cameraRequest);
+  const store = useViewStore();
+  const goal = useRef<Pose | null>(null); // where a glide is going
+  const before = useRef<Pose | null>(null); // the pose before the zone zoom
+  const handled = useRef(-1); // the last request framed
 
   useEffect(() => {
     const free = freeArea(size.width, size.height, panelOpen);
@@ -98,57 +121,58 @@ function CameraRig({ layout }: { layout: SceneLayout }) {
 
   useEffect(() => {
     if (!controls) return;
-    const free = freeArea(size.width, size.height, true);
-    const fx = (free.right - free.left) / size.width; // half-size of the free area in NDC
-    const fy = (free.bottom - free.top) / size.height;
-    const cx = (free.left + free.right) / size.width - 1; // its centre in NDC
-    const cy = 1 - (free.top + free.bottom) / size.height;
-    const { w, d } = layout.plot;
-    const points: Vector3[] = [];
-    for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) points.push(new Vector3(x, 0, z));
-    for (const b of layout.buildings) {
-      for (const sx of [-1, 1]) {
-        for (const sz of [-1, 1]) {
-          points.push(new Vector3(b.rect.x + (sx * b.rect.w) / 2, b.height, b.rect.z + (sz * b.rect.d) / 2));
-        }
-      }
+    const stop = () => {
+      goal.current = null;
+    };
+    controls.addEventListener("start", stop);
+    return () => controls.removeEventListener("start", stop);
+  }, [controls]);
+
+  useEffect(() => {
+    if (!controls) return;
+    const free = freeNdc(size.width, size.height);
+    const fit = (framing: Framing, direction: Vector3, fill: number) => {
+      const points = framePoints(layout, framing);
+      return points ? fitView(camera, points, direction, fill, free) : null;
+    };
+    const plot = fit({ kind: "plot" }, VIEW_DIRECTION, FILL.plot)!;
+    limit(controls, plot.dist);
+
+    const first = handled.current === -1;
+    const isRequest = request.n !== handled.current;
+    handled.current = request.n;
+    const { view, zoneId } = store.getState();
+    const now: Pose = goal.current ?? {
+      target: controls.target.clone(),
+      position: camera.position.clone(),
+    };
+
+    let next: Pose | null = null;
+    if (isRequest && request.kind === "back" && before.current) {
+      next = before.current;
+      before.current = null;
+    } else if (zoneId) {
+      // Into the zone from where the camera looks now.
+      if (isRequest && !before.current) before.current = now;
+      next = fit({ kind: "zone", zoneId }, now.position.clone().sub(now.target), FILL.zone);
+    } else {
+      if (isRequest) before.current = null;
+      next = view === "plot" ? plot : fit({ kind: "hall" }, VIEW_DIRECTION, FILL.hall);
     }
-    const target = new Vector3(0, 0, 0);
-    let dist = Math.max(w, d) * 1.6;
-    const right = new Vector3();
-    const up = new Vector3();
-    const p = new Vector3();
-    const tanHalf = Math.tan((camera.fov * Math.PI) / 360);
-    for (let i = 0; i < 12; i++) {
-      camera.position.copy(target).addScaledVector(VIEW_DIRECTION, dist);
-      camera.lookAt(target);
-      camera.updateMatrixWorld();
-      let minX = Infinity;
-      let maxX = -Infinity;
-      let minY = Infinity;
-      let maxY = -Infinity;
-      for (const q of points) {
-        p.copy(q).project(camera);
-        minX = Math.min(minX, p.x);
-        maxX = Math.max(maxX, p.x);
-        minY = Math.min(minY, p.y);
-        maxY = Math.max(maxY, p.y);
-      }
-      // Move the plot's centre to the free area's centre, then scale it to fill it.
-      const halfH = dist * tanHalf;
-      const halfW = halfH * camera.aspect;
-      right.setFromMatrixColumn(camera.matrixWorld, 0);
-      up.setFromMatrixColumn(camera.matrixWorld, 1);
-      target.addScaledVector(right, ((minX + maxX) / 2 - cx) * halfW);
-      target.addScaledVector(up, ((minY + maxY) / 2 - cy) * halfH);
-      const scale = Math.max((maxX - minX) / 2 / (fx * (1 - FIT_MARGIN)), (maxY - minY) / 2 / (fy * (1 - FIT_MARGIN)));
-      dist *= scale;
+    if (!next) return;
+    if (first || !isRequest) {
+      goal.current = null;
+      place(camera, controls, next);
+    } else {
+      goal.current = next;
     }
-    camera.position.copy(target).addScaledVector(VIEW_DIRECTION, dist);
-    aim(controls, target, dist);
-    // Framing only on load and resize; the user's own orbit is kept otherwise.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [controls, size.width, size.height, layout]);
+  }, [camera, controls, size.width, size.height, layout, request, store]);
+
+  useFrame((_, dt) => {
+    if (!goal.current || !controls) return;
+    // The damping is exponential, so a long frame (a slow machine) only gets there sooner.
+    if (glide(camera, controls, goal.current, dt)) goal.current = null;
+  });
   return null;
 }
 
@@ -184,6 +208,7 @@ export default function Scene({ manifest, layout }: { manifest: Manifest; layout
   const hoveredId = useView((s) => s.hoveredId);
   const select = useView((s) => s.select);
   const hover = useView((s) => s.hover);
+  const zoomToZone = useView((s) => s.zoomToZone);
 
   // While a round loads, show the nearest loaded one.
   const data = useView((s) => s.rounds[s.round] ?? nearestLoaded(s.rounds, s.round));
@@ -231,8 +256,6 @@ export default function Scene({ manifest, layout }: { manifest: Manifest; layout
         dampingFactor={0.08}
         minPolarAngle={0.25}
         maxPolarAngle={1.25}
-        minDistance={50}
-        maxDistance={900}
         screenSpacePanning
       />
       <CameraRig layout={layout} />
@@ -276,6 +299,7 @@ export default function Scene({ manifest, layout }: { manifest: Manifest; layout
             hovered={hoveredId === e.id}
             onHover={hover}
             onSelect={select}
+            onZoom={zoomToZone}
           />
         );
       })}

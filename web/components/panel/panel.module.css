@@ -171,11 +171,16 @@
   color: var(--text-muted);
 }
 
+.eventSubject {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
 .eventDetail {
   grid-column: 1 / -1;
   color: var(--text-faint);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }

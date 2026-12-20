@@ -54,3 +54,74 @@
   border-radius: 2px;
   opacity: 0.9;
 }
+
+/* The framed view, bottom left above the timeline. */
+.views {
+  position: absolute;
+  left: var(--gutter);
+  bottom: calc(var(--gutter) + var(--timeline-h) + 10px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 4;
+}
+
+.viewButtons {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  backdrop-filter: blur(14px);
+}
+
+.viewButtons button,
+.zoneBack {
+  font-size: 12px;
+  color: var(--text-faint);
+  padding: 5px 10px;
+  border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.viewButtons button:hover,
+.zoneBack:hover {
+  color: var(--text);
+}
+
+.viewButtons button[aria-pressed="true"] {
+  color: var(--text);
+  background: rgba(236, 229, 216, 0.07);
+}
+
+.zoneBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.zoneBack kbd {
+  font-size: 10px;
+  color: var(--text-faint);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--text-faint);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  .hint {
+    display: none;
+  }
+}

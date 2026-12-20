@@ -3,6 +3,7 @@
 import { BookOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useMemo } from "react";
 
+import { eventText } from "@/lib/events";
 import { eur, num, STAGE_LABEL } from "@/lib/labels";
 import { parseMonthLog, section } from "@/lib/monthlog";
 import { useView } from "@/lib/store";
@@ -11,21 +12,6 @@ import type { Manifest, RoundFile } from "@/lib/types";
 import ElementCard from "./ElementCard";
 import Markdown from "./Markdown";
 import styles from "./panel.module.css";
-
-const EVENT_LABEL: Record<string, string> = {
-  breakdown: "Nedbrud",
-  delivery_delay: "Leveringsforsinkelse",
-  install_moved: "Installation flyttet",
-  price_overrun: "Prisoverskridelse",
-  sickness: "Sygdom",
-  no_buffer: "Ingen buffer",
-  waiting_for_utilities: "Venter på forsyning",
-  raw_write_off: "Råvare afskrevet",
-  forced_legacy_removal: "Tvungen fjernelse",
-  end_of_game_write_off: "Afskrevet ved spillets slut",
-  below_germination: "Under spireminimum",
-  raw_unprocessed: "Råvare ikke forarbejdet",
-};
 
 function Tile({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
@@ -155,13 +141,25 @@ function RoundSummary({ data }: { data: RoundFile }) {
 
       {rep.events.length > 0 && (
         <ul className={styles.events}>
-          {rep.events.slice(0, 5).map((e, i) => (
-            <li key={i}>
-              <span className={styles.eventKind}>{EVENT_LABEL[e.kind] ?? e.kind}</span>
-              <span className="mono">{e.subject}</span>
-              <span className={styles.eventDetail}>{e.detail}</span>
-            </li>
-          ))}
+          {rep.events.slice(0, 5).map((e, i) => {
+            const text = eventText(e);
+            return (
+              <li key={i}>
+                <span className={styles.eventKind}>{text.label}</span>
+                {/* An id stays in mono; a step or a campaign is a word. */}
+                <span className={text.subject === e.subject ? "mono" : styles.eventSubject}>
+                  {text.subject}
+                </span>
+                <span
+                  className={styles.eventDetail}
+                  lang={text.translated ? undefined : "en"}
+                  title={text.detail}
+                >
+                  {text.detail}
+                </span>
+              </li>
+            );
+          })}
           {rep.events.length > 5 && <li className="muted">+ {rep.events.length - 5} flere</li>}
         </ul>
       )}

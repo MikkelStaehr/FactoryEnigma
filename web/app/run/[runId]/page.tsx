@@ -8,7 +8,7 @@ export default async function RunPage({
   searchParams,
 }: {
   params: Promise<{ runId: string }>;
-  searchParams: Promise<{ round?: string; select?: string }>;
+  searchParams: Promise<{ round?: string; select?: string; view?: string }>;
 }) {
   const { runId } = await params;
   const query = await searchParams;
@@ -16,5 +16,12 @@ export default async function RunPage({
   if (!manifest) notFound();
   const asked = Number(query.round);
   const round = manifest.rounds.includes(asked) ? asked : (manifest.rounds[0] ?? 1);
-  return <RunView manifest={manifest} initialRound={round} initialSelected={query.select ?? null} />;
+  return (
+    <RunView
+      manifest={manifest}
+      initialRound={round}
+      initialSelected={query.select ?? null}
+      initialView={query.view === "plot" ? "plot" : "hall"}
+    />
+  );
 }

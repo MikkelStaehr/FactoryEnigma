@@ -1,7 +1,7 @@
 "use client";
 
 import { Grid } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { easing } from "maath";
 import { useMemo } from "react";
 import {
@@ -12,8 +12,8 @@ import {
 } from "three";
 
 import type { SceneLayout } from "@/lib/layout";
+import { useView } from "@/lib/store";
 import type { BuildingStatus } from "@/lib/types";
-
 
 const WALL_H = 1.4;
 const WALL_T = 0.35;
@@ -105,6 +105,8 @@ const ZONE_TINT: Record<string, string> = {
 
 function Zone({ zone }: { zone: SceneLayout["zones"][number] }) {
   const { rect, element } = zone;
+  const zoomToZone = useView((s) => s.zoomToZone);
+  const select = useView((s) => s.select);
   const border = useMemo(() => {
     const x = rect.w / 2;
     const z = rect.d / 2;
@@ -113,7 +115,20 @@ function Zone({ zone }: { zone: SceneLayout["zones"][number] }) {
   }, [rect.w, rect.d]);
   return (
     <group position={[rect.x, 0, rect.z]}>
-      <mesh position={[0, 0.31, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      {/* Double-click zooms into the zone. A click on its empty floor clears the selection,
+          as a click outside the plant does (the floor now takes the clicks). */}
+      <mesh
+        position={[0, 0.31, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+        onDoubleClick={(e: ThreeEvent<MouseEvent>) => {
+          e.stopPropagation();
+          zoomToZone(element.id);
+        }}
+        onClick={(e: ThreeEvent<MouseEvent>) => {
+          if (e.delta <= 2) select(null);
+        }}
+      >
         <planeGeometry args={[rect.w - 0.6, rect.d - 0.6]} />
         <meshStandardMaterial color={ZONE_TINT[element.zone_kind] ?? "#232220"} roughness={1} />
       </mesh>
