@@ -1,4 +1,5 @@
-"""Command line: ubs-agents run | resume | apply-answers | diagnose-web | db init."""
+"""Command line: ubs-agents run | resume | apply-answers | diagnose-web |
+build-price-catalog | db init."""
 
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from ubs_agents.orchestrator import (
     Orchestrator,
     RoundSummary,
 )
+from ubs_agents.research_catalog import PRICES_FILE
 from ubs_agents.scenario_values import catalog
 from ubs_agents.sources import SourceRegistry
 from ubs_agents.store.base import DB_ENV, open_store
@@ -173,6 +175,79 @@ def diagnose_web(args: argparse.Namespace) -> int:
     return 0
 
 
+def build_price_catalog(args: argparse.Namespace) -> int:
+    from datetime import UTC, date, datetime
+
+    from ubs_agents import price_catalog as pc
+
+    config = AgentConfig.load(args.config)
+    settings = config.price_catalog
+    catalog = pc.PriceCatalog.load(args.out)
+    categories = list(pc.CATEGORIES)
+    if args.only:
+        wanted = [c.strip() for c in args.only.split(",") if c.strip()]
+        unknown = sorted(set(wanted) - set(pc.CATEGORY_IDS))
+        if unknown:
+            sys.exit(
+                f"Ukendte kategorier: {', '.join(unknown)}. "
+                f"Vælg blandt: {', '.join(pc.CATEGORY_IDS)}."
+            )
+        categories = [c for c in categories if c.id in wanted]
+    if not args.redo:
+        done = [c.id for c in categories if c.id in catalog.categories]
+        categories = [c for c in categories if c.id not in catalog.categories]
+        if done:
+            print(f"Allerede i kataloget (--redo researcher dem igen): {', '.join(done)}")
+    if not categories:
+        print("Intet at researche.")
+        return 0
+    max_usd = args.max_usd if args.max_usd is not None else settings.max_usd
+    estimates = pc.estimate(categories, config)
+    print(
+        f"{len(categories)} kategori(er) med {settings.model} (effort {settings.effort}), "
+        f"op til {settings.web_searches} søgninger og {settings.web_fetches} hentninger hver."
+    )
+    for e in estimates:
+        print(f"  {e.id:<22} værst tænkelige ${e.worst_case_usd:.2f}")
+    worst = sum(e.worst_case_usd for e in estimates)
+    print(
+        f"Værst tænkelige i alt: ${worst:.2f} (budgetvagtens grænse før hvert kald; et "
+        f"genforsøg kan komme oveni). Loft: ${max_usd:.2f}."
+    )
+    if args.dry_run:
+        return 0
+    budget = BudgetGuard(max_usd, max_usd)
+    caller = AgentCaller(
+        run_id="price-catalog",
+        round_=0,
+        config=config,
+        llm=_llm(config, args.mock),
+        budget=budget,
+        registry=SourceRegistry(),
+        spec_text="",
+        briefing="",
+    )
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    records = args.runs_dir / "_price_catalog" / f"{stamp}.jsonl"
+    try:
+        outcomes = pc.build(caller, catalog, categories, date.today(), records)
+    except AccountBlocked as exc:
+        print(f"Stoppet: {exc}\nDet færdige er gemt i {_display(args.out)}.")
+        return 1
+    for o in outcomes:
+        if o.problem:
+            print(f"  {o.id:<22} ikke gemt: {o.problem}")
+            continue
+        print(f"  {o.id:<22} {o.items} pris(er), {o.sources} kilde(r), ${o.cost_usd:.2f}")
+        for note in o.notes:
+            print(f"    - {note}")
+    print(
+        f"\nI alt ${budget.spent_run:.2f}. Katalog: {_display(args.out)}. "
+        f"Rå kald: {_display(records)}"
+    )
+    return 0 if all(not o.problem for o in outcomes) else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ubs-agents", description="UBS Greenfield Sim agents")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -233,6 +308,20 @@ def main(argv: list[str] | None = None) -> int:
     diag_cmd.add_argument("--config", type=Path, help="agent config YAML")
     diag_cmd.add_argument("--runs-dir", type=Path, default=REPO_ROOT / "runs")
 
+    price_cmd = commands.add_parser(
+        "build-price-catalog",
+        help="research a price basis per equipment category once and write "
+        "data/research_catalog/prices.yaml (real API calls)",
+    )
+    price_cmd.add_argument("--only", help="comma-separated categories (default: all missing)")
+    price_cmd.add_argument("--redo", action="store_true", help="research saved categories again")
+    price_cmd.add_argument("--dry-run", action="store_true", help="show the price only")
+    price_cmd.add_argument("--max-usd", type=float, help="default: price_catalog.max_usd")
+    price_cmd.add_argument("--out", type=Path, default=CATALOG_PATH / PRICES_FILE)
+    price_cmd.add_argument("--config", type=Path, help="agent config YAML")
+    price_cmd.add_argument("--runs-dir", type=Path, default=REPO_ROOT / "runs")
+    price_cmd.add_argument("--mock", action="store_true", help="mock LLM: no API calls")
+
     db_cmd = commands.add_parser("db", help="database commands")
     db_cmd.add_argument("action", choices=["init"])
 
@@ -252,6 +341,8 @@ def main(argv: list[str] | None = None) -> int:
         return apply_answers(args)
     if args.command == "diagnose-web":
         return diagnose_web(args)
+    if args.command == "build-price-catalog":
+        return build_price_catalog(args)
 
     config = AgentConfig.load(args.config)
     if args.language:

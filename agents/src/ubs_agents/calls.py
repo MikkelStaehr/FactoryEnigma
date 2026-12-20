@@ -40,6 +40,29 @@ def validation_messages(exc: ValidationError) -> list[str]:
     return out[:20]
 
 
+def _tools(request: LLMRequest) -> tuple[int, int]:
+    """What decides a request's tool list besides the submit tool: the web tools' max_uses."""
+    return request.web_searches, request.web_fetches
+
+
+def _block_type(block: Any) -> str | None:
+    return block.get("type") if isinstance(block, dict) else getattr(block, "type", None)
+
+
+def without_thinking(messages: tuple[Any, ...]) -> tuple[Any, ...]:
+    """The messages with every thinking block left out of the assistant turns."""
+    out = []
+    for message in messages:
+        content = message.get("content") if isinstance(message, dict) else None
+        if message.get("role") != "assistant" or not isinstance(content, list):
+            out.append(message)
+            continue
+        kept = [b for b in content if _block_type(b) not in ("thinking", "redacted_thinking")]
+        if kept:  # a paused turn of thinking only has nothing left to send
+            out.append({**message, "content": kept})
+    return tuple(out)
+
+
 class AgentCaller:
     """Makes the calls of one round and keeps their message records."""
 
@@ -98,14 +121,18 @@ class AgentCaller:
         include_briefing: bool = True,
         max_tokens: int | None = None,
         attachments: list[dict[str, Any]] | None = None,
+        model: str | None = None,
+        web_searches: int | None = None,
+        web_fetches: int | None = None,
     ) -> tuple[S | None, list[str]]:
         """Run the call; on a schema or validation error retry once with the errors.
 
         Returns the parsed submission (possibly still with errors after the retry)
         and the remaining errors. Raises ``BudgetExceeded`` before a call that might
-        not fit in the budget.
+        not fit in the budget. ``model`` and ``max_tokens`` override the agent's (or
+        the summarizer's); ``web_searches`` and ``web_fetches`` the per-agent quotas.
         """
-        override = max_tokens
+        override_model, override_tokens = model, max_tokens
         if agent is None:
             model = self.config.models.summarizer
             max_tokens = self.config.limits.summarizer_max_tokens
@@ -114,12 +141,16 @@ class AgentCaller:
             model = self.config.model_for(agent.role, stage)
             max_tokens = self.max_tokens_for(agent)
             agent_id, role = agent.staff_id, agent.role.value
-        if override is not None:
-            max_tokens = override
+        model = override_model or model
+        if override_tokens is not None:
+            max_tokens = override_tokens
         effort = self.config.effort.for_call(agent.role if agent else None, stage, effort)
         if system is None:
             system = (self.team_system(), role_prompt(agent) if agent else "")
         web_ok = web and model in self.config.web_tools.models
+        limits = self.config.limits
+        searches = limits.max_web_searches_per_agent if web_searches is None else web_searches
+        fetches = limits.max_web_fetches_per_agent if web_fetches is None else web_fetches
         content = [{"type": "text", "text": self.briefing}] if include_briefing else []
         content += attachments or []  # e.g. a document the task is about
         content.append({"type": "text", "text": task})
@@ -134,8 +165,8 @@ class AgentCaller:
             messages=({"role": "user", "content": content},),
             submit_tool=ToolSpec(tool_name, tool_description, tool_schema(submission)),
             effort=effort,
-            web_searches=self.config.limits.max_web_searches_per_agent if web_ok else 0,
-            web_fetches=self.config.limits.max_web_fetches_per_agent if web_ok else 0,
+            web_searches=searches if web_ok else 0,
+            web_fetches=fetches if web_ok else 0,
             meta=meta or {},
         )
         errors: list[str] = []
@@ -144,7 +175,16 @@ class AgentCaller:
         self.call_queries = []
         self.call_documents = []
         for attempt in (1, 2):
-            request = self._fit_web_uses(request, reserve)
+            fitted = self._fit_web_uses(request, reserve)
+            if attempt == 2 and _tools(fitted) != _tools(request):
+                # The first attempt's thinking is bound to the tool list it was made with;
+                # the API refuses it with any other list. Leave it out of the retry.
+                fitted = replace(fitted, messages=without_thinking(fitted.messages))
+                self.notes.append(
+                    f"{agent_id} {stage}: the retry has fewer web tools, so the first "
+                    "attempt's thinking was left out of it"
+                )
+            request = fitted
             try:
                 result = self.llm.complete(request)
             except AccountBlocked as exc:  # no call can succeed: stop the run
@@ -153,7 +193,12 @@ class AgentCaller:
             except LLMError as exc:
                 self._record(request, None, 0.0, {"error": str(exc)})
                 self.notes.append(f"{agent_id} {stage}: call failed ({exc})")
-                return None, [str(exc)]
+                if attempt == 1:
+                    return None, [str(exc)]
+                # The retry failed: keep the first answer, as after a retry that did not
+                # fix it (the caller handles its remaining errors).
+                self.notes.append(f"{agent_id} {stage}: the first attempt's answer is used")
+                return parsed, errors
             # A refusal fallback may have served the call with another model.
             served = result.model if result.model in self.config.pricing.models else request.model
             cost = cost_usd(result.usage, served, self.config)
@@ -217,17 +262,21 @@ class AgentCaller:
         validate: Callable[[S], list[str]] | None,
     ) -> tuple[S | None, list[str], dict[str, Any]]:
         call = result.submission(tool_name)
-        if result.stop_reason == "max_tokens":
-            message = (
-                "Your answer was cut off at the output limit before it was complete. "
-                f"Call {tool_name} again with a shorter, complete answer."
-            )
-            if call is None:
-                return None, [message], {"role": "user", "content": message}
+        # Cut off at the output limit: a submission that is there may still be incomplete
+        # (the tool input stops where the output stopped).
+        cut = result.stop_reason == "max_tokens"
+        cut_message = (
+            "Your answer was cut off at the output limit before it was complete. "
+            f"Call {tool_name} again with a shorter, complete answer."
+        )
         if call is None:
             message = (
-                f"You did not call {tool_name} (stop reason: {result.stop_reason}). "
-                f"Call {tool_name} exactly once with your complete answer."
+                cut_message
+                if cut
+                else (
+                    f"You did not call {tool_name} (stop reason: {result.stop_reason}). "
+                    f"Call {tool_name} exactly once with your complete answer."
+                )
             )
             return None, [message], {"role": "user", "content": message}
         parsed: S | None = None
@@ -236,6 +285,8 @@ class AgentCaller:
             errors = validate(parsed) if validate else []
         except ValidationError as exc:
             errors = validation_messages(exc)
+        if cut:
+            errors = [cut_message, *errors]
         feedback = (
             "Your submission was rejected:\n- "
             + "\n- ".join(errors)

@@ -47,6 +47,7 @@ class SimEvent(ReportModel):
         "breakdown",
         "delivery_delay",
         "install_moved",
+        "price_overrun",
         "sickness",
         "no_buffer",
         "waiting_for_utilities",

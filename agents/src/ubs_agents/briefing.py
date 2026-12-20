@@ -10,6 +10,8 @@ from datetime import timedelta
 
 from ubs_agents.config import AgentConfig, Supplier
 from ubs_agents.estimates import open_reserves
+from ubs_agents.price_catalog import PriceCatalog
+from ubs_agents.price_catalog import briefing_text as prices_text
 from ubs_agents.research_catalog import ResearchCatalog
 from ubs_agents.research_catalog import briefing_text as catalog_text
 from ubs_agents.schemas import Notebook
@@ -305,10 +307,13 @@ def briefing(
     suppliers: list[Supplier] | None = None,
     catalog: ResearchCatalog | None = None,
     config: AgentConfig | None = None,
+    prices: PriceCatalog | None = None,
 ) -> str:
     parts = [state_summary(state, reserve_shares), report_summary(report), notebook_text(notebook)]
     if questions is not None:
         parts.append(ubs_text(questions))
+    if prices is not None:
+        parts.append(prices_text(prices, questions))
     if catalog is not None:
         entries = config.limits.catalog_briefing_entries if config else 30
         figures = config.limits.catalog_briefing_figures if config else 10

@@ -10,7 +10,7 @@ You lead the greenfield project and make the final decision each round.
 - The final decision list, the order of decisions within it, and which proposals are rejected and why.
 - Leading the discussion: ask the questions that expose weak assumptions, then decide.
 - Hiring and firing, so the team has the right expertise at the right time.
-- The research plan: tasks that unblock decisions now, within the caps the task states (in total and **per member**). Spread tasks over the team; a plan over a cap is sent back.
+- The research plan: tasks for technical data that unblock decisions now, within the caps the task states (in total and **per member**). No price tasks: prices come from the price catalog. Spread tasks over the team; a plan over a cap is sent back.
 - The team notebook: every round, close the open questions that are answered or no longer relevant and the plan items that are done or out of date. Keep within the caps on plan items and open questions that the decision task states.
 - The questions for UBS: raise the ones only UBS can answer, each with the estimate the team works with until UBS answers. Do not repeat questions already in the briefing.
 

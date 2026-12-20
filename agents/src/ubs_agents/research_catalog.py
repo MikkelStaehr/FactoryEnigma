@@ -50,6 +50,7 @@ CatalogStage = Literal[
 ]
 
 README = "README.md"
+PRICES_FILE = "prices.yaml"  # the price catalog (price_catalog.py), not a page entry
 MAX_PDF_CHARS = 30_000_000  # base64; larger documents are not sent to the model
 MAX_TEXT_CHARS = 200_000
 
@@ -134,6 +135,8 @@ class ResearchCatalog:
         catalog = cls(path)
         if path.exists():
             for file in sorted(path.glob("*.yaml")):
+                if file.name == PRICES_FILE:
+                    continue
                 data = yaml.safe_load(file.read_text(encoding="utf-8"))
                 entry = CatalogEntry.model_validate(data)
                 catalog.entries[normalize(entry.url)] = entry
@@ -248,6 +251,9 @@ The page above was fetched from {url} ({title}). List what a plant engineer need
   figures: every number with its name, unit and conditions (capacity t/h and for which
   crop, power kW, dimensions m, weight kg, air or aspiration m3/h, heat, batch size,
   cycle time, price, lead time). A range gives two figures (min and max).
+- At most {max_products} products. If the page lists more, keep the ones closest to this
+  plant (seed lines of about 0.5-5 t/h; utilities for a plant of a few MW) and name the
+  others in `notes`.
 - Copy numbers exactly as the page gives them, converting only units (mm to m).
 - `notes`: other facts that matter: the scale (laboratory, pilot, industrial), ATEX,
   what the page does not give (e.g. no kW, no price), regional availability.
@@ -280,6 +286,7 @@ def extract(
     if attachment is None:
         return None, f"{document.url}: too large to extract"
     hint = f"\nThe agent fetched it again because this was missing: {focus}" if focus else ""
+    limits = caller.config.limits
     try:
         sub, errors = caller.call(
             agent=None,
@@ -288,6 +295,7 @@ def extract(
                 url=document.url,
                 title=document.title or "no title",
                 stages=", ".join((*PROCESS_STEPS, *OTHER_AREAS)),
+                max_products=limits.catalog_max_products,
                 focus=hint,
             ),
             submission=CatalogExtract,
@@ -296,6 +304,7 @@ def extract(
             effort=caller.config.effort.summarizer,
             system=(EXTRACT_SYSTEM,),
             include_briefing=False,
+            max_tokens=limits.catalog_max_tokens,
             attachments=[attachment],
             reserve=reserve,
             meta={"url": document.url},
@@ -304,7 +313,9 @@ def extract(
         if exc.scope == "run":
             raise
         return None, f"{document.url}: round budget too low to extract"
-    if sub is None:
+    # Not saved when it failed or is still incomplete after the retry (e.g. cut off at
+    # the output limit): a partial extract would tell the team not to fetch the page.
+    if sub is None or errors:
         return None, f"{document.url}: extraction failed ({'; '.join(errors)[:200]})"
     first = sub.products[0].model if sub.products else document.title
     entry = CatalogEntry(

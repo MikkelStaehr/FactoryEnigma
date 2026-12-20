@@ -38,6 +38,9 @@ limits:
   notebook_max_open_questions: 10
   catalog_briefing_entries: 30      # research catalog entries shown in the briefing
   catalog_briefing_figures: 10      # figures shown per product
+  # A compressor brochure of many models ran into the summarizer's 8,000 tokens (round 3).
+  catalog_max_tokens: 16000         # output cap of one research catalog extract
+  catalog_max_products: 12          # products kept from one page (the ones closest to the plant)
   consultant_tokens_per_hour: 1500  # output-token cap per paid consultant hour
   max_continuations: 3              # pause_turn resumes per call
   agent_max_tokens: 16000
@@ -119,12 +122,24 @@ suppliers:
     url: https://www.concetti.com/
     offers: bagging, filling, closing and palletizing lines for seeds and cereals
 
+# `ubs-agents build-price-catalog`: one research call per equipment category (11), written
+# to data/research_catalog/prices.yaml. The team prices from it; research is technical only.
+price_catalog:
+  model: claude-sonnet-5-5
+  effort: medium
+  web_searches: 5                   # per category: tenders, used machines, investments
+  web_fetches: 4
+  max_tokens: 8000
+  max_items: 5                      # priced items per category
+  max_usd: 6.0                      # default cap for one build (--max-usd)
+
 log_language: da                    # da or en
 always_full_rounds: [1]
 full_round_events:                  # last round's events that force a full round
   - no_buffer
   - waiting_for_utilities
   - delivery_delay
+  - price_overrun
   - forced_legacy_removal
   - raw_write_off
 

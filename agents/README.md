@@ -26,6 +26,10 @@ uv run --project agents ubs-agents apply-answers --apply
 # Compare the web tool versions on one search (or one page with --url); real API calls
 uv run --project agents ubs-agents diagnose-web
 uv run --project agents ubs-agents diagnose-web --url https://www.petkus.com/
+
+# Build the price catalog once (real API calls); --dry-run shows the worst case first
+uv run --project agents ubs-agents build-price-catalog --dry-run
+uv run --project agents ubs-agents build-price-catalog --max-usd 6
 ```
 
 Each round writes `runs/<run_id>/log/round_XX.md`. This is the month log:
@@ -51,6 +55,12 @@ When UBS answers, write the answer after `Svar fra UBS:` and run `ubs-agents app
 
 Real runs share [`data/research_catalog/`](../data/research_catalog/): one YAML file per fetched datasheet or product page, with the supplier, the products and their figures, the URL and the fetch date. After each research call the summarizer model extracts the pages the agent fetched. The briefing shows the entries for steps that still need equipment; their URLs are valid sources without a new fetch. Mock runs keep their own catalog in `runs/<run_id>/`.
 
+## Price catalog
+
+`data/research_catalog/prices.yaml` holds a price basis per equipment category: cleaning and calibration, grinding, steeping, pelleting incl. drying, coating, packing, palletizing, silos and buffers, utilities, the seed laboratory and a hall per m². `ubs-agents build-price-catalog` researches it once, one call per category, from contract values in EU tenders (TED), used-machine prices and published investments in seed plants. Each item has a value, an interval, a confidence, its basis and its sources. A category already in the file is kept unless `--redo` is given; `--only` picks categories.
+
+The briefing shows the catalog, with prices UBS has answered above it. The team prices from it and researches technical data only.
+
 ## Configuration
 
 `src/ubs_agents/config.yaml` holds:
@@ -61,6 +71,7 @@ Real runs share [`data/research_catalog/`](../data/research_catalog/): one YAML 
 - web tools: the tool versions (`web_search_20250305` and `web_fetch_20250910`, chosen with `diagnose-web`), a cap on fetched content, and searches and fetches per agent call (6 and 6)
 - supplier websites for seed processing (`suppliers`), shown in every briefing so agents can fetch them directly
 - the controller's reserve for estimated prices (`estimate_reserve`: high 5 %, medium 15 %, low 30 %)
+- the price catalog build (`price_catalog`: model, effort, web quota per category)
 - discussion length
 - notebook size, and at most 10 plan items and 10 open questions
 - prices
@@ -81,6 +92,7 @@ Pass your own file with `--config`.
 | `stages.py` | Triage, research plan, proposals, discussion, decision and the controller's review |
 | `estimates.py` | Estimate checks and the reserve for estimated prices |
 | `research_catalog.py` | The research catalog: entries, extraction and the briefing section |
+| `price_catalog.py` | The price catalog: categories, `build-price-catalog` and the briefing section |
 | `ubs_questions.py`, `scenario_values.py`, `answers.py` | The questions file, scenario values by path, and `apply-answers` |
 | `calls.py` | One agent call: budget check, call, cost, sources, validation and one retry |
 | `diagnose.py` | `diagnose-web`: one search or fetch on each web tool version, side by side |

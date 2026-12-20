@@ -482,6 +482,23 @@ class MockLLM:
             "notes": "Mock datasheet; no price.",
         }
 
+    def _default_price_catalog(self, request: LLMRequest) -> dict[str, Any]:
+        category = request.meta.get("category", "equipment")
+        return {
+            "items": [
+                {
+                    "item": f"Mock {category}, one line",
+                    "unit": "EUR per line",
+                    "value": 1_000_000,
+                    "interval": [700_000, 1_500_000],
+                    "confidence": "low",
+                    "basis": "Mock: one used line, plus 40 % for new.",
+                    "sources": [{"url": MOCK_URL, "gives": "Mock: used line, EUR 700,000"}],
+                }
+            ],
+            "searched": "Mock: no contract award found.",
+        }
+
     def _default_notebook(self, request: LLMRequest) -> dict[str, Any]:
         notebook = dict(request.meta.get("notebook", {}))
         decisions = list(notebook.get("decisions", [])) + request.meta.get("new_decisions", [])

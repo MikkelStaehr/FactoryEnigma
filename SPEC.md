@@ -352,18 +352,19 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
    - a summary of the state, including the campaign windows, intake cutoff dates, the raw material value, the reserve for estimated prices and each legacy line's capacity (raw t per campaign or year, and per working hour), to compare found machines with,
    - last month's report and the team notebook, with its plan items and open questions numbered (P1, O1, ...),
    - the questions for UBS, with the team's estimates and UBS's answers,
+   - the price catalog, with the prices UBS has answered first (see [Price catalog](#price-catalog)),
    - the research catalog's entries for steps that still need equipment (see [Research catalog](#research-catalog)),
    - the supplier websites for seed processing (agent config), which agents fetch directly.
-3. **Research plan (full rounds).** The project manager hands out concrete research tasks (who, what, why), based on the notebook and the data the machine catalog and the research catalog still lack, and marks the equipment tasks (data on machines or units). There is a cap on tasks per round and per member; the task states both caps first, and a plan over them is sent back once.
+3. **Research plan (full rounds).** The project manager hands out concrete research tasks (who, what, why), based on the notebook and the data the machine catalog and the research catalog still lack, and marks the equipment tasks (data on machines or units). Research is for technical data only: prices come from the price catalog, so there are no price tasks. There is a cap on tasks per round and per member; the task states both caps first, and a plan over them is sent back once.
 4. **Proposals (full rounds).** Each agent researches with web search and web fetch, up to a quota per round, and proposes decisions with rationales and figures.
    - An agent with research tasks runs at least one web search of its own per task. For equipment data it fetches the supplier websites and searches for datasheets and product pages, not general overviews.
    - For each task it reports its own status (found, partial or nothing found), the findings, the search queries it ran for the task and the sources it used. The queries are checked against the searches the agent actually ran.
    - Partial and nothing found must say exactly what was not found and why.
-   - **When an equipment task is done.** It is found when the agent has capacity, power (kW) and dimensions from a datasheet or product page it fetched with web_fetch, and a price (from a source, or an estimate with an interval). Until then it is partial, and the agent keeps searching and fetching until the task is done or its quota is used. The prompt states this as a goal, not as a number of searches or fetches.
+   - **When an equipment task is done.** It is found when the agent has capacity, power (kW) and dimensions from a datasheet or product page it fetched with web_fetch. Prices are not researched: they come from the price catalog. Until then it is partial, and the agent keeps searching and fetching until the task is done or its quota is used. The prompt states this as a goal, not as a number of searches or fetches.
    - The code checks only that an equipment task reported as found names fetched pages for its technical numbers (`datasheets`). If not, the agent gets one retry; after that the task counts as partial, with a note.
    - The process engineer compares every capacity it finds with the legacy line for that step, flags machines that look out of scale with today's plant, and checks whether they are laboratory or pilot models.
    - Agents start from the research catalog. Every page an agent fetches is added to it after the agent's call.
-   - There are no supplier quotes in the simulation: nobody answers a request for quotation. When a price or lead time is not public, the team estimates it and decides, and the controller keeps a reserve.
+   - There are no supplier quotes in the simulation: nobody answers a request for quotation. The team prices from the price catalog and decides, and the controller keeps a reserve.
    - If a report breaks these rules, the agent gets one retry. After that, the task is logged as not done.
 5. **Discussion (full rounds).** The project manager challenges proposals over up to N exchanges, but never their own proposals. A risk manager, if employed, first challenges the largest proposals.
 6. **Decision.** The project manager submits the decision list.
@@ -379,7 +380,8 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
 ### Sources
 
 - A figure's source must be a URL retrieved with web search or web fetch in the run, a URL in the research catalog, or `SPEC.md#<section>`. Anything else must be an estimate with a rationale.
-- A proposal citing a source that was never retrieved is sent back once. If it still cites one, all of that agent's proposals for the round are dropped.
+- A source that was never retrieved and is not in the research catalog takes only what rests on it. The figure that cites it is removed, a research result loses the URL, and the month log notes it; the rest of the agent's research and proposals stays.
+- A proposal becomes invalid only when one of its decisions uses such a source, since a decision cannot do without one of its numbers. The agent then gets one retry. If the decision still uses it, that proposal alone is dropped and logged.
 
 ### Research catalog
 
@@ -390,18 +392,32 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
   - the products on the page, each with its kind, the steps or areas it serves, and its figures (number, unit and conditions, copied from the page),
   - notes (scale, ATEX, what the page does not give),
   - the URL and the date it was fetched.
-- **How it grows.** After each agent's research call, the summarizer model extracts every page the agent fetched, from the full page (a PDF as a document). Pages without technical data are kept too, so they are not fetched again.
+- **How it grows.** After each agent's research call, the summarizer model extracts every page the agent fetched, from the full page (a PDF as a document). It keeps at most 12 products per page, the ones closest to the plant, and names the others in the notes. Pages without technical data are kept too, so they are not fetched again. An extract that is cut off at the output limit, also after its retry, is not saved: a partial extract would tell the team not to fetch the page.
 - **How it is used.** The briefing shows the entries for steps that still need equipment (a step drops out once a line of it has machines), and the pages read without technical data. Catalog URLs are valid sources, and count as fetched datasheets, without a new fetch.
 - **Fetching again.** An agent fetches a catalog page again only if something specific is missing in its extract, and lists the page with what was missing. The page is then extracted again with that in focus. A catalog page fetched again without a reason is noted in the month log and its extract is kept.
+
+### Price catalog
+
+`data/research_catalog/prices.yaml` holds a price basis per equipment category. It is shared across runs and kept in git.
+
+- **Categories.** Cleaning and calibration, grinding, steeping, pelleting incl. drying, coating, packing, palletizing, silos and buffers, utilities, the seed laboratory, and a hall per m².
+- **How it is built.** `ubs-agents build-price-catalog` researches it once, with one call per category (model, effort and web quota in the agent config). Each call looks for real numbers in:
+  - contract values in EU public tenders (TED) and national tender sites,
+  - asking prices on used-machine markets,
+  - investments in seed plants published in annual reports and press releases.
+- **What each category holds.** One or more priced items, each with a unit, a value, an interval [low, high], a confidence, the basis (how the sources lead to the value: currency, year, new or used, scaling) and the sources with what each gives. Sources must have been retrieved in the call. After a retry an unknown source is removed, and an item left without sources becomes low confidence. An item without sources is an estimate with low confidence.
+- `--dry-run` shows the worst case per category without calling the API. A category already in the file is kept unless `--redo` is given, so a stopped build continues where it stopped.
+- **How it is used.** The briefing shows the catalog. Research is for technical data only: agents do not search for prices. They price a decision as an estimate from its category, scaled to the item, with the catalog's interval and confidence (lower when they scale far), and name the category in the basis.
+- **UBS first.** A price UBS has answered replaces the catalog. The briefing lists answered UBS questions about prices or costs above the catalog.
 
 ### Estimates and the reserve
 
 - **Technical data** (capacity, power, utilities, dimensions) should come from supplier datasheets. An agent estimates technical data only when no datasheet gives it.
-- **Prices and lead times** of process equipment are rarely public. After searching, an agent may estimate them. The estimate states:
-  - its basis: comparable plants or lines, and the order of magnitude,
+- **Prices** come from the [price catalog](#price-catalog), as estimates. **Lead times** are estimated too. The estimate states:
+  - its basis: the price catalog's category, or comparable plants or lines, and the order of magnitude,
   - an interval `[low, high]` that contains the value,
   - a confidence: low, medium or high.
-- Every estimate in a decision needs a confidence. Estimates of a price, a maintenance cost, a lead time or a construction time also need an interval. An agent that estimates without having run a single web search in the call is sent back once.
+- Every estimate in a decision needs a confidence. Estimates of a price, a maintenance cost, a lead time or a construction time also need an interval. An agent that estimates technical data without having run a single web search in the call is sent back once. Prices, lead times and other planning numbers need no search first.
 - **The reserve.** The controller may approve orders at estimated prices, but must keep a reserve free in the capex budget: a share of each estimated price, by its confidence. An estimate without a confidence counts as low.
 
   | Confidence | Reserve |
@@ -411,7 +427,7 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
   | Low | 30 % |
 
   The shares are estimates (`estimate_reserve` in the agent config).
-- After the controller's approvals, the free budget must cover the reserve for all equipment bought at estimated prices that has not been delivered yet. Buffers, buildings and utility units count until they are ready. Delivery makes the price final and releases the reserve.
+- After the controller's approvals, the free budget must cover the reserve for all equipment bought at estimated prices whose price is not final yet. A machine's price becomes final in its delivery round; a buffer's, building's or utility unit's when it is ready. The reserve is held through that round, because the simulator may raise the price in it (a price overrun, see [Random events](#random-events)), and released after it.
 - If the approvals break the rule, the controller gets one retry. After that, the latest orders at estimated prices are rejected until the reserve is covered.
 - The briefing and the month log show the reserve.
 
@@ -436,6 +452,7 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
 
 - **Run cap.** `--max-usd` is a hard cap for the run. Before every call, its worst case must fit in what is left. The worst case is priced the way the API bills a call with web tools: full output, every allowed search and fetch returning a full-size result (sizes measured in the agent config), the prompt and the results written to the cache, and every step of the server-side tool loop reading what came before. A retry carries the first attempt's conversation; its documents count by their pages (a PDF) or characters (text), not by the characters of their base64 data. A model with a higher price for long prompts (the small model above 100K tokens) is priced at it when the prompt can be that long. If the full quota of searches and fetches does not fit, the call gets fewer (fetches first, at least one search) and the month log notes it. If even that does not fit, the run stops cleanly: the state of the last completed round is saved, and `resume` continues from there.
 - **Account refusals.** When the API refuses the account itself (authentication 401, permission 403, a 429 quota, or a 400 about the usage limit, credit or billing), every further call would fail too. The run stops after its last completed round with status `account_blocked`: the round under way is neither finished nor simulated, its paid calls are recorded, and `resume` continues from there once the account works again (as after `budget_exhausted`).
+- **Retries.** A retry sends the same tools as the first attempt, because the first attempt's thinking is bound to its tool list. If the retry's worst case does not fit with those tools, the first attempt's thinking is left out of the retry and the web tools are cut. If the retry fails at the API, the first attempt's answer is used, as after a retry that did not fix it. An answer cut off at the output limit counts as an error, even when its submission is there, since the submission may be incomplete.
 - **Round cap.** A round has its own cap. Research and discussion stop early and leave a reserve for the decision, the review and the log.
 - **Caching and accounting.** System prompts and the compressed SPEC are prompt-cached. Tokens, web searches and USD are recorded per call, agent and round.
 - **Web tools.** The basic tool versions are used (`web_search_20250305`, `web_fetch_20250910`), with a cap on the content of one fetched page. The versions with dynamic filtering failed in the diagnostic of 19-12-2026: the filtering code the model wrote crashed on both tools. The version is set in the agent config. Every call keeps the raw web tool blocks and their error codes.
@@ -491,7 +508,7 @@ Decisions, sources, numbers, staff, the report and costs come straight from stru
 
 ## Random events
 
-**(locked)** The game includes random events: machine breakdowns, delayed deliveries and sickness. All probabilities and durations are estimates in `sim_params`.
+**(locked)** The game includes random events: machine breakdowns, delayed deliveries, price overruns and sickness. All probabilities and durations are estimates in `sim_params`.
 
 - **Breakdowns** happen only on new lines, while the line is busy.
   - The time to failure is exponential, with the combined failure rate of the line's process machines.
@@ -499,6 +516,12 @@ Decisions, sources, numbers, staff, the report and costs come straight from stru
   - The repair time is exponential with the machine's MTTR (`mttr_h`, or `default_mttr_h`).
   - A broken machine stops its line, and a repair can run into the next round.
 - **Delayed deliveries.** When a machine is due for delivery, it is delayed with probability `delivery_delay_probability` by 1 to `delivery_delay_max_months` rounds. If `install_start_round` falls before the new delivery round, it is moved to the delivery round.
+- **Price overruns.** An estimated price can turn out higher when it becomes final: a machine's in its delivery round (after any delay), a buffer's, building's or utility unit's in the round it is ready.
+  - The probability depends on the estimate's confidence (`price_overrun_probability`; an estimate without one counts as low). The defaults are low 50 %, medium 25 % and high 10 %.
+  - The overrun is drawn evenly between 0 and `price_overrun_max_share` of the estimated price (default 30 %). It is booked as capex on the asset and depreciated with it.
+  - A sourced price is final as it is.
+  - The budget may never be exceeded. An overrun is booked up to the free budget (one euro stays free for the rounding of the month's postings), and the event says how much it could not cover.
+  - The defaults are estimates (TODO). A state saved before these parameters existed gets them when it is loaded.
 - **Sickness.** On every working day, each operator of a step with new lines is absent with probability `sickness_absence_rate`. Relief operators cover absences. If more are absent than the relief can cover, lines stand still that day, starting with the last line.
 
 ## Economics

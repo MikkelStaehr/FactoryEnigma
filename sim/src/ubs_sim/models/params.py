@@ -8,6 +8,8 @@ from pydantic import Field, model_validator
 
 from ubs_sim.enums import LINE_STAGES, FlowStage
 from ubs_sim.figure import (
+    Confidence,
+    Figure,
     FractionFigure,
     NonNegativeFigure,
     PositiveFigure,
@@ -17,6 +19,29 @@ from ubs_sim.models.common import SimModel
 from ubs_sim.rules import RULES
 
 _SHARE_TOLERANCE = 1e-6
+CONFIDENCES: tuple[Confidence, ...] = ("low", "medium", "high")
+
+
+# Price overruns (SPEC.md#random-events). Defaults, so states saved before these
+# parameters existed still load; a scenario may set its own.
+def _overrun_probability() -> dict[Confidence, Figure]:
+    def share(value: float, confidence: str) -> Figure:
+        return Figure(
+            value=value,
+            estimate=f"TODO: share of prices estimated with {confidence} confidence that "
+            "turn out higher when the asset is delivered.",
+        )
+
+    return {"low": share(0.5, "low"), "medium": share(0.25, "medium"), "high": share(0.1, "high")}
+
+
+def _overrun_max_share() -> Figure:
+    return Figure(
+        value=0.3,
+        estimate="TODO: largest overrun as a share of the estimated price; overruns are "
+        "drawn evenly between 0 and this share (the controller's reserve for low "
+        "confidence is 30 %).",
+    )
 
 
 def _campaign_months() -> set[int]:
@@ -68,6 +93,11 @@ class SimParams(SimModel):
     default_availability: FractionFigure  # when a spec has no OEE
     delivery_delay_probability: ShareFigure
     delivery_delay_max_months: PositiveFigure
+    # Price overruns at delivery, by the confidence of the estimated price
+    price_overrun_probability: dict[Confidence, ShareFigure] = Field(
+        default_factory=_overrun_probability
+    )
+    price_overrun_max_share: ShareFigure = Field(default_factory=_overrun_max_share)
 
     # Economics (SPEC.md#economics)
     electricity_eur_per_kwh: NonNegativeFigure
@@ -100,6 +130,9 @@ class SimParams(SimModel):
             raise ValueError(f"mass_yield must cover every process step; missing {missing}")
         if self.shift_start_hour.value >= 24:
             raise ValueError("shift_start_hour must be < 24")
+        missing_conf = [c for c in CONFIDENCES if c not in self.price_overrun_probability]
+        if missing_conf:
+            raise ValueError(f"price_overrun_probability needs a share for {missing_conf}")
         return self
 
     @property

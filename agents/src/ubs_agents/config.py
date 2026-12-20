@@ -96,6 +96,8 @@ class Limits(_Model):
     notebook_max_open_questions: int
     catalog_briefing_entries: int
     catalog_briefing_figures: int
+    catalog_max_tokens: int  # output cap of one research catalog extract
+    catalog_max_products: int  # products kept from one page
     consultant_tokens_per_hour: int
     max_continuations: int
     agent_max_tokens: int
@@ -123,6 +125,18 @@ class WebTools(_Model):
     fetch: FetchTool
     fetch_max_content_tokens: int | None = None  # cap on one fetched page in the context
     models: list[str]
+
+
+class PriceCatalogConfig(_Model):
+    """`ubs-agents build-price-catalog`: one call per equipment category."""
+
+    model: str
+    effort: str
+    web_searches: int  # per category call
+    web_fetches: int
+    max_tokens: int
+    max_items: int  # priced items per category
+    max_usd: float  # default cap for one build
 
 
 class Supplier(_Model):
@@ -183,6 +197,7 @@ class AgentConfig(_Model):
     # Share of an estimated price kept free in the capex budget until delivery.
     estimate_reserve: dict[Confidence, float]
     suppliers: list[Supplier] = []
+    price_catalog: PriceCatalogConfig
     pricing: Pricing
 
     @field_validator("estimate_reserve")
@@ -202,7 +217,8 @@ class AgentConfig(_Model):
 
     @model_validator(mode="after")
     def _every_model_priced(self) -> AgentConfig:
-        missing = sorted(self.models.all() - set(self.pricing.models))
+        used = self.models.all() | {self.price_catalog.model}
+        missing = sorted(used - set(self.pricing.models))
         if missing:
             raise ValueError(f"no price configured for model(s) {missing}")
         return self

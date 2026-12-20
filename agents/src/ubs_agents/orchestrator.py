@@ -21,6 +21,7 @@ from ubs_agents.config import AgentConfig
 from ubs_agents.estimates import free_budget_eur, open_reserves
 from ubs_agents.llm.types import AccountBlocked, LLMClient
 from ubs_agents.notebook import update_notebook
+from ubs_agents.price_catalog import PriceCatalog, catalog_file
 from ubs_agents.research_catalog import ResearchCatalog
 from ubs_agents.roles import active_agents
 from ubs_agents.scenario_values import ScenarioValue, catalog, format_number
@@ -271,6 +272,7 @@ class Orchestrator:
         questions_path = self.questions_path(run.id)
         questions = QuestionsFile.load(questions_path)
         shares = self.config.estimate_reserve
+        prices = PriceCatalog.load(catalog_file(self.catalog_path(run.id)))
         brief = briefing(
             state,
             report,
@@ -280,6 +282,7 @@ class Orchestrator:
             self.config.suppliers,
             research,
             self.config,
+            prices,
         )
         caller = self._caller(run, r, budget, registry, spec_text, brief)
         agents = active_agents(state)

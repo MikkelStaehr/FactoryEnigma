@@ -172,16 +172,38 @@ def test_an_estimate_needs_a_confidence_and_a_price_an_interval(tmp_path, config
     assert "| unit.price_eur | 150,000 | 120,000-200,000 | middel |" in estimates
 
 
-def test_estimating_without_searching_is_sent_back(tmp_path, config):
-    price = {"value": 150_000, "estimate": "Guess", "interval": [1e5, 2e5], "confidence": "low"}
-    llm = MockLLM(
-        overrides={(1, "S-OT", "proposals"): _ot_orders(_unit("U-PWR-1", "power", price))},
-        no_search={"S-OT"},
-    )
+CATALOG_PRICE = {
+    "value": 150_000,
+    "estimate": "Price catalog, utilities: a 1 MVA station",
+    "interval": [1e5, 2e5],
+    "confidence": "low",
+}
+
+
+def _feedback(llm: MockLLM, agent_id: str) -> list[str]:
+    return [
+        r.messages[-1]["content"][0]["content"]
+        for r in llm.requests
+        if r.agent_id == agent_id and r.attempt == 2
+    ]
+
+
+def test_estimating_technical_data_without_searching_is_sent_back(tmp_path, config):
+    order = _unit("U-PWR-1", "power", CATALOG_PRICE)
+    order["unit"]["capacity"] = {"value": 300, "estimate": "Guess", "confidence": "low"}
+    llm = MockLLM(overrides={(1, "S-OT", "proposals"): _ot_orders(order)}, no_search={"S-OT"})
     orchestrator, _, _ = make_orchestrator(tmp_path, config, llm)
     orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="nosearch-est")
-    retry = next(r for r in llm.requests if r.agent_id == "S-OT" and r.attempt == 2)
-    assert "without a single web_search" in retry.messages[-1]["content"][0]["content"]
+    [feedback] = _feedback(llm, "S-OT")
+    assert "1 technical number(s) without a single web_search" in feedback
+
+
+def test_prices_from_the_price_catalog_need_no_search(tmp_path, config):
+    order = _unit("U-PWR-1", "power", CATALOG_PRICE)  # price, lead time and life estimated
+    llm = MockLLM(overrides={(1, "S-OT", "proposals"): _ot_orders(order)}, no_search={"S-OT"})
+    orchestrator, _, _ = make_orchestrator(tmp_path, config, llm)
+    orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="nosearch-price")
+    assert all("without a single web_search" not in f for f in _feedback(llm, "S-OT"))
 
 
 def _tight_budget(tmp_path: Path, headroom: float) -> Path:

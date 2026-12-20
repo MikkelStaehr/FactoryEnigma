@@ -86,7 +86,7 @@ class ResearchTask(BaseModel):
     equipment: bool = Field(
         default=False,
         description="true if the task asks for data on machines or units (capacity, power, "
-        "dimensions, price)",
+        "dimensions)",
     )
 
 
@@ -100,8 +100,8 @@ class ResearchResult(BaseModel):
     task_id: str
     status: Literal["found", "partial", "nothing_found"] = Field(
         description="found: the task is done (an equipment task: capacity, kW and dimensions "
-        "from a fetched datasheet or product page, and a price); partial: something is still "
-        "missing; nothing_found: none of it"
+        "from a fetched datasheet or product page); partial: something is still missing; "
+        "nothing_found: none of it"
     )
     findings: str = Field(description="What you found, with the key numbers")
     queries: list[str] = Field(

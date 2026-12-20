@@ -62,26 +62,28 @@ def price_reserve(ref: str, price: Figure | None, shares: dict[str, float]) -> R
 
 
 def open_reserves(state: FactoryState, shares: dict[str, float]) -> list[ReserveItem]:
-    """Reserves for equipment ordered at an estimated price and not delivered yet."""
+    """Reserves for equipment ordered at an estimated price whose price is not final yet:
+    held through the round of delivery (buffers, buildings, utility units: of readiness),
+    since the simulator may raise the price in that round (a price overrun)."""
     r = state.current_round
     specs = {s.id: s for s in state.machine_catalog}
     found: list[ReserveItem | None] = []
     for m in state.machines:
         spec = specs.get(m.spec_id)
         delivered = m.delivery_round(spec) if spec else None
-        if spec is not None and delivered is not None and delivered > r:
+        if spec is not None and delivered is not None and delivered >= r:
             found.append(price_reserve(f"machine {m.id}", spec.price_eur, shares))
     for b in state.buffers:
         ready = state.buffer_ready_round(b)
-        if b.ordered_round is not None and ready is not None and ready > r:
+        if b.ordered_round is not None and ready is not None and ready >= r:
             found.append(price_reserve(f"buffer {b.id}", b.price_eur, shares))
     for building in state.site.buildings:
         ready = building.ready_round()
-        if not building.existing and ready is not None and ready > r:
+        if not building.existing and ready is not None and ready >= r:
             found.append(price_reserve(f"building {building.id}", building.price_eur, shares))
     for unit in state.utilities.units:
         ready = state.utility_unit_ready_round(unit.id)
-        if unit.ordered_round is not None and ready is not None and ready > r:
+        if unit.ordered_round is not None and ready is not None and ready >= r:
             found.append(price_reserve(f"utility unit {unit.id}", unit.price_eur, shares))
     return [item for item in found if item is not None]
 

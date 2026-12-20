@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import math
 import random
 import statistics
-from typing import Any, Literal
+from typing import Any, Literal, NamedTuple
 
 from ubs_sim.calendar import campaign_of, campaign_window, year_month
 from ubs_sim.engine.decisions import apply_decisions
@@ -22,8 +23,9 @@ from ubs_sim.engine.report import (
     StepReport,
     WriteOffReport,
 )
-from ubs_sim.enums import LINE_STAGES, FlowStage, LotStatus, MachineStatus
-from ubs_sim.models import FactoryState, Lot
+from ubs_sim.enums import LINE_STAGES, CapexCategory, FlowStage, LotStatus, MachineStatus
+from ubs_sim.figure import Figure
+from ubs_sim.models import CapexEntry, FactoryState, Lot
 from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, RULES, TOTAL_ROUNDS, raw_material_eur_per_t
 
 Plan = dict[int, list[Any]]  # round -> decisions
@@ -60,6 +62,110 @@ def _delivery_delays(state: FactoryState, seed: int) -> list[SimEvent]:
                     detail=f"installation moved to round {new} (delivery)",
                 )
             )
+    return events
+
+
+class _FinalPrice(NamedTuple):
+    ref_id: str
+    label: str
+    category: CapexCategory
+    price: Figure
+    useful_life: Figure | None
+
+
+def _final_prices(state: FactoryState) -> list[_FinalPrice]:
+    """Assets whose price becomes final this round: machines on delivery; buffers,
+    buildings and utility units when ready."""
+    r = state.current_round
+    specs = {s.id: s for s in state.machine_catalog}
+    out = []
+    for m in state.machines:
+        spec = specs.get(m.spec_id)
+        if spec is not None and m.delivery_round(spec) == r:
+            label = f"machine {m.id} ({spec.model})"
+            out.append(
+                _FinalPrice(
+                    m.id, label, CapexCategory.MACHINES, spec.price_eur, spec.useful_life_years
+                )
+            )
+    for b in state.buffers:
+        if (
+            b.ordered_round is not None
+            and b.price_eur is not None
+            and state.buffer_ready_round(b) == r
+        ):
+            out.append(
+                _FinalPrice(
+                    b.id,
+                    f"buffer {b.id}",
+                    CapexCategory.CONSTRUCTION,
+                    b.price_eur,
+                    b.useful_life_years,
+                )
+            )
+    for bld in state.site.buildings:
+        if not bld.existing and bld.price_eur is not None and bld.ready_round() == r:
+            out.append(
+                _FinalPrice(
+                    bld.id,
+                    f"building {bld.id}",
+                    CapexCategory.CONSTRUCTION,
+                    bld.price_eur,
+                    bld.useful_life_years,
+                )
+            )
+    for u in state.utilities.units:
+        if u.ordered_round is not None and state.utility_unit_ready_round(u.id) == r:
+            label = f"utility unit {u.id}"
+            out.append(
+                _FinalPrice(u.id, label, CapexCategory.UTILITIES, u.price_eur, u.useful_life_years)
+            )
+    return out
+
+
+def _price_overruns(state: FactoryState, seed: int) -> list[SimEvent]:
+    """An estimated price can turn out higher when it becomes final (SPEC.md#random-events).
+
+    With a probability by the estimate's confidence (none counts as low), the asset costs
+    a share more, drawn evenly between 0 and ``price_overrun_max_share``; the extra is
+    booked as capex. A sourced price is final as it is. The budget may never be
+    exceeded: an overrun is booked up to the free budget, and the event says what it
+    could not cover.
+    """
+    r = state.current_round
+    p = state.sim_params
+    rng = random.Random(f"{seed}:{r}:overruns")
+    budget = state.ledger.capex_budget
+    events: list[SimEvent] = []
+    for ref_id, label, category, price, life in _final_prices(state):
+        if price.estimate is None:
+            continue
+        confidence = price.confidence or "low"
+        if rng.random() >= p.price_overrun_probability[confidence].value:
+            continue
+        share = rng.uniform(0, p.price_overrun_max_share.value)
+        amount = round(price.value * share, 2)
+        # One euro stays free: the month's wage postings round by fractions of a cent.
+        free = budget.budget_eur.value - state.committed_capex_eur() - 1.0
+        booked = min(amount, math.floor(max(free, 0.0)))
+        if booked > 0:
+            budget.entries.append(
+                CapexEntry(
+                    round=r,
+                    category=category,
+                    amount_eur=booked,
+                    description=f"price overrun: {label}",
+                    ref_id=ref_id,
+                    useful_life_years=life,
+                )
+            )
+        detail = (
+            f"{label}: final price EUR {price.value + amount:,.0f}, {share:.0%} over the "
+            f"estimate of EUR {price.value:,.0f} ({confidence} confidence)"
+        )
+        if booked < amount:
+            detail += f"; EUR {amount - booked:,.0f} not booked: the budget is used up"
+        events.append(SimEvent(kind="price_overrun", subject=ref_id, detail=detail))
     return events
 
 
@@ -283,6 +389,7 @@ def simulate_round(
 
     write_offs, events = _next_campaign_write_off(work)
     events += _delivery_delays(work, seed)
+    events += _price_overruns(work, seed)  # after the delays: they move deliveries
     work, accepted, rejected = apply_decisions(work, decisions or [])
     events += _forced_legacy_removal(work)
     _set_in_service(work)

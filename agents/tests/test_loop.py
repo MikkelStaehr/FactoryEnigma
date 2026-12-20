@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ubs_agents.config import AgentConfig
-from ubs_agents.llm.mock import MOCK_URL, MockLLM
+from ubs_agents.llm.mock import CLEANER_SPEC, MOCK_URL, MockLLM
 from ubs_agents.llm.types import LLMRequest
 
 from .conftest import DA_HEADINGS, SCENARIO, make_orchestrator, scenario_with_staff
@@ -209,31 +209,95 @@ def test_schema_errors_are_retried(tmp_path, config: AgentConfig) -> None:
     assert errors and "decisions" in errors[0].content["errors"][0]
 
 
-def _invented(request: LLMRequest) -> dict[str, Any]:
+MADE_UP = "https://made-up.example/x"
+
+
+def _research(request: LLMRequest, sources: list[str]) -> list[dict[str, Any]]:
+    return [
+        {
+            "task_id": task["id"],
+            "status": "partial",
+            "findings": "Mock: 300 kW transformer, no lead time published.",
+            "queries": [f"mock search {task['id']}"],
+            "sources": sources,
+            "nothing_found_reason": "Mock: no lead time on the page.",
+        }
+        for task in request.meta.get("tasks", [])
+    ]
+
+
+def _invented_figure(request: LLMRequest) -> dict[str, Any]:
     return {
+        "research": _research(request, [MOCK_URL, MADE_UP]),
+        "proposals": [
+            {
+                "id": "P1",
+                "title": "Note two numbers",
+                "decisions": [],
+                "rationale": "x",
+                "figures": [
+                    {"name": "capacity", "value": 9, "source_url": MADE_UP},
+                    {"name": "power", "value": 15, "source_url": MOCK_URL},
+                ],
+            }
+        ],
+    }
+
+
+def test_unknown_source_removes_only_its_figure(tmp_path, config: AgentConfig) -> None:
+    llm = MockLLM(overrides={(1, "S-OT", "proposals"): _invented_figure})
+    orchestrator, _store, _ = make_orchestrator(tmp_path, config, llm)
+    orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="invented")
+
+    # No retry: only a figure and a research source rest on the URL.
+    assert not [r for r in llm.requests if r.agent_id == "S-OT" and r.attempt == 2]
+    log = (tmp_path / "runs" / "invented" / "log" / "round_01.md").read_text()
+    body, notes = log.split("## Noter")
+    assert "made-up.example" not in body  # never shown as a source
+    assert "proposal P1: figure 'capacity' removed" in notes
+    assert "research R2: source(s) removed" in notes
+    # The rest of the proposal and the research stay.
+    discussion = [r for r in llm.requests if r.stage == "discussion"]
+    assert "S-OT/P1" in discussion[0].meta["proposal_refs"]
+    assert "300 kW transformer" in body
+
+
+def _invented_decision(request: LLMRequest) -> dict[str, Any]:
+    spec = {**CLEANER_SPEC, "id": "SPEC-MADE-UP", "power_kw": {"value": 45, "source": MADE_UP}}
+    return {
+        "research": _research(request, [MOCK_URL]),
         "proposals": [
             {
                 "id": "P1",
                 "title": "Spec from a datasheet nobody fetched",
-                "decisions": [],
+                "decisions": [{"action": "add_machine_spec", "spec": spec}],
                 "rationale": "x",
-                "figures": [
-                    {"name": "capacity", "value": 9, "source_url": "https://made-up.example/x"}
-                ],
-            }
-        ]
+            },
+            {
+                "id": "P2",
+                "title": "A sound proposal",
+                "decisions": [],
+                "rationale": "y",
+                "figures": [{"name": "power", "value": 15, "source_url": MOCK_URL}],
+            },
+        ],
     }
 
 
-def test_invented_sources_are_rejected(tmp_path, config: AgentConfig) -> None:
-    llm = MockLLM(overrides={(1, "S-OT", "proposals"): _invented})
+def test_unknown_source_in_a_decision_drops_that_proposal(tmp_path, config: AgentConfig) -> None:
+    llm = MockLLM(overrides={(1, "S-OT", "proposals"): _invented_decision})
     orchestrator, _store, _ = make_orchestrator(tmp_path, config, llm)
     orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="invented")
-    retry = [r for r in llm.requests if r.agent_id == "S-OT" and r.attempt == 2]
-    assert retry and "was not retrieved" in retry[0].messages[-1]["content"][0]["content"]
+
+    # The decision cannot do without its number: one retry, naming the proposal.
+    [retry] = [r for r in llm.requests if r.agent_id == "S-OT" and r.attempt == 2]
+    feedback = retry.messages[-1]["content"][0]["content"]
+    assert "proposal P1" in feedback and "was not retrieved" in feedback
+    # Still there after the retry: only that proposal goes.
     log = (tmp_path / "runs" / "invented" / "log" / "round_01.md").read_text()
-    assert "made-up.example" not in log.split("## Noter")[0]  # never shown as a source
-    assert "proposals from S-OT dropped" in log
+    assert "proposal P1 dropped" in log.split("## Noter")[1]
+    refs = next(r for r in llm.requests if r.stage == "discussion").meta["proposal_refs"]
+    assert "S-OT/P2" in refs and "S-OT/P1" not in refs
 
 
 def test_controller_must_approve_spending(tmp_path, config: AgentConfig) -> None:

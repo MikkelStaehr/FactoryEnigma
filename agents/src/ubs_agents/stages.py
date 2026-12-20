@@ -16,7 +16,13 @@ from typing import Any, Literal
 from ubs_agents.budget import BudgetExceeded
 from ubs_agents.calls import AgentCaller
 from ubs_agents.config import AgentConfig
-from ubs_agents.estimates import estimate_problems, free_budget_eur, open_reserves, price_reserve
+from ubs_agents.estimates import (
+    PRICE_AND_LEAD_TIME,
+    estimate_problems,
+    free_budget_eur,
+    open_reserves,
+    price_reserve,
+)
 from ubs_agents.research_catalog import ResearchCatalog, extract
 from ubs_agents.roles import Agent, find
 from ubs_agents.schemas import (
@@ -115,6 +121,16 @@ def agent_of(ref: str) -> str:
     return ref.split("/", 1)[0]
 
 
+# Estimates that need no search first: prices come from the price catalog, the rest are
+# planning numbers.
+NOT_TECHNICAL = PRICE_AND_LEAD_TIME | {"useful_life_years", "commissioning_months"}
+
+
+def _field(path: str) -> str:
+    """The field at the end of a figure path, e.g. 'spec.price_eur' -> 'price_eur'."""
+    return path.rsplit(".", 1)[-1].split("[", 1)[0]
+
+
 def _query_key(query: str) -> str:
     return re.sub(r"\s+", " ", query.strip().strip("\"'").lower())
 
@@ -137,11 +153,12 @@ Data the team is missing (from the machine catalog and the state):
 The notebook's open questions and the research catalog are in the briefing above: do not
 hand out what the research catalog already answers.
 Hand out concrete research tasks to the member whose area it is (any staff id:
-{agents}). For each: who, exactly what to find (e.g. "capacity, price, lead time and
-power of seed cleaning/calibration lines for 2-4 t/h") and why: which decision it
-unblocks now. Mark a task `equipment: true` when it asks for data on machines or units
-(capacity, power, dimensions, price). Prefer tasks that let the team order the long-lead
-items in time for campaign 2. Call submit_research_plan."""
+{agents}). For each: who, exactly what to find (e.g. "capacity, power, utilities and
+dimensions of seed cleaning/calibration lines for 2-4 t/h") and why: which decision it
+unblocks now. Research is for technical data only: prices come from the price catalog in
+the briefing, so hand out no price tasks. Mark a task `equipment: true` when it asks for
+data on machines or units (capacity, power, dimensions). Prefer tasks that let the team
+order the long-lead items in time for campaign 2. Call submit_research_plan."""
 
 RESEARCH_DUTY = """
 Research tasks assigned to you this round ([equipment]: data on machines or units):
@@ -152,10 +169,10 @@ missing in its extract, and then list it in `refetched` with what was missing. E
 you fetch is added to the catalog after your call.
 Run at least one web_search of its own for every task, and search again with other words
 if the first finds nothing useful.
-An equipment task is done when, for the machine or unit it asks about, you have:
-- capacity, power (kW) and dimensions from a datasheet or product page you fetched with
-  web_fetch, and
-- a price: from a source, or an estimate with an interval and a confidence.
+Research is for technical data only: do not search for prices, they come from the price
+catalog in the briefing. An equipment task is done when, for the machine or unit it asks
+about, you have capacity, power (kW) and dimensions from a datasheet or product page you
+fetched with web_fetch.
 Work towards that, not towards a number of searches: fetch the supplier websites in the
 briefing and follow their product pages, search e.g. "<supplier> <machine type>
 datasheet", and fetch the promising datasheets. Search results and snippets are leads,
@@ -182,16 +199,19 @@ Propose the decisions this round that fall within your responsibility. You may u
 - Inside decisions every number is a Figure: {{"value": 4.0, "source": "<retrieved URL or
   SPEC.md#section>"}} or {{"value": 4.0, "estimate": "<basis>", "confidence": "medium"}}.
 - Technical data (capacity, kW, utilities, dimensions) should come from supplier
-  datasheets: search for them. Estimate technical data only when no datasheet gives it.
-- Prices and lead times of process equipment are rarely public. When you searched and
-  found none, estimate: the basis (comparable plants or lines, order of magnitude), an
-  `interval` [low, high] and a `confidence` (low, medium, high). In a Figure, e.g.
-  {{"value": 900000, "estimate": "<basis>", "interval": [600000, 1300000],
-  "confidence": "low"}}. Every estimate needs a confidence; price and lead-time
-  estimates also need an interval. Estimate only after searching.
-- If equipment, lead times or prices in your area are not known yet (see the machine
-  catalog in the briefing), research them now and put what you find in `figures`, even if
-  you do not propose an order yet.
+  datasheets: search for them. Estimate technical data only when no datasheet gives it,
+  and only after searching.
+- Prices come from the price catalog in the briefing (a price UBS has answered comes
+  first): do not search for them. Price a decision as an estimate from its category,
+  scaled to the item, with the catalog's interval and confidence (lower when you scale
+  far), and name the category in the basis. In a Figure, e.g. {{"value": 900000,
+  "estimate": "price catalog, pelleting: one line of 1.2 t/h", "interval": [600000,
+  1300000], "confidence": "low"}}. Lead times are estimates too: the basis, an interval
+  and a confidence. Every estimate needs a confidence; price and lead-time estimates also
+  need an interval.
+- If technical data on equipment in your area is not known yet (see the machine catalog
+  in the briefing), research it now and put what you find in `figures`, even if you do
+  not propose an order yet.
 - If nothing in your area needs deciding now, submit no proposals and say why in `concerns`.
 - Put questions you could not answer in `questions`.
 Call submit_proposals once."""
@@ -446,11 +466,7 @@ class TeamRound:
             problems.append(
                 f"task {task_id}: say exactly what was not found and why in `nothing_found_reason`"
             )
-        problems += [
-            f"task {task_id}: {url!r} was not retrieved with web_search or web_fetch in this run"
-            for url in result.sources
-            if not self.caller.registry.known(url)
-        ]
+        # Sources that were never retrieved are removed after the call (_drop_unknown_sources).
         return problems
 
     def _datasheet_problems(self, task: ResearchTask, result: ResearchResult | None) -> list[str]:
@@ -517,23 +533,28 @@ class TeamRound:
                 outcome.status = result.status
 
     def _check_estimates(self, sub: ProposalsSubmission, agent: Agent) -> list[str]:
-        """Estimates need a confidence (and an interval for prices); search first."""
+        """Estimates need a confidence (and an interval for prices); technical data is
+        estimated only after searching (prices and lead times come from the price
+        catalog, without a search)."""
         problems = []
         estimated = 0
         for proposal in sub.proposals:
-            estimated += sum(1 for f in proposal.figures if f.estimate_rationale)
             for i, decision in enumerate(proposal.decisions):
                 label = f"proposal {proposal.id} decision #{i} ({decision.action})"
                 problems += estimate_problems(decision, label)
-                estimated += sum(1 for f in figures_in_decision(decision, "") if f.estimate)
+                estimated += sum(
+                    1
+                    for f in figures_in_decision(decision, "")
+                    if f.estimate and _field(f.name) not in NOT_TECHNICAL
+                )
         web = (
             self.config.limits.max_web_searches_per_agent > 0
             and self.config.model_for(agent.role, "proposals") in self.config.web_tools.models
         )
         if estimated and web and self.caller.call_searches == 0:
             problems.append(
-                f"you estimated {estimated} number(s) without a single web_search: search for "
-                "datasheets and prices first, and estimate only what you cannot find"
+                f"you estimated {estimated} technical number(s) without a single web_search: "
+                "search for datasheets first, and estimate only what you cannot find"
             )
         return problems
 
@@ -586,16 +607,13 @@ class TeamRound:
                     "the decision"
                 )
                 return
+            if sub is not None:
+                self.work.notes += [
+                    f"{agent.staff_id}: {note}" for note in self._drop_unknown_sources(sub)
+                ]
             self._record_research(agent, sub)
             self._catalog_pages(agent, sub, in_catalog)
             if sub is None:
-                continue
-            invented = self._check_sources(sub, agent)
-            if invented:  # still citing sources it never retrieved: none of it is used
-                self.work.notes.append(
-                    f"proposals from {agent.staff_id} dropped after the retry: "
-                    f"{'; '.join(invented)}"
-                )
                 continue
             if errors:
                 self.work.notes.append(f"{agent.staff_id}: {'; '.join(errors)}")
@@ -651,12 +669,67 @@ class TeamRound:
             )
 
     def _check_sources(self, sub: ProposalsSubmission, agent: Agent) -> list[str]:
-        uses: list[FigureUse] = []
+        """A source that was never retrieved (and is not in the research catalog) makes a
+        proposal invalid only when one of its decisions uses it: a decision cannot do
+        without one of its numbers, so the agent gets a retry. Other unknown sources
+        are removed after the call (``_drop_unknown_sources``)."""
+        problems = []
         for proposal in sub.proposals:
-            uses += figures_in_claims(proposal.figures, agent.staff_id)
             for decision in proposal.decisions:
-                uses += figures_in_decision(decision, agent.staff_id)
-        return unknown_sources(uses, self.caller.registry)
+                uses = figures_in_decision(decision, agent.staff_id)
+                problems += [
+                    f"proposal {proposal.id}: {p}"
+                    for p in unknown_sources(uses, self.caller.registry)
+                ]
+        return problems
+
+    def _drop_unknown_sources(self, sub: ProposalsSubmission) -> list[str]:
+        """Remove what rests on a URL that was never retrieved and is not in the research
+        catalog: the figure that cites it, the URL from a research result, and a proposal
+        whose decision still uses one after the retry. The rest is kept. Returns notes."""
+        registry = self.caller.registry
+
+        def unknown(url: str | None) -> bool:
+            return bool(url) and not registry.known(url or "")
+
+        notes = []
+        for result in sub.research:
+            cited = (*result.sources, *result.datasheets)
+            bad = list(dict.fromkeys(u for u in cited if unknown(u)))
+            if bad:
+                result.sources = [u for u in result.sources if not unknown(u)]
+                result.datasheets = [u for u in result.datasheets if not unknown(u)]
+                notes.append(
+                    f"research {result.task_id}: source(s) removed, not retrieved in this run "
+                    f"and not in the research catalog: {', '.join(bad)}"
+                )
+        kept = []
+        for proposal in sub.proposals:
+            in_decisions = [
+                u.source
+                for d in proposal.decisions
+                for u in figures_in_decision(d, "")
+                if unknown(u.source)
+            ]
+            if in_decisions:
+                notes.append(
+                    f"proposal {proposal.id} dropped: its decisions cite "
+                    f"{', '.join(dict.fromkeys(s or '' for s in in_decisions))}, not retrieved "
+                    "in this run and not in the research catalog"
+                )
+                continue
+            bad_claims = [c for c in proposal.figures if unknown(c.source_url)]
+            if bad_claims:
+                proposal.figures = [c for c in proposal.figures if not unknown(c.source_url)]
+                notes += [
+                    f"proposal {proposal.id}: figure {c.name!r} removed, its source "
+                    f"{c.source_url} was not retrieved in this run and is not in the research "
+                    "catalog"
+                    for c in bad_claims
+                ]
+            kept.append(proposal)
+        sub.proposals = kept
+        return notes
 
     # ------------------------------------------------------------------ discussion
 
