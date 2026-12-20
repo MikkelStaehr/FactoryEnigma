@@ -66,6 +66,7 @@ class EffortConfig(_Model):
     decision: str
     review: str
     summarizer: str
+    covered_research: str  # research calls the catalog covers (else as for the role)
     # Per role and stage, over the stage's effort, e.g. {process_engineer: {proposals: high}}.
     roles: dict[StaffRole, dict[str, str]] = {}
 
@@ -100,6 +101,12 @@ class Limits(_Model):
     catalog_briefing_entries: int
     catalog_briefing_figures: int
     catalog_max_tokens: int  # output cap of one research catalog extract
+    # Research the catalog already covers: every task of the member is on a step with at
+    # least this many catalog pages with figures -> the smaller quota and effort below.
+    catalog_covered_entries: int
+    covered_web_searches: int
+    covered_web_fetches: int
+    proposals_max_tokens: int  # output cap of a research (proposals) call
     catalog_max_products: int  # products kept from one page
     consultant_tokens_per_hour: int
     max_continuations: int

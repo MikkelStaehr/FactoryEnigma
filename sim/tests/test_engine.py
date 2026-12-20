@@ -17,6 +17,7 @@ from ubs_sim.engine.i45 import evaluate
 from ubs_sim.engine.shifts import Schedule, crews, working_schedule
 from ubs_sim.enums import (
     LINE_STAGES,
+    LOCKED_STAGES,
     CapexCategory,
     FlowStage,
     I45Requirement,
@@ -192,7 +193,8 @@ def test_lot_is_held_14_days_after_each_tested_step(greenfield_data: dict[str, A
     lot = lot_by_id(state, "LOT-A")
     cleaning = [t for t in lot.test_history if t.after_stage is CLEANING]
     assert len(cleaning) == 4
-    assert all(t.passed and t.completed - t.started == timedelta(days=14) for t in cleaning)
+    # Tests before coating record germination; only the check after coating decides a sale.
+    assert all(t.passed is None and t.completed - t.started == timedelta(days=14) for t in cleaning)
     grinding = [t for t in lot.test_history if t.after_stage is FlowStage.GRINDING]
     assert grinding, "the lot should reach grinding within August"
     assert grinding[0].started >= cleaning[0].started + timedelta(days=14)
@@ -505,6 +507,7 @@ def test_write_off_counts_for_the_campaign_whose_seed_was_lost(
 ) -> None:
     data = greenfield_data
     data["sim_params"]["raw_supply_t_by_campaign"] = {c: tagged(6600) for c in (1, 2, 3)}
+    data["sim_params"]["min_sales_germination_pct"] = tagged(0)  # only the campaign write-off
     _, reports = run(FactoryState.model_validate(data), 20, seed=1)
     by_round = {r.round: r for r in reports}
     lost_t = by_round[20].raw_written_off_t
@@ -550,7 +553,7 @@ def test_unscheduled_legacy_is_removed_in_round_19(greenfield: FactoryState) -> 
     final, reports = run(start, 8, seed=1)  # rounds 19-26: campaign 2 without decisions
     forced = [e for e in reports[0].events if e.kind == "forced_legacy_removal"]
     assert sorted(e.subject for e in forced) == sorted(
-        s.value for s in LINE_STAGES if s is not CLEANING
+        s.value for s in LOCKED_STAGES if s is not CLEANING
     )
     assert all(step.legacy.removal_round <= 19 for step in final.process_steps)
     for report in reports:

@@ -359,6 +359,30 @@ sim_params:
     coating: {value: 1.0, estimate: "TODO: coating mass assumed negligible."}
     packing: {value: 1.0, estimate: "Packing does not change mass."}
     palletizing: {value: 1.0, estimate: "Palletizing does not change mass."}
+  # Lot quality (SPEC.md#lot-quality): each raw batch gets a germination and a waste share
+  # at intake, drawn around these means. Lots under the sales minimum at the test after
+  # coating are written off. Steps added later (pre-cleaning, optical sorting, priming)
+  # keep their mass unless their machines give a mass yield.
+  raw_germination_pct:
+    value: 90
+    estimate: "TODO (ask UBS, Q-018): mean germination of raw seed at intake, per batch."
+  raw_germination_sd_pct:
+    value: 4
+    estimate: "TODO (ask UBS, Q-018): spread (standard deviation) of raw-seed germination between batches."
+  raw_waste_share:
+    value: 0.08
+    estimate: "TODO (ask UBS, Q-020): mean share of waste (impurities, chaff, dust) in raw seed at intake."
+  raw_waste_sd:
+    value: 0.03
+    estimate: "TODO (ask UBS, Q-020): spread (standard deviation) of the waste share between batches."
+  min_sales_germination_pct:
+    value: 80
+    estimate: >-
+      TODO (ask UBS, Q-019): lowest germination a lot may be sold with; 80 % is the EU
+      minimum for monogerm sugar beet seed as remembered, not looked up.
+  waste_removal_by_stage:
+    pre_cleaning: {value: 0.5, estimate: "TODO (ask UBS, Q-020): share of waste pre-cleaning removes."}
+    cleaning_calibration: {value: 1.0, estimate: "TODO (ask UBS, Q-020): cleaning removes the rest of the waste."}
   legacy_energy_kwh_per_t:
     value: 60
     estimate: "TODO: today's plant energy per raw ton, all steps together."

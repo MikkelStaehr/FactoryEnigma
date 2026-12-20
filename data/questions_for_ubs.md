@@ -127,6 +127,27 @@ teamet med sit estimat og får svaret i briefingen.
 - Påvirker: ingen tal i modellen
 - Svar fra UBS:
 
+### Q-018: Hvad er den typiske spireevne (%) på råvaren ved modtagelse, og hvor meget svinger den mellem batches (spredning eller interval)?
+
+- Først stillet: retro efter kørsel `20261219-2121-greenfield_start-s1-2390` (v1)
+- Teamets estimat imens: Gennemsnit 90 % med en spredning (standardafvigelse) på 4 procentpoint mellem batches. Et skøn uden kilde.
+- Påvirker: `sim_params.raw_germination_pct` (nu 90), `sim_params.raw_germination_sd_pct` (nu 4)
+- Svar fra UBS:
+
+### Q-019: Hvad er den laveste spireevne (%), et parti må sælges med (salgsgrænsen), og måles den efter coating?
+
+- Først stillet: retro efter kørsel `20261219-2121-greenfield_start-s1-2390` (v1)
+- Teamets estimat imens: 80 %, som teamet husker EU-minimummet for monogerm sukkerroefrø, uden at have slået det op. Tjekket sker ved testen efter coating.
+- Påvirker: `sim_params.min_sales_germination_pct` (nu 80)
+- Svar fra UBS:
+
+### Q-020: Hvad er det typiske svind pr. trin: hvor stor en del af massen og hvor stor en del af frøene går tabt i rensning, slibning, steeping, pillering og coating, og hvor meget affald har råvaren?
+
+- Først stillet: retro efter kørsel `20261219-2121-greenfield_start-s1-2390` (v1)
+- Teamets estimat imens: Masse: rensning 15 %, slibning 10 %, steeping og coating 0 %; pillering tredobler massen. Frø: intet frasorteret i dag. Affald i råvaren 8 % (spredning 3), som rensningen fjerner.
+- Påvirker: `sim_params.mass_yield.cleaning_calibration` (nu 0.85), `sim_params.mass_yield.grinding` (nu 0.9), `sim_params.raw_waste_share` (nu 0.08), `sim_params.waste_removal_by_stage.cleaning_calibration` (nu 1)
+- Svar fra UBS:
+
 ## Besvaret
 
 ### Q-001: Hvad er råvarens værdi pr. ton?

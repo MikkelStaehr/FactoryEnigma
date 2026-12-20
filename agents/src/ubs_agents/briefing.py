@@ -21,7 +21,14 @@ from ubs_sim import FactoryState
 from ubs_sim.calendar import campaign_of, campaign_window, year_month
 from ubs_sim.engine import RoundReport
 from ubs_sim.engine.shifts import campaign_end, legacy_rate_raw_t_per_h
-from ubs_sim.enums import YEAR_ROUND_STAGES, CostCenter, FlowStage, LotStatus
+from ubs_sim.enums import (
+    ADDABLE_STAGES,
+    YEAR_ROUND_STAGES,
+    CostCenter,
+    FlowStage,
+    LotStatus,
+    MachineStatus,
+)
 from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, TOTAL_ROUNDS, raw_material_eur_per_t
 
 MONTHS = "January February March April May June July August September October November December"
@@ -99,6 +106,7 @@ def state_summary(state: FactoryState, reserve_shares: dict[str, float] | None =
         lines.append(f"- {s.id}: {s.role.value} ({center}{extra})")
 
     specs = {s.id: s for s in state.machine_catalog}
+    lines += ["", *flow_text(state)]
     lines += [
         "",
         "### Process steps",
@@ -213,6 +221,58 @@ def state_summary(state: FactoryState, reserve_shares: dict[str, float] | None =
     return "\n".join(lines)
 
 
+PLACES = {
+    FlowStage.PRE_CLEANING: "before cleaning_calibration",
+    FlowStage.OPTICAL_SORTING: "after grinding",
+    FlowStage.PRIMING: "after steeping, for all lots",
+}
+
+
+def flow_text(state: FactoryState) -> list[str]:
+    """The flow and lot quality (SPEC.md#process-flow, SPEC.md#lot-quality)."""
+    present = {s.stage: s for s in state.process_steps}
+    specs = {s.id: s for s in state.machine_catalog}
+    running = {
+        m.line_id
+        for m in state.machines
+        if m.line_id is not None
+        and specs.get(m.spec_id) is not None
+        and state.machine_status(m) is MachineStatus.OPERATIONAL
+    }
+    route = []
+    for stage in sorted(present, key=lambda s: s.order):
+        if stage in ADDABLE_STAGES:
+            runs = any(line.id in running for line in present[stage].lines)
+            route.append(f"{stage.value} (added{'' if runs else '; bypassed until a line runs'})")
+        else:
+            route.append(
+                stage.value + (" (lots that need it)" if stage is FlowStage.STEEPING else "")
+            )
+    addable = [
+        f"{s.value} ({PLACES[s]})"
+        for s in sorted(ADDABLE_STAGES - set(present), key=lambda s: s.order)
+    ]
+    p = state.sim_params
+    return [
+        "### Flow and lot quality",
+        f"- Flow: raw_receipt -> {' -> '.join(route)} -> shipping.",
+        f"- Steps you can add (add_process_step; remove_process_step while no machine stands "
+        f"on their lines): {', '.join(addable) or 'none left'}.",
+        f"- Raw seed at intake (estimates): germination {p.raw_germination_pct.value:g} % "
+        f"(sd {p.raw_germination_sd_pct.value:g}), waste {p.raw_waste_share.value:.0%} of the "
+        f"mass (sd {p.raw_waste_sd.value:.0%}). Lots under {p.min_sales_germination_pct.value:g} "
+        "% germination at the test after coating cannot be sold and are written off at the "
+        "raw material value; seed a step sorts out counts as lost raw material too.",
+        "- A machine spec may give mass_yield, seed_reject_share, waste_removal_share and "
+        "germination_effect_pts (Figures, from its datasheet); a line without them keeps the "
+        "step's default (its mass yield; no rejects, no effect on germination).",
+    ]
+
+
+def _pct(value: float | None) -> str:
+    return "-" if value is None else f"{value:.1f} %"
+
+
 def report_summary(report: RoundReport | None) -> str:
     if report is None:
         return "## Last month\nNo round has been simulated yet."
@@ -231,6 +291,15 @@ def report_summary(report: RoundReport | None) -> str:
         f"{report.blocking_hours:,.0f}.",
         f"- Industry 4.5 met: {report.industry45_met}/7.",
     ]
+    q = report.quality
+    sorted_out = ", ".join(f"{s.value} {t:,.1f} t" for s, t in q.sorted_out_raw_t.items())
+    lines.append(
+        f"- Quality: germination of what was sold {_pct(q.sold_germination_pct)}, of the "
+        f"lots in the plant {_pct(q.stock_germination_pct)}; waste in the plant "
+        f"{'-' if q.stock_waste_share is None else f'{q.stock_waste_share:.1%}'}; below the "
+        f"sales minimum ({q.min_sales_germination_pct:g} %): {q.below_minimum_lots} lot(s), "
+        f"{q.below_minimum_raw_t:,.1f} raw t; sorted out: {sorted_out or 'none'}."
+    )
     running = [s for s in report.steps if s.scheduled_hours > 0]
     if running:
         lines.append(
@@ -330,9 +399,22 @@ def briefing(
         parts.append(ubs_text(questions))
     if prices is not None:
         parts.append(prices_text(prices, questions))
+    if catalog is not None or suppliers:
+        parts.append(research_sections(state, catalog, suppliers, config))
+    return "\n\n".join(parts)
+
+
+def research_sections(
+    state: FactoryState,
+    catalog: ResearchCatalog | None,
+    suppliers: list[Supplier] | None,
+    config: AgentConfig | None = None,
+) -> str:
+    """What only the research calls need: the research catalog and the supplier sites."""
+    parts = []
     if catalog is not None:
         entries = config.limits.catalog_briefing_entries if config else 30
-        figures = config.limits.catalog_briefing_figures if config else 10
+        figures = config.limits.catalog_briefing_figures if config else 6
         parts.append(catalog_text(catalog, state, entries, figures))
     if suppliers:
         parts.append(suppliers_text(suppliers))

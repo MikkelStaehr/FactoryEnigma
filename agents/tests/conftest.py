@@ -42,6 +42,7 @@ def lean_config(config: AgentConfig) -> AgentConfig:
     lean = config.model_copy(deep=True)
     lean.limits.agent_max_tokens = 1000
     lean.limits.summarizer_max_tokens = 1000
+    lean.limits.proposals_max_tokens = 1000
     lean.limits.max_web_searches_per_agent = 0
     lean.limits.max_web_fetches_per_agent = 0
     lean.estimates.chars_per_token = 8.0

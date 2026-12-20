@@ -1,0 +1,208 @@
+"""Lot quality (germination, waste, sorted-out seed, the sales check) and the steps the
+team can add to the flow (SPEC.md#lot-quality, SPEC.md#process-flow)."""
+
+from __future__ import annotations
+
+import copy
+from typing import Any
+
+import pytest
+
+from ubs_sim import FactoryState
+from ubs_sim.engine import apply_decisions, campaign_results, run, simulate_round
+from ubs_sim.engine.flow import active_route, feeds, next_on_route
+from ubs_sim.enums import FlowStage, LotStatus
+
+from .conftest import cleaner_spec, tagged
+
+OPT = FlowStage.OPTICAL_SORTING
+
+
+def _with_sorter(data: dict[str, Any], ordered_round: int, **effects: Any) -> FactoryState:
+    """The populated plant in round 9 with an optical sorter after grinding, and one lot
+    that has just finished grinding on the legacy line."""
+    data = copy.deepcopy(data)
+    data["process_steps"].append(
+        {"stage": "optical_sorting", "lines": [{"id": "L-OPT-1", "name": "Sorter"}]}
+    )
+    data["machine_catalog"].append(
+        cleaner_spec(id="SPEC-OPT", model="Test Sorter", stage="optical_sorting", **effects)
+    )
+    data["machines"].append(
+        {
+            "id": "M-OPT-1",
+            "spec_id": "SPEC-OPT",
+            "zone_id": "Z-WH",
+            "line_id": "L-OPT-1",
+            "ordered_round": ordered_round,
+        }
+    )
+    data["lots"] = [
+        {
+            "id": "LOT-G",
+            "tons": 10.0,
+            "raw_t": 10.0,
+            "genetic_line": "GL-A",
+            "origin": "FR",
+            "status": "queued",
+            "stage": "grinding",
+            "needs_steeping": False,
+            "campaign": 1,
+            "germination_pct": 85.0,
+        }
+    ]
+    return FactoryState.model_validate(data)
+
+
+SORTER = {
+    "seed_reject_share": {"value": 0.05, "estimate": "Rejects dead and broken seed"},
+    "germination_effect_pts": {"value": 3, "estimate": "Removing dead seed"},
+    "mass_yield": {"value": 0.95, "estimate": "Mass kept"},
+}
+
+
+def _lot(state: FactoryState, lot_id: str) -> Any:
+    return next(lot for lot in state.lots if lot.id == lot_id)
+
+
+def test_raw_batches_get_a_germination_and_a_waste_share(greenfield: FactoryState) -> None:
+    data = greenfield.model_dump()
+    data["current_round"] = 8
+    state, _ = simulate_round(FactoryState.model_validate(data), seed=4)
+    arrived = [lot for lot in state.lots if lot.id.startswith("L08-")]
+    assert arrived and all(lot.campaign == 1 for lot in arrived)
+    assert all(0 <= lot.germination_pct <= 100 for lot in arrived)
+    mean = sum(lot.germination_pct for lot in arrived) / len(arrived)
+    assert mean == pytest.approx(90, abs=2)  # the estimate's mean
+    # The same seed draws the same quality.
+    again, _ = simulate_round(FactoryState.model_validate(data), seed=4)
+    assert [lot.germination_pct for lot in again.lots] == [
+        lot.germination_pct for lot in state.lots
+    ]
+
+
+def test_quality_does_not_move_campaign_1(greenfield_data: dict[str, Any]) -> None:
+    """The calibration holds: campaign tons are counted at pelleting, before the sales
+    check, and the defaults sort out no seed."""
+    tons = []
+    for mean in (90, 50):
+        data = copy.deepcopy(greenfield_data)
+        data["sim_params"]["raw_germination_pct"] = tagged(mean)
+        _, reports = run(FactoryState.model_validate(data), rounds=14, seed=1)
+        tons.append(campaign_results(reports)[0].tons_raw)
+    assert tons[0] == tons[1]
+
+
+def test_a_sorter_sorts_out_seed_and_raises_germination(populated_data) -> None:
+    state = _with_sorter(populated_data, ordered_round=1, **SORTER)
+    assert OPT in active_route(state, {OPT: "new"})
+    new_state, report = simulate_round(state, seed=1)
+    lot = _lot(new_state, "LOT-G")
+    assert lot.raw_t == pytest.approx(9.5)  # 5 % of the seed sorted out
+    assert lot.germination_pct == pytest.approx(88)
+    # Every lot through the sorter (this round's arrivals too) loses 5 % of its seed.
+    step = report.step(OPT)
+    sorted_t = report.quality.sorted_out_raw_t[OPT]
+    assert sorted_t == pytest.approx(step.raw_t_out * 0.05 / 0.95)
+    [sorted_out] = [w for w in report.write_offs if w.kind == "sorted_out"]
+    assert sorted_out.raw_t == pytest.approx(sorted_t) and sorted_out.campaign == 1
+    assert step.equipment == "new" and step.lots_processed >= 1
+
+
+def test_an_added_step_is_bypassed_until_its_line_runs(populated_data) -> None:
+    state = _with_sorter(populated_data, ordered_round=8, **SORTER)  # ready in round 14
+    new_state, report = simulate_round(state, seed=1)
+    lot = _lot(new_state, "LOT-G")
+    assert lot.raw_t == 10.0 and lot.germination_pct == 85.0  # not sorted
+    assert lot.stage.order > OPT.order  # went on to pelleting
+    assert report.quality.sorted_out_raw_t == {}
+
+
+def test_lots_below_the_minimum_are_written_off_after_coating(greenfield_data) -> None:
+    data = copy.deepcopy(greenfield_data)
+    data["current_round"] = 3  # off-campaign: coating, packing and palletizing run
+    data["lots"] = [
+        {
+            "id": lot_id,
+            "tons": 6.0,
+            "raw_t": 2.0,
+            "genetic_line": "GL-A",
+            "origin": "FR",
+            "status": "stored",
+            "stage": "pelleting",
+            "campaign": 1,
+            "germination_pct": germination,
+        }
+        for lot_id, germination in (("LOW", 70.0), ("GOOD", 92.0))
+    ]
+    new_state, report = simulate_round(FactoryState.model_validate(data), seed=1)
+    low, good = _lot(new_state, "LOW"), _lot(new_state, "GOOD")
+    assert low.status is LotStatus.WRITTEN_OFF
+    assert good.status is not LotStatus.WRITTEN_OFF
+    coating_tests = [t for t in low.test_history if t.after_stage is FlowStage.COATING]
+    assert coating_tests and all(t.passed is False for t in coating_tests)
+    [written] = [w for w in report.write_offs if w.kind == "below_germination"]
+    assert written.lots == 1 and written.raw_t == pytest.approx(2.0)
+    assert report.quality.below_minimum_lots == 1
+    assert any(e.kind == "below_germination" for e in report.events)
+
+
+def test_route_helpers() -> None:
+    route = [
+        FlowStage.CLEANING_CALIBRATION,
+        FlowStage.GRINDING,
+        OPT,
+        FlowStage.STEEPING,
+        FlowStage.PRIMING,
+        FlowStage.PELLETING,
+    ]
+    assert feeds(route, FlowStage.GRINDING, OPT)
+    assert feeds(route, OPT, FlowStage.PRIMING)  # steeping can be skipped
+    assert not feeds(route, FlowStage.GRINDING, FlowStage.PELLETING)
+    assert feeds(route, FlowStage.RAW_RECEIPT, FlowStage.CLEANING_CALIBRATION)
+
+
+def test_add_and_remove_process_steps(greenfield: FactoryState) -> None:
+    add = {"action": "add_process_step", "stage": "priming"}
+    state, accepted, rejected = apply_decisions(
+        greenfield,
+        [
+            add,
+            add,  # already in the flow
+            {"action": "add_process_step", "stage": "grinding"},  # not addable
+            {"action": "add_line", "stage": "optical_sorting", "line": {"id": "L-X"}},  # absent
+            {"action": "remove_process_step", "stage": "coating"},  # locked
+            {"action": "add_line", "stage": "priming", "line": {"id": "L-PRM-1"}},
+            {"action": "add_line", "stage": "priming", "line": {"id": "L-PRM-2"}},
+            {"action": "add_line", "stage": "priming", "line": {"id": "L-PRM-3"}},  # max 2
+        ],
+    )
+    assert [a.index for a in accepted] == [0, 5, 6]
+    reasons = {r.index: r.detail for r in rejected}
+    assert "already in the flow" in reasons[1]
+    assert "only these steps can be added" in reasons[2]
+    assert "add it first with add_process_step" in reasons[3]
+    assert "locked process step" in reasons[4]
+    assert "at most 2 lines" in reasons[7]
+    assert FlowStage.PRIMING in {s.stage for s in state.process_steps}
+
+    removed, ok, _ = apply_decisions(state, [{"action": "remove_process_step", "stage": "priming"}])
+    assert ok and FlowStage.PRIMING not in {s.stage for s in removed.process_steps}
+
+
+def test_a_step_with_machines_cannot_be_removed(populated_data) -> None:
+    state = _with_sorter(populated_data, ordered_round=1, **SORTER)
+    _, _, rejected = apply_decisions(
+        state, [{"action": "remove_process_step", "stage": "optical_sorting"}]
+    )
+    assert "has machines on its lines (M-OPT-1)" in rejected[0].detail
+
+
+def test_next_on_route_skips_steeping_for_lots_that_do_not_need_it(populated_data) -> None:
+    state = _with_sorter(populated_data, ordered_round=1, **SORTER)
+    route = active_route(state, {OPT: "new"})
+    lot = _lot(state, "LOT-G")
+    lot.stage = OPT
+    assert next_on_route(route, lot) is FlowStage.PELLETING
+    lot.needs_steeping = True
+    assert next_on_route(route, lot) is FlowStage.STEEPING

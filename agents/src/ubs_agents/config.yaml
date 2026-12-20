@@ -21,6 +21,7 @@ effort:                             # output_config.effort per stage
   decision: high
   review: medium
   summarizer: low
+  covered_research: medium          # research the catalog already covers (limits below)
   roles:                            # per role and stage, over the stage's effort above
     # Research calls of the engineers: in round 1 they stopped with most of their
     # searches and fetches unused, before their equipment tasks were done.
@@ -46,10 +47,17 @@ limits:
   notebook_max_open_questions: 10
   notebook_max_facts: 10            # known facts, the ones below included
   catalog_briefing_entries: 30      # research catalog entries shown in the briefing
-  catalog_briefing_figures: 10      # figures shown per product
+  catalog_briefing_figures: 6       # figures shown per product (the file has them all)
   # A compressor brochure of many models ran into the summarizer's 8,000 tokens (round 3).
   catalog_max_tokens: 16000         # output cap of one research catalog extract
   catalog_max_products: 12          # products kept from one page (the ones closest to the plant)
+  # A member's research is "covered" when each of its tasks is on a step with at least
+  # this many catalog pages with figures: then effort covered_research and fewer uses.
+  catalog_covered_entries: 3
+  covered_web_searches: 5
+  covered_web_fetches: 4
+  # Research calls on high effort were cut off at 16,000 tokens four times in rounds 4-10.
+  proposals_max_tokens: 24000
   consultant_tokens_per_hour: 1500  # output-token cap per paid consultant hour
   max_continuations: 3              # pause_turn resumes per call
   agent_max_tokens: 16000
@@ -156,6 +164,7 @@ full_round_events:                  # last round's events that force a full roun
   - waiting_for_utilities
   - delivery_delay
   - price_overrun
+  - below_germination
   - forced_legacy_removal
   - raw_write_off
 

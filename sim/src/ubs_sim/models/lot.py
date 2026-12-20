@@ -54,6 +54,11 @@ class Lot(SimModel):
     stage: FlowStage
     location_id: Id | None = None
     needs_steeping: bool | None = None  # None until maturity/fungus is assessed
+    campaign: int | None = None  # the campaign the raw seed arrived in (None: opening stock)
+    # Quality (SPEC.md#lot-quality); None for lots without a measured quality (opening stock)
+    germination_pct: float | None = Field(default=None, ge=0, le=100)
+    waste_share: float = Field(default=0.0, ge=0, le=1)  # impurities in the lot's mass
+    sales_checked: bool = False  # the germination check before sale is done
     progress: float = Field(default=0.0, ge=0, le=1)
     available_at: datetime | None = None
     test_history: list[TestResult] = []

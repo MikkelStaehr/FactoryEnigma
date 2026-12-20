@@ -49,7 +49,7 @@ from ubs_agents.sources import (
 )
 from ubs_sim import FactoryState
 from ubs_sim.engine import RoundReport, apply_decisions
-from ubs_sim.enums import LINE_STAGES, MachineCategory, StaffRole, UtilityKind, ZoneKind
+from ubs_sim.enums import MachineCategory, StaffRole, UtilityKind, ZoneKind
 from ubs_sim.models import UTILITY_UNITS
 from ubs_sim.rules import ROLE_WAGE_CLASS, TOTAL_ROUNDS, hourly_rate_eur, monthly_hours
 
@@ -252,10 +252,11 @@ hand out what the research catalog already answers.
 Hand out concrete research tasks to the member whose area it is (any staff id:
 {agents}). For each: who, exactly what to find (e.g. "capacity, power, utilities and
 dimensions of seed cleaning/calibration lines for 2-4 t/h") and why: which decision it
-unblocks now. Research is for technical data only: prices come from the price catalog in
-the briefing, so hand out no price tasks. Mark a task `equipment: true` when it asks for
-data on machines or units (capacity, power, dimensions). Prefer tasks that let the team
-order the long-lead items in time for campaign 2. Call submit_research_plan."""
+unblocks now, and the step or area it is about (`stage`). Research is for technical data
+only: prices come from the price catalog in the briefing, so hand out no price tasks.
+Mark a task `equipment: true` when it asks for data on machines or units (capacity,
+power, dimensions). Prefer tasks that let the team order the long-lead items in time for
+campaign 2. Call submit_research_plan."""
 
 RESEARCH_DUTY = """
 Research tasks assigned to you this round ([equipment]: data on machines or units):
@@ -309,6 +310,9 @@ Propose the decisions this round that fall within your responsibility. You may u
 - If technical data on equipment in your area is not known yet (see the machine catalog
   in the briefing), research it now and put what you find in `figures`, even if you do
   not propose an order yet.
+- A machine spec may also give what the machine does to the lot, from its datasheet:
+  `mass_yield`, `seed_reject_share`, `waste_removal_share`, `germination_effect_pts`.
+  Leave them out when no source gives them: the step's default then applies.
 - If nothing in your area needs deciding now, submit no proposals and say why in `concerns`.
 - Put questions you could not answer in `questions`.
 Call submit_proposals once."""
@@ -475,7 +479,9 @@ class TeamRound:
         stages = {s.stage for s in state.machine_catalog if s.stage is not None}
         gaps += [
             f"no machine spec in the catalog for {stage.value}"
-            for stage in sorted(LINE_STAGES - stages, key=lambda s: s.order)
+            for stage in sorted(
+                {s.stage for s in state.process_steps} - stages, key=lambda s: s.order
+            )
         ]
         kinds = {u.kind for u in state.utilities.units}
         gaps += [
@@ -584,6 +590,17 @@ class TeamRound:
             )
         return problems
 
+    def _covered(self, tasks: list[ResearchOutcome]) -> bool:
+        """Whether the research catalog covers every task of a member: each names a step
+        or area with enough catalog pages that have figures."""
+        if not tasks or self.catalog is None:
+            return False
+        need = self.config.limits.catalog_covered_entries
+        return all(
+            o.task.stage is not None and self.catalog.pages_with_figures(o.task.stage) >= need
+            for o in tasks
+        )
+
     def _by_priority(self) -> list[Agent]:
         """Members in the order of their most important task (the plan's order), then
         the members without tasks, in their usual order."""
@@ -607,19 +624,12 @@ class TeamRound:
             return [f"no research result for task {task_id}"]
         problems = []
         queries = [q for q in result.queries if q.strip()]
-        ran = self._ran_queries()
         if not queries:
             problems.append(
                 f"task {task_id}: list the web_search queries you ran for it in `queries`; "
                 "every task needs at least one search of its own"
             )
-        elif ran is not None:
-            not_run = [q for q in queries if _query_key(q) not in ran]
-            if not_run:
-                problems.append(
-                    f"task {task_id}: {not_run} were not run with web_search in this call; "
-                    "list only queries you ran"
-                )
+        # Queries listed but not run are removed after the call (_drop_unknown_sources).
         if result.status in ("found", "partial") and not result.sources:
             problems.append(f"task {task_id}: status {result.status} needs the sources you used")
         if result.status != "found" and not (result.nothing_found_reason or "").strip():
@@ -737,21 +747,36 @@ class TeamRound:
                 else ""
             )
             in_catalog = set(self.catalog.entries) if self.catalog else set()
+            covered = self._covered(tasks)
+            searches = limits.covered_web_searches if covered else limits.max_web_searches_per_agent
+            fetches = limits.covered_web_fetches if covered else limits.max_web_fetches_per_agent
+            if covered:
+                steps = sorted({o.task.stage or "" for o in tasks})
+                self.work.notes.append(
+                    f"{agent.staff_id}: the research catalog covers its tasks' steps "
+                    f"({', '.join(steps)}): effort {self.config.effort.covered_research}, "
+                    f"{searches} searches, {fetches} fetches"
+                )
             try:
                 sub, errors = self.caller.call(
                     agent=agent,
                     stage="proposals",
                     task=PROPOSALS_TASK.format(
                         round=self.state.current_round,
-                        searches=limits.max_web_searches_per_agent,
-                        fetches=limits.max_web_fetches_per_agent,
+                        searches=searches,
+                        fetches=fetches,
                         duty=duty,
                     ),
                     submission=ProposalsSubmission,
                     tool_name="submit_proposals",
                     tool_description="Submit your proposals, questions and concerns.",
                     effort=self.config.effort.proposals,
+                    effort_override=self.config.effort.covered_research if covered else None,
                     web=True,
+                    web_searches=searches,
+                    web_fetches=fetches,
+                    # Consultants keep the cap their paid hours give.
+                    max_tokens=None if agent.hours_per_month else limits.proposals_max_tokens,
                     reserve=self.research_reserve,
                     validate=lambda s, a=agent: (
                         self._check_sources(s, a)
@@ -862,7 +887,16 @@ class TeamRound:
             return bool(url) and not registry.known(url or "")
 
         notes = []
+        ran = self._ran_queries()
         for result in sub.research:
+            if ran is not None:
+                not_run = [q for q in result.queries if q.strip() and _query_key(q) not in ran]
+                if not_run:
+                    result.queries = [q for q in result.queries if q not in not_run]
+                    notes.append(
+                        f"research {result.task_id}: queries removed, not run in this call: "
+                        + "; ".join(not_run)
+                    )
             cited = (*result.sources, *result.datasheets)
             bad = list(dict.fromkeys(u for u in cited if unknown(u)))
             if bad:

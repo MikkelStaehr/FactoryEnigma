@@ -9,7 +9,13 @@ from pydantic import Field, model_validator
 
 from ubs_sim.calendar import delivery_round, ready_round
 from ubs_sim.enums import AtexZone, FlowStage, I45Requirement, MachineCategory, UtilityKind
-from ubs_sim.figure import Figure, FractionFigure, NonNegativeFigure, PositiveFigure
+from ubs_sim.figure import (
+    Figure,
+    FractionFigure,
+    NonNegativeFigure,
+    PositiveFigure,
+    ShareFigure,
+)
 from ubs_sim.models.common import Id, Round, SimModel, duplicates
 from ubs_sim.rules import RULES
 
@@ -58,6 +64,13 @@ class MachineSpec(SimModel):
     useful_life_years: PositiveFigure
     oee: OEEAssumption | None = None
 
+    # What the machine does to the lot (SPEC.md#lot-quality). None: no figure, so the
+    # step's default applies (its mass yield and waste removal; no rejects, no effect).
+    mass_yield: PositiveFigure | None = None  # output t / input t
+    seed_reject_share: ShareFigure | None = None  # share of the seed sorted out (lost raw)
+    waste_removal_share: ShareFigure | None = None  # share of the lot's waste removed
+    germination_effect_pts: Figure | None = None  # change in germination, % points
+
     mtbf_h: PositiveFigure | None = None  # None: derived from OEE availability and MTTR
     mttr_h: PositiveFigure | None = None  # None: SimParams.default_mttr_h
 
@@ -73,6 +86,9 @@ class MachineSpec(SimModel):
                 raise ValueError(f"process machine {self.id!r} must have capacity_t_per_h")
         if self.stage is not None and not self.stage.has_lines:
             raise ValueError(f"machine {self.id!r}: {self.stage.value} has no machine lines")
+        effect = self.germination_effect_pts
+        if effect is not None and not -100 <= effect.value <= 100:
+            raise ValueError(f"machine {self.id!r}: germination_effect_pts must be in [-100, 100]")
         dupes = duplicates([r.value for r in self.industry45])
         if dupes:
             raise ValueError(f"machine {self.id!r}: duplicate industry45 entries {dupes}")

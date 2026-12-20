@@ -77,6 +77,7 @@ The briefing shows the catalog, with prices UBS has answered above it. The team 
 - supplier websites for seed processing (`suppliers`), shown in every briefing so agents can fetch them directly
 - the controller's reserve for estimated prices (`estimate_reserve`: high 5 %, medium 15 %, low 30 %)
 - the price catalog build (`price_catalog`: model, effort, web quota per category)
+- research the catalog covers (`effort.covered_research`, `limits.catalog_covered_entries`, `covered_web_searches`, `covered_web_fetches`) and the output cap of research calls (`proposals_max_tokens`)
 - discussion length
 - notebook size, and at most 10 plan items and 10 open questions
 - prices

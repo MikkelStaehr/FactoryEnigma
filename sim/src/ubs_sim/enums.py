@@ -9,9 +9,12 @@ class FlowStage(StrEnum):
     """Positions in the material flow, in process order (SPEC.md#process-flow)."""
 
     RAW_RECEIPT = "raw_receipt"
+    PRE_CLEANING = "pre_cleaning"  # addable (add_process_step)
     CLEANING_CALIBRATION = "cleaning_calibration"
     GRINDING = "grinding"
+    OPTICAL_SORTING = "optical_sorting"  # addable
     STEEPING = "steeping"  # only when needed: maturity or fungus
+    PRIMING = "priming"  # addable; all lots
     PELLETING = "pelleting"  # includes drying
     STORAGE = "storage"
     COATING = "coating"  # to order, all year
@@ -31,7 +34,8 @@ class FlowStage(StrEnum):
 
 _FLOW_ORDER = {stage: i for i, stage in enumerate(FlowStage)}
 
-LINE_STAGES: frozenset[FlowStage] = frozenset(
+# The locked process steps: every plant has them, and they cannot be removed.
+LOCKED_STAGES: frozenset[FlowStage] = frozenset(
     {
         FlowStage.CLEANING_CALIBRATION,
         FlowStage.GRINDING,
@@ -42,6 +46,14 @@ LINE_STAGES: frozenset[FlowStage] = frozenset(
         FlowStage.PALLETIZING,
     }
 )
+# Process steps the team may add to the flow (add_process_step), each at its own place,
+# and remove again while no machine stands on its lines (remove_process_step).
+ADDABLE_STAGES: frozenset[FlowStage] = frozenset(
+    {FlowStage.PRE_CLEANING, FlowStage.OPTICAL_SORTING, FlowStage.PRIMING}
+)
+# Every stage run on machine lines.
+LINE_STAGES: frozenset[FlowStage] = LOCKED_STAGES | ADDABLE_STAGES
+# Steps only some lots go through (steeping: lots that need it).
 OPTIONAL_STAGES: frozenset[FlowStage] = frozenset({FlowStage.STEEPING})
 # Steps that run all year; the others only run in the campaign window.
 YEAR_ROUND_STAGES: frozenset[FlowStage] = frozenset(

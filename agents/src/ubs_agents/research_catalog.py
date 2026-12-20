@@ -18,7 +18,6 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
-from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -26,28 +25,13 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from ubs_agents.budget import BudgetExceeded
 from ubs_agents.calls import AgentCaller
 from ubs_agents.llm.types import FetchedDocument
+from ubs_agents.schemas import CatalogStage
 from ubs_agents.sources import normalize
 from ubs_sim import FactoryState
 from ubs_sim.enums import LINE_STAGES
 
 PROCESS_STEPS = tuple(s.value for s in sorted(LINE_STAGES, key=lambda s: s.order))
 OTHER_AREAS = ("utilities", "lab", "sampling", "storage", "building", "automation", "other")
-CatalogStage = Literal[
-    "cleaning_calibration",
-    "grinding",
-    "steeping",
-    "pelleting",
-    "coating",
-    "packing",
-    "palletizing",
-    "utilities",
-    "lab",
-    "sampling",
-    "storage",
-    "building",
-    "automation",
-    "other",
-]
 
 README = "README.md"
 PRICES_FILE = "prices.yaml"  # the price catalog (price_catalog.py), not a page entry
@@ -145,6 +129,14 @@ class ResearchCatalog:
     def get(self, url: str) -> CatalogEntry | None:
         return self.entries.get(normalize(url))
 
+    def pages_with_figures(self, stage: str) -> int:
+        """Catalog pages with figures for a step or area."""
+        return sum(
+            1
+            for e in self.entries.values()
+            if e.figure_count and any(stage in p.stages for p in e.products)
+        )
+
     def __contains__(self, url: str) -> bool:
         return normalize(url) in self.entries
 
@@ -222,7 +214,8 @@ def briefing_text(
             more = f"; +{len(p.figures) - max_figures} more" if len(p.figures) > max_figures else ""
             stages = ", ".join(p.stages) or "-"
             products.append(f"{p.model} ({p.kind}; {stages}): {figures}{more}")
-        notes = f" Notes: {entry.notes}" if entry.notes else ""
+        short = entry.notes if len(entry.notes) <= 160 else entry.notes[:157].rstrip() + "..."
+        notes = f" Notes: {short}" if entry.notes else ""
         lines.append(
             f"- {entry.supplier} | {' | '.join(products)}.{notes} {entry.url} "
             f"(fetched {entry.fetched:%Y-%m-%d})"
@@ -231,7 +224,7 @@ def briefing_text(
         lines.append(f"- ... {len(with_data) - max_entries} more entries in the catalog")
     if without:
         lines.append("### Pages read without technical data (no need to fetch them again)")
-        lines += [f"- {e.url}: {e.notes or e.supplier}" for e in without[:max_entries]]
+        lines += [f"- {e.url}" for e in without[:max_entries]]
     return "\n".join(lines)
 
 

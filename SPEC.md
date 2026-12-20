@@ -31,6 +31,35 @@ Raw seed arrives from France and Italy, lightly pre-cleaned at origin, in batche
 | 9 | `palletizing` | Palletizing | Process step, ≤ 2 lines |
 | 10 | `shipping` | Dispatch | Buffer/storage |
 
+**Steps the team can add.** Three optional steps can be added to the flow with `add_process_step`, each at its own place:
+
+| Step (`FlowStage`) | Place | What it is for |
+|---|---|---|
+| `pre_cleaning` | before `cleaning_calibration` | removing coarse waste before cleaning |
+| `optical_sorting` | after `grinding` | sorting out dead, broken or off-colour seed |
+| `priming` | after `steeping`, for all lots | priming for faster, more even germination |
+
+- An added step is a process step like the others, with at most 2 lines. It has no legacy line.
+- It is part of the flow from the round one of its lines runs. Until then lots bypass it.
+- `remove_process_step` takes an added step out of the flow again, as long as no machine stands on its lines. The locked steps (the table above) cannot be removed.
+- What an added step does to a lot comes from its machines (see [Lot quality](#lot-quality)). A step without figures keeps the lot's mass and quality as they are.
+
+## Lot quality
+
+Each lot has a **germination** (%) and a **waste share** (impurities, chaff and dust as a share of its mass).
+
+- **At intake.** Each raw batch gets a germination and a waste share drawn around the means in `sim_params` (`raw_germination_pct` with `raw_germination_sd_pct`, and `raw_waste_share` with `raw_waste_sd`). All four are estimates (TODO: ask UBS, Q-018 and Q-020). The draw has its own random stream, so the arrivals are the same as without quality.
+- **What a machine does.** A machine spec may give four Figures, from its datasheet:
+  - `mass_yield`: output mass per input mass,
+  - `seed_reject_share`: the share of the seed it sorts out,
+  - `waste_removal_share`: the share of the lot's waste it removes,
+  - `germination_effect_pts`: the change in germination, in percentage points.
+- **What a line does.** It combines its process machines' figures: the mass yields multiply, the shares combine (1 − the product of what each keeps), and the germination effects add up. A line without figures, and a legacy line, keep the step's defaults: the step's mass yield (`mass_yield`), the step's waste removal (`waste_removal_by_stage`: pre-cleaning half, cleaning all), no sorted-out seed and no effect on germination.
+- **Sorted-out seed is lost raw material.** The lot's raw tons fall by the share sorted out, and the loss is written off at the [raw material value](#raw-material-value). Waste is not raw material, so removing it costs nothing.
+- **The sales check.** The germination tests measure a lot's germination. The tests after `coating` are the check before sale: a lot below `min_sales_germination_pct` (estimate 80 %; TODO: ask UBS, Q-019) cannot be sold and is written off at the raw material value. Earlier tests only record the germination. A lot that reaches dispatch without that check gets it there. Lots without a measured germination (the opening stock) pass.
+- **The campaign measure is unchanged.** Raw tons are counted when a lot finishes pelleting, before the sales check. With the defaults (no sorted-out seed), campaign 1 still gives the calibrated 3,300 t.
+- The round report has a quality section: the germination of what was sold and of the lots in the plant, the waste share, the seed sorted out per step, and the lots below the sales minimum.
+
 ## Germination tests
 
 - **(locked)** Four germination tests between process steps: 2 × 7 days and 2 × 14 days.
@@ -40,7 +69,7 @@ Raw seed arrives from France and Italy, lightly pre-cleaned at origin, in batche
   - Tests are done after `cleaning_calibration`, `grinding`, `steeping` (when applied), `pelleting` and `coating`. There are no tests after `packing` or `palletizing`.
 - A lot on hold occupies buffer capacity, so holds must be designed into the buffer layout.
 - The hold time is a parameter on each hold (`GerminationHold.hold_days`, 14 days). Investments such as faster tests or germination prediction may reduce it later. Nothing reduces it yet.
-- All tests pass for now (see [Open points](#open-points-todo)).
+- The tests measure the lot's germination. Only the tests after `coating` decide whether it can be sold (see [Lot quality](#lot-quality)).
 
 ## Campaign
 
@@ -155,6 +184,7 @@ How the simulator runs the black box:
   - optional MTBF and MTTR
   - whether it is a critical machine
   - which Industry 4.5 requirements it contributes to
+  - optionally what it does to a lot: mass yield, sorted-out seed, waste removed and the effect on germination (see [Lot quality](#lot-quality))
 
   Each number carries its own provenance.
 - **Line rate.** A line runs when all its process machines are operational. Its rate is the lowest nominal capacity among its process machines × OEE performance × OEE quality. OEE availability is left out of the rate, because breakdowns model it.
@@ -320,7 +350,9 @@ Decisions are the agents' actions. Each is applied to a copy of the state, and t
 | Action | Effect |
 |---|---|
 | `add_machine_spec` | Adds a catalog entry (all numbers as Figures). |
-| `add_line` | Adds a line to a process step (at most 2). |
+| `add_process_step` | Adds an optional step (`pre_cleaning`, `optical_sorting` or `priming`) to the flow, at its place (see [Process flow](#process-flow)). |
+| `remove_process_step` | Removes an added step, if no machine stands on its lines. The locked steps cannot be removed. |
+| `add_line` | Adds a line to a process step in the flow (at most 2). |
 | `order_machine` | `ordered_round` = now. The full price is booked as capex in the order round (TODO: payment schedule). |
 | `set_install_start` | Sets `install_start_round`. Not allowed in the past or after installation has started. |
 | `schedule_removal` | Sets a legacy line's `removal_round`. It must be now or later and no later than round 19, and it cannot be changed once the line is removed. |
@@ -355,14 +387,15 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
    - last month's report and the team notebook, with its plan items and open questions numbered (P1, O1, ...),
    - the questions for UBS, with the team's estimates and UBS's answers,
    - the price catalog, with the prices UBS has answered first (see [Price catalog](#price-catalog)),
-   - the research catalog's entries for steps that still need equipment (see [Research catalog](#research-catalog)),
-   - the supplier websites for seed processing (agent config), which agents fetch directly.
+   - the flow (the steps in it, the added ones, and the steps that can still be added) and lot quality: the estimates at intake, the sales minimum, and last month's germination, waste, sorted-out seed and lots below the minimum,
+   - in the research calls only (the research plan and the proposals): the research catalog's entries for steps that still need equipment (see [Research catalog](#research-catalog)), at most 6 figures per product, and the supplier websites for seed processing (agent config), which agents fetch directly. The other calls do not need them.
 3. **Research plan (full rounds).** The project manager hands out concrete research tasks (who, what, why), based on the notebook and the data the machine catalog and the research catalog still lack, and marks the equipment tasks (data on machines or units). Research is for technical data only: prices come from the price catalog, so there are no price tasks. There is a cap on tasks per round and per member; the task states both caps first, and a plan over them is sent back once.
    - **Priority.** The plan lists the tasks most important first. Members research in that order (members without tasks come after), and when the round's budget runs short, the last tasks are cut and logged.
    - **Ordered equipment first.** The code lists what ordered machines depend on that is not ordered yet: the utility capacity ready by the round each machine is ready. A task for such a dependency names the ordered machine (`for_order`), and the code moves these tasks first. A plan that leaves a dependency without a task is sent back once; if it still does, the plan is kept and the month log notes it.
 4. **Proposals (full rounds).** Each agent researches with web search and web fetch, up to a quota per round, and proposes decisions with rationales and figures.
+   - The project manager names each task's step or area (`stage`). When the research catalog has at least 3 pages with figures for the step of every task a member has, that member's research call runs on medium effort with 5 searches and 4 fetches; otherwise as configured for the role (high for the process engineer and the automation/OT engineer, 6 and 6). A research call may write up to 24,000 output tokens (consultants: the cap their hours give).
    - An agent with research tasks runs at least one web search of its own per task. For equipment data it fetches the supplier websites and searches for datasheets and product pages, not general overviews.
-   - For each task it reports its own status (found, partial or nothing found), the findings, the search queries it ran for the task and the sources it used. The queries are checked against the searches the agent actually ran.
+   - For each task it reports its own status (found, partial or nothing found), the findings, the search queries it ran for the task and the sources it used. Queries it lists but did not run are removed after the call and noted in the log (no retry).
    - Partial and nothing found must say exactly what was not found and why.
    - **When an equipment task is done.** It is found when the agent has capacity, power (kW) and dimensions from a datasheet or product page it fetched with web_fetch. Prices are not researched: they come from the price catalog. Until then it is partial, and the agent keeps searching and fetching until the task is done or its quota is used. The prompt states this as a goal, not as a number of searches or fetches.
    - The code checks only that an equipment task reported as found names fetched pages for its technical numbers (`datasheets`). If not, the agent gets one retry; after that the task counts as partial, with a note.
@@ -469,7 +502,8 @@ The code computes them from each item's lead time and commissioning, with instal
 - **Account refusals.** When the API refuses the account itself (authentication 401, permission 403, a 429 quota, or a 400 about the usage limit, credit or billing), every further call would fail too. The run stops after its last completed round with status `account_blocked`: the round under way is neither finished nor simulated, its paid calls are recorded, and `resume` continues from there once the account works again (as after `budget_exhausted`).
 - **Retries.** A retry sends the same tools as the first attempt, because the first attempt's thinking is bound to its tool list. If the retry's worst case does not fit with those tools, the first attempt's thinking is left out of the retry and the web tools are cut. If the retry fails at the API, the first attempt's answer is used, as after a retry that did not fix it. An answer cut off at the output limit counts as an error, even when its submission is there, since the submission may be incomplete.
 - **Round cap.** A round has its own cap (USD 3.50). Each stage leaves a reserve for the ones after it: research (with its plan and the catalog extracts) leaves the discussion's and the decision's reserves, the discussion leaves the decision's, and the decision leaves the controller's review's. Research is cut first, from its least important tasks; the discussion and the review are not cut for research.
-- **Caching and accounting.** System prompts and the compressed SPEC are prompt-cached. Tokens, web searches and USD are recorded per call, agent and round.
+- **Caching and accounting.** System prompts and the compressed SPEC are prompt-cached for an hour. The messages are cached only in calls with web tools, whose steps read them again; a call without web tools is one step, and caching its briefing would cost more than it saves. Tokens, web searches and USD are recorded per call, agent and round.
+- **Slips fixed by the code.** A list field sent as one text becomes a list, a number in `figures` may leave out its interval (one that does not hold the value is dropped), and a sourced number drops an interval or confidence. None of these costs a retry.
 - **Web tools.** The basic tool versions are used (`web_search_20250305`, `web_fetch_20250910`), with a cap on the content of one fetched page. The versions with dynamic filtering failed in the diagnostic of 19-12-2026: the filtering code the model wrote crashed on both tools. The version is set in the agent config. Every call keeps the raw web tool blocks and their error codes.
 
 ### Month log
@@ -486,7 +520,7 @@ There is one log per round, stored in the database and as `runs/<run_id>/log/rou
 - sources, and what they were used for
 - estimates, with their interval, confidence and rationale
 - staff changes and consultant hours
-- a summary of the round report, including the reserve for estimated prices
+- a summary of the round report, including the reserve for estimated prices and lot quality
 - costs per agent
 
 Decisions, sources, numbers, staff, the report and costs come straight from structured data. The summarizer model writes the free texts in the log language: the summary, the open questions, the questions for UBS, the disagreements, and translations of rationales, rejection reasons, estimate rationales and research results.
@@ -550,7 +584,7 @@ Per round, the simulator posts:
 | Energy (opex) | Electricity kWh × `electricity_eur_per_kwh`, plus heat kWh × `heat_eur_per_kwh`. |
 | Maintenance (opex) | `maintenance_eur_per_year` ÷ 12 for operational machines and ready utility units. Legacy is charged per raw ton. |
 | Storage (opex) | Average tons in buffers and today's storage (not the raw yard) × `storage_eur_per_t_month`. |
-| Write-off (opex) | Raw tons written off × the [raw material value](#raw-material-value) (1,000,000 DKK ≈ 134,048 EUR per ton). |
+| Write-off (opex) | Raw tons written off × the [raw material value](#raw-material-value) (1,000,000 DKK ≈ 134,048 EUR per ton): seed not pelleted in time, seed sorted out in a step, and lots below the sales minimum (see [Lot quality](#lot-quality)). |
 | Raw material purchases (opex) | Not in scope yet (TODO). |
 | Project wages (capex) | Project roles and consultants, every round. |
 | Depreciation (non-cash) | Straight-line from the round an asset becomes ready, over its useful life. Project wages are not depreciated (TODO). |
@@ -623,7 +657,7 @@ budget_eur:       {value: 30000000, source: "SPEC.md#greenfield-and-budget"}
 - **Simulation state is not tagged**, because it is derived from tagged inputs. This covers:
   - the current round
   - order, installation, hire and removal rounds
-  - tons and raw tons in a lot, its progress, the end of its hold, and measured test results
+  - tons and raw tons in a lot, its progress, the end of its hold, its campaign, its germination and waste share, and measured test results
   - delivery delays and repairs in progress
   - consultant hours
   - intake cutoffs (team decisions)
@@ -664,7 +698,7 @@ Answers from UBS to the questions in [data/questions_for_ubs.md](data/questions_
 - [ ] **Lots per campaign:** how many lots there are per campaign, and how lots relate to the 1–35 t arrival batches (one batch = one lot for now).
 - [ ] **Raw material arrival:** the contracted volumes (3,300 / 6,600 / 6,600 t), the arrival months and the batch size distribution are estimates.
 - [ ] **Other tests:** which tests besides germination exist, with their durations and transitions.
-- [ ] **Test results:** all germination tests pass for now. Add failure rates and what happens to failed lots.
+- [x] **Test results:** the tests measure the lot's germination, and the check after coating writes off lots below the sales minimum (see [Lot quality](#lot-quality)). The germination at intake and the minimum are estimates (Q-018, Q-019).
 - [ ] **Faster holds:** `hold_days` can be reduced per step, but no investment does it yet.
 - [ ] **Hiring and firing:** rules for hiring and firing (notice periods, recruitment lead time, limits). Firing takes effect from the next round for now.
 - [ ] **Germination holds:** LAB must confirm that tests run in parallel and which transitions are tested.

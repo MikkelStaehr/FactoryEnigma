@@ -6,16 +6,51 @@ valid ``ubs_sim`` decision list.
 
 from __future__ import annotations
 
-from typing import Any, Literal, Self
+from typing import Any, Literal, Self, get_origin
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ubs_sim.engine.decisions import Decision
 from ubs_sim.figure import Confidence
 
+# The process steps and other areas of the plant (research tasks, the research catalog).
+CatalogStage = Literal[
+    "pre_cleaning",
+    "cleaning_calibration",
+    "grinding",
+    "optical_sorting",
+    "steeping",
+    "priming",
+    "pelleting",
+    "coating",
+    "packing",
+    "palletizing",
+    "utilities",
+    "lab",
+    "sampling",
+    "storage",
+    "building",
+    "automation",
+    "other",
+]
+
 
 class Submission(BaseModel):
     model_config = ConfigDict(extra="ignore")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _lists_from_text(cls, data: Any) -> Any:
+        """A list field sent as one text becomes a list of it (a model slip that is not
+        worth a retry)."""
+        if not isinstance(data, dict):
+            return data
+        fixed = dict(data)
+        for name, info in cls.model_fields.items():
+            value = fixed.get(name)
+            if isinstance(value, str) and get_origin(info.annotation) is list:
+                fixed[name] = [value] if value.strip() else []
+        return fixed
 
 
 class FigureClaim(BaseModel):
@@ -47,19 +82,20 @@ class FigureClaim(BaseModel):
             raise ValueError(
                 f"figure {self.name!r}: give exactly one of source_url or estimate_rationale"
             )
-        if self.estimate_rationale is None:
-            if self.interval is not None or self.confidence is not None:
-                raise ValueError(
-                    f"figure {self.name!r}: interval and confidence belong to estimates"
-                )
+        if self.estimate_rationale is None:  # a sourced number: no interval or confidence
+            self.interval = None
+            self.confidence = None
             return self
-        if self.confidence is None or self.interval is None:
+        if self.confidence is None:
             raise ValueError(
-                f"figure {self.name!r}: an estimate needs an interval [low, high] and a "
-                "confidence (low, medium or high)"
+                f"figure {self.name!r}: an estimate needs a confidence (low, medium or high)"
             )
-        if len(self.interval) != 2 or not self.interval[0] <= self.value <= self.interval[1]:
-            raise ValueError(f"figure {self.name!r}: interval must be [low, high] around the value")
+        # The interval of a number in `figures` is optional; one that does not hold the
+        # value is left out rather than sent back (decisions still need theirs).
+        if self.interval is not None and (
+            len(self.interval) != 2 or not self.interval[0] <= self.value <= self.interval[1]
+        ):
+            self.interval = None
         return self
 
 
@@ -83,6 +119,9 @@ class ResearchTask(BaseModel):
     agent: str = Field(description="Staff id of the member who researches it")
     what: str = Field(description="Exactly what to find out")
     why: str = Field(description="Which decision it unblocks")
+    stage: CatalogStage | None = Field(
+        default=None, description="The process step or area the task is about, if one"
+    )
     equipment: bool = Field(
         default=False,
         description="true if the task asks for data on machines or units (capacity, power, "

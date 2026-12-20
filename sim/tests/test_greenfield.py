@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from ubs_sim import FactoryState
-from ubs_sim.enums import LINE_STAGES, YEAR_ROUND_STAGES, CostCenter, FlowStage, LotStatus
+from ubs_sim.enums import LOCKED_STAGES, YEAR_ROUND_STAGES, CostCenter, FlowStage, LotStatus
 from ubs_sim.rules import CORE_TEAM, hourly_rate_dkk
 
 from .conftest import GREENFIELD_PATH
@@ -71,7 +71,7 @@ def test_raw_seed_is_contracted_per_campaign(greenfield: FactoryState) -> None:
 
 
 def test_every_process_step_has_an_unscheduled_legacy_line(greenfield: FactoryState) -> None:
-    assert {s.stage for s in greenfield.process_steps} == LINE_STAGES
+    assert {s.stage for s in greenfield.process_steps} == LOCKED_STAGES
     for step in greenfield.process_steps:
         assert step.legacy is not None
         # Campaign steps are calibrated (SPEC.md#calibration); year-round steps carry

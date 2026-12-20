@@ -25,7 +25,15 @@ from ubs_sim.engine.shifts import (
     round_bounds,
     working_schedule,
 )
-from ubs_sim.enums import LINE_STAGES, FlowStage, LotStatus, MachineCategory, MachineStatus, Origin
+from ubs_sim.enums import (
+    LINE_STAGES,
+    LOCKED_STAGES,
+    FlowStage,
+    LotStatus,
+    MachineCategory,
+    MachineStatus,
+    Origin,
+)
 from ubs_sim.models import FactoryState, Lot, Machine, MachineSpec, TestResult
 from ubs_sim.rules import RULES
 
@@ -35,15 +43,6 @@ _CAPACITY_TOLERANCE_T = 1e-6
 AVAILABLE = (LotStatus.QUEUED, LotStatus.STORED)
 DONE = (LotStatus.SHIPPED, LotStatus.REJECTED, LotStatus.WRITTEN_OFF)
 
-PREDECESSORS: dict[FlowStage, frozenset[FlowStage]] = {
-    FlowStage.CLEANING_CALIBRATION: frozenset({FlowStage.RAW_RECEIPT}),
-    FlowStage.GRINDING: frozenset({FlowStage.CLEANING_CALIBRATION}),
-    FlowStage.STEEPING: frozenset({FlowStage.GRINDING}),
-    FlowStage.PELLETING: frozenset({FlowStage.GRINDING, FlowStage.STEEPING}),
-    FlowStage.COATING: frozenset({FlowStage.PELLETING}),
-    FlowStage.PACKING: frozenset({FlowStage.COATING}),
-    FlowStage.PALLETIZING: frozenset({FlowStage.PACKING}),
-}
 # The storage stage sits between pelleting and coating.
 _FROM_ALIAS = {FlowStage.STORAGE: FlowStage.PELLETING}
 _TO_ALIAS = {FlowStage.STORAGE: FlowStage.COATING}
@@ -56,17 +55,36 @@ class _Sink:
 SINK = _Sink()
 
 
-def next_stage(lot: Lot) -> FlowStage | None:
-    """The process step a lot goes to next (None after palletizing)."""
-    return {
-        FlowStage.RAW_RECEIPT: FlowStage.CLEANING_CALIBRATION,
-        FlowStage.CLEANING_CALIBRATION: FlowStage.GRINDING,
-        FlowStage.GRINDING: FlowStage.STEEPING if lot.needs_steeping else FlowStage.PELLETING,
-        FlowStage.STEEPING: FlowStage.PELLETING,
-        FlowStage.PELLETING: FlowStage.COATING,
-        FlowStage.COATING: FlowStage.PACKING,
-        FlowStage.PACKING: FlowStage.PALLETIZING,
-    }.get(lot.stage)
+def active_route(state: FactoryState, equipment: dict[FlowStage, str]) -> list[FlowStage]:
+    """The process steps lots go through this round, in flow order: the locked steps,
+    and each added step from the round one of its lines runs (until then lots bypass
+    it)."""
+    stages = {step.stage for step in state.process_steps}
+    return sorted(
+        (s for s in stages if s in LOCKED_STAGES or equipment.get(s) == "new"),
+        key=lambda s: s.order,
+    )
+
+
+def next_on_route(route: list[FlowStage], lot: Lot) -> FlowStage | None:
+    """The process step a lot goes to next (None after the last one). Steeping only for
+    lots that need it."""
+    for stage in route:
+        if stage.order <= lot.stage.order:
+            continue
+        if stage is FlowStage.STEEPING and not lot.needs_steeping:
+            continue
+        return stage
+    return None
+
+
+def feeds(route: list[FlowStage], src: FlowStage, dst: FlowStage) -> bool:
+    """Whether a lot that completed ``src`` can go to ``dst`` next (steeping between
+    them can be skipped)."""
+    if src.order >= dst.order:
+        return False
+    between = [s for s in route if src.order < s.order < dst.order]
+    return all(s is FlowStage.STEEPING for s in between)
 
 
 @dataclass(eq=False)
@@ -147,6 +165,11 @@ class LineRunner:
     machines: list[tuple[Machine, MachineSpec]]  # all operational machines on the line
     rng: random.Random
     operators: int = 0
+    # What the line does to a lot (SPEC.md#lot-quality)
+    mass_yield: float = 1.0
+    seed_reject: float = 0.0
+    waste_removal: float = 0.0
+    germination_pts: float = 0.0
     current: Lot | None = None
     down_until_h: float = 0.0
     busy_h: float = 0.0
@@ -174,6 +197,10 @@ class MonthResult:
     raw_arrived_t: float
     campaign_tons_raw: float
     sold_t: float
+    sold_germination: list[tuple[float, float]] = field(default_factory=list)  # (t, %)
+    # (campaign, step) -> [lots, raw t] of seed sorted out in a step
+    sorted_out: dict[tuple[int | None, FlowStage], list[float]] = field(default_factory=dict)
+    below_minimum: list[Lot] = field(default_factory=list)  # written off, not sold
 
 
 class MonthSim:
@@ -190,6 +217,11 @@ class MonthSim:
         self.raw_arrived_t = 0.0
         self.campaign_tons_raw = 0.0
         self.sold_t = 0.0
+        self.sold_germination: list[tuple[float, float]] = []
+        self.sorted_out: dict[tuple[int | None, FlowStage], list[float]] = defaultdict(
+            lambda: [0.0, 0.0]
+        )
+        self.below_minimum: list[Lot] = []
         self.holds = {h.after_stage: h for h in state.germination_holds}
         self.campaign = campaign_of(self.round)
         self.cutoff_h = INF
@@ -205,6 +237,8 @@ class MonthSim:
         self.orphans: dict[FlowStage, list[Lot]] = defaultdict(list)
         self._node_of: dict[str, BufferNode] = {}  # lot id -> node it waits in
         self._build_lines()
+        self.route = active_route(state, self.equipment)
+        self.first = self.route[0]
         self._build_nodes()
         self._place_existing_lots()
 
@@ -249,6 +283,8 @@ class MonthSim:
                         machines=[],
                         rng=self._rng(f"line:legacy:{stage.value}"),
                         operators=round(step.legacy.operators_per_shift.value),
+                        mass_yield=self.params.stage_yield(stage),
+                        waste_removal=self.params.stage_waste_removal(stage),
                     )
                 ]
                 continue
@@ -283,6 +319,7 @@ class MonthSim:
                     ],
                     rng=self._rng(f"line:{line.id}"),
                     operators=round(operators.value),
+                    **self._line_effects(stage, [specs[m.spec_id] for m in process]),
                 )
                 downs = [
                     (m.down_until - self.t0).total_seconds() / 3600
@@ -295,6 +332,29 @@ class MonthSim:
             self.lines[stage] = runners
             if runners:
                 self._apply_sickness(stage, runners, base)
+
+    def _line_effects(self, stage: FlowStage, specs: list[MachineSpec]) -> dict[str, float]:
+        """What a line's process machines do to a lot. Yields multiply and effects add up
+        over the machines that give a figure; without any figure the step's default."""
+        yields = [s.mass_yield.value for s in specs if s.mass_yield is not None]
+        rejects = [s.seed_reject_share.value for s in specs if s.seed_reject_share is not None]
+        removal = [s.waste_removal_share.value for s in specs if s.waste_removal_share is not None]
+        gains = [s.germination_effect_pts.value for s in specs if s.germination_effect_pts]
+        mass_yield = 1.0
+        for y in yields:
+            mass_yield *= y
+        kept_seed = 1.0
+        for r in rejects:
+            kept_seed *= 1 - r
+        kept_waste = 1.0
+        for w in removal:
+            kept_waste *= 1 - w
+        return {
+            "mass_yield": mass_yield if yields else self.params.stage_yield(stage),
+            "seed_reject": 1 - kept_seed,
+            "waste_removal": 1 - kept_waste if removal else self.params.stage_waste_removal(stage),
+            "germination_pts": sum(gains),
+        }
 
     def _apply_sickness(self, stage: FlowStage, runners: list[LineRunner], base: Schedule) -> None:
         """Daily absence: uncovered absences leave lines unstaffed for the day."""
@@ -349,14 +409,14 @@ class MonthSim:
                 )
             )
         self.implicit: dict[FlowStage, BufferNode] = {}
-        for stage in (FlowStage.RAW_RECEIPT, *sorted(LINE_STAGES, key=lambda s: s.order)):
+        for stage in (FlowStage.RAW_RECEIPT, *sorted(self.equipment, key=lambda s: s.order)):
             if stage is FlowStage.PALLETIZING:
                 continue
             node = BufferNode(
                 key=f"implicit:{stage.value}", buffer_id=None, upstream=stage, downstream=None
             )
             if stage is FlowStage.RAW_RECEIPT:
-                node.pickable = self.equipment[FlowStage.CLEANING_CALIBRATION] == "legacy"
+                node.pickable = self.equipment[self.first] == "legacy"
             elif self.equipment[stage] == "legacy":
                 pass  # today's storage: unlimited
             elif stage not in self.holds:
@@ -371,9 +431,9 @@ class MonthSim:
                 for n in nodes
                 if n.pickable
                 and (n.downstream is None or n.downstream is stage)
-                and (n.upstream is None or n.upstream in PREDECESSORS[stage])
+                and (n.upstream is None or feeds(self.route, n.upstream, stage))
             ]
-            for stage in LINE_STAGES
+            for stage in self.route
         }
         self.nodes = nodes
 
@@ -413,6 +473,9 @@ class MonthSim:
 
     # ------------------------------------------------------------------ signals
 
+    def _next(self, lot: Lot) -> FlowStage | None:
+        return next_on_route(self.route, lot)
+
     def _next_seq(self) -> int:
         self._seq += 1
         return self._seq
@@ -441,7 +504,7 @@ class MonthSim:
         del self._node_of[lot.id]
 
     def _choose_output(self, src: FlowStage, lot: Lot) -> BufferNode | _Sink | None:
-        dst = next_stage(lot)
+        dst = self._next(lot)
         if dst is None:
             return SINK
         routes = [n for n in self.designed if n.routes(src, dst)]
@@ -460,9 +523,13 @@ class MonthSim:
         now = self.env.now
         lot.progress = 0.0
         if isinstance(node, _Sink):
+            if not self._sales_check(lot):
+                return
             lot.status = LotStatus.SHIPPED
             lot.location_id = None
             self.sold_t += lot.tons
+            if lot.germination_pct is not None:
+                self.sold_germination.append((lot.tons, lot.germination_pct))
             return
         self._put(node, lot)
         hold = self.holds.get(src)
@@ -483,18 +550,45 @@ class MonthSim:
     def _make_available(self, lot: Lot, node: BufferNode) -> None:
         self._ready_seq[lot.id] = self._next_seq()
         if node.pickable:
-            self._notify(next_stage(lot))
+            self._notify(self._next(lot))
 
     def _release(self, lot: Lot, delay: float) -> Generator[Any, Any, None]:
         yield self.env.timeout(delay)
         lot.status = LotStatus.STORED if lot.stage is FlowStage.PELLETING else LotStatus.QUEUED
         done = (self.t0 + timedelta(hours=self.env.now)).date()
+        # The tests measure the lot's germination. After coating they are the check before
+        # sale; earlier ones only record it (SPEC.md#lot-quality).
+        final = lot.stage is FlowStage.COATING
+        minimum = self.params.min_sales_germination_pct.value
         for test in lot.test_history:
             if test.after_stage is lot.stage and test.completed is None:
                 test.completed = max(done, test.started)
-                test.passed = True  # TODO(SPEC): test failure rates
+                test.germination_pct = lot.germination_pct
+                test.passed = (
+                    lot.germination_pct is None or lot.germination_pct >= minimum if final else None
+                )
         lot.available_at = None
-        self._make_available(lot, self._node_of[lot.id])
+        node = self._node_of[lot.id]
+        if final and not self._sales_check(lot):
+            self._take(node, lot)
+            self._space_freed()
+            return
+        self._make_available(lot, node)
+
+    def _sales_check(self, lot: Lot) -> bool:
+        """The germination check before sale, once per lot: a lot below the minimum is
+        written off (not sold). Lots without a measured germination pass."""
+        if lot.sales_checked:
+            return True
+        lot.sales_checked = True
+        minimum = self.params.min_sales_germination_pct.value
+        if lot.germination_pct is None or lot.germination_pct >= minimum:
+            return True
+        lot.status = LotStatus.WRITTEN_OFF
+        lot.location_id = None
+        lot.available_at = None
+        self.below_minimum.append(lot)
+        return False
 
     def _move_yard(self) -> None:
         """Move raw lots waiting in the yard into raw buffers with room (FIFO)."""
@@ -505,14 +599,14 @@ class MonthSim:
             targets = [
                 n
                 for n in self.designed
-                if n.routes(FlowStage.RAW_RECEIPT, FlowStage.CLEANING_CALIBRATION) and n.fits(lot)
+                if n.routes(FlowStage.RAW_RECEIPT, self.first) and n.fits(lot)
             ]
             if not targets:
                 break
             node = max(targets, key=lambda n: n.free_t())
             self._take(yard, lot)
             self._put(node, lot)
-            self._notify(FlowStage.CLEANING_CALIBRATION)
+            self._notify(self.first)
 
     def _pick(self, runner: LineRunner) -> Lot | None:
         stage = runner.stage
@@ -520,12 +614,12 @@ class MonthSim:
             lot = self.orphans[stage].pop(0)
             lot.location_id = runner.line_id
             return lot
-        if stage is FlowStage.CLEANING_CALIBRATION and self.env.now >= self.cutoff_h - EPS:
+        if stage is self.first and self.env.now >= self.cutoff_h - EPS:
             return None  # intake cutoff
         best: tuple[int, BufferNode, Lot] | None = None
-        for node in self.inputs[stage]:
+        for node in self.inputs.get(stage, []):
             for lot in node.lots:
-                if lot.status in AVAILABLE and next_stage(lot) is stage:
+                if lot.status in AVAILABLE and self._next(lot) is stage:
                     seq = self._ready_seq.get(lot.id, 0)
                     if best is None or seq < best[0]:
                         best = (seq, node, lot)
@@ -564,6 +658,8 @@ class MonthSim:
             sizes.append(size)
             remaining -= size
         times = sorted(rng.uniform(0, self.hours) for _ in sizes)
+        quality = self._rng("quality")  # its own stream: arrivals stay as they were
+        p = self.params
         for i, (t, size) in enumerate(zip(times, sizes, strict=True), start=1):
             yield self.env.timeout(t - self.env.now)
             tons = round(size, 3)
@@ -576,6 +672,17 @@ class MonthSim:
                 status=LotStatus.QUEUED,
                 stage=FlowStage.RAW_RECEIPT,
                 needs_steeping=rng.random() < self.params.steeping_share.value,
+                campaign=self.campaign,
+                germination_pct=min(
+                    100.0,
+                    max(
+                        0.0,
+                        quality.gauss(p.raw_germination_pct.value, p.raw_germination_sd_pct.value),
+                    ),
+                ),
+                waste_share=min(
+                    0.5, max(0.0, quality.gauss(p.raw_waste_share.value, p.raw_waste_sd.value))
+                ),
             )
             self.state.lots.append(lot)
             self.raw_arrived_t += tons
@@ -669,17 +776,29 @@ class MonthSim:
             runner.current = None
 
     def _complete(self, runner: LineRunner, lot: Lot) -> None:
+        """The step is done: the lot's mass, waste, sorted-out seed and germination change
+        as the line does (SPEC.md#lot-quality)."""
         stage = runner.stage
         runner.lots_done += 1
         runner.tons_in += lot.tons
-        lot.tons = lot.tons * self.params.mass_yield[stage].value
+        waste_t = lot.tons * lot.waste_share * (1 - runner.waste_removal)
+        if runner.seed_reject > 0:  # sorted-out seed is lost raw material
+            lost = lot.raw_t * runner.seed_reject
+            lot.raw_t -= lost
+            entry = self.sorted_out[(lot.campaign, stage)]
+            entry[0] += 1
+            entry[1] += lost
+        lot.tons = lot.tons * runner.mass_yield
+        lot.waste_share = min(1.0, waste_t / lot.tons) if lot.tons > 0 else 0.0
+        if lot.germination_pct is not None and runner.germination_pts:
+            lot.germination_pct = min(100.0, max(0.0, lot.germination_pct + runner.germination_pts))
         runner.tons_out += lot.tons
         runner.raw_out += lot.raw_t
         if stage is FlowStage.PELLETING and self.campaign is not None:
             self.campaign_tons_raw += lot.raw_t
 
     def _warn_no_buffer(self, stage: FlowStage, lot: Lot) -> None:
-        dst = next_stage(lot)
+        dst = self._next(lot)
         if stage in self._warned or dst is None:
             return
         if any(n.routes(stage, dst) for n in self.designed):
@@ -722,4 +841,7 @@ class MonthSim:
             raw_arrived_t=self.raw_arrived_t,
             campaign_tons_raw=self.campaign_tons_raw,
             sold_t=self.sold_t,
+            sold_germination=self.sold_germination,
+            sorted_out=dict(self.sorted_out),
+            below_minimum=self.below_minimum,
         )

@@ -6,7 +6,7 @@ from typing import Self
 
 from pydantic import Field, model_validator
 
-from ubs_sim.enums import LINE_STAGES, FlowStage
+from ubs_sim.enums import LINE_STAGES, LOCKED_STAGES, FlowStage
 from ubs_sim.figure import (
     Confidence,
     Figure,
@@ -33,6 +33,43 @@ def _overrun_probability() -> dict[Confidence, Figure]:
         )
 
     return {"low": share(0.5, "low"), "medium": share(0.25, "medium"), "high": share(0.1, "high")}
+
+
+def _estimate(value: float, why: str) -> Figure:
+    return Figure(value=value, estimate=f"TODO (ask UBS): {why}")
+
+
+# Lot quality (SPEC.md#lot-quality). Defaults, so older states and scenarios load.
+def _raw_germination_pct() -> Figure:
+    return _estimate(90, "mean germination of raw seed at intake, per batch (Q-018).")
+
+
+def _raw_germination_sd_pct() -> Figure:
+    return _estimate(4, "spread (standard deviation) of raw-seed germination between batches.")
+
+
+def _raw_waste_share() -> Figure:
+    return _estimate(0.08, "mean share of waste (impurities, chaff, dust) in raw seed at intake.")
+
+
+def _raw_waste_sd() -> Figure:
+    return _estimate(0.03, "spread (standard deviation) of the waste share between batches.")
+
+
+def _min_sales_germination_pct() -> Figure:
+    return _estimate(
+        80,
+        "lowest germination a lot may be sold with; 80 % is the EU minimum for monogerm "
+        "sugar beet seed as remembered, not looked up (Q-019).",
+    )
+
+
+def _waste_removal_by_stage() -> dict[FlowStage, Figure]:
+    """Share of a lot's waste a step removes when its machines give no figure."""
+    return {
+        FlowStage.PRE_CLEANING: _estimate(0.5, "share of waste pre-cleaning removes."),
+        FlowStage.CLEANING_CALIBRATION: _estimate(1.0, "cleaning removes the rest of the waste."),
+    }
 
 
 def _overrun_max_share() -> Figure:
@@ -108,6 +145,17 @@ class SimParams(SimModel):
     pellet_tkw_g: PositiveFigure  # thousand-kernel weight of the finished pellet
     mass_yield: dict[FlowStage, PositiveFigure]  # output t / input t per process step
 
+    # Lot quality (SPEC.md#lot-quality): each raw batch gets a germination and a waste
+    # share at intake, drawn around these means; lots below the minimum are not sold.
+    raw_germination_pct: NonNegativeFigure = Field(default_factory=_raw_germination_pct)
+    raw_germination_sd_pct: NonNegativeFigure = Field(default_factory=_raw_germination_sd_pct)
+    raw_waste_share: ShareFigure = Field(default_factory=_raw_waste_share)
+    raw_waste_sd: NonNegativeFigure = Field(default_factory=_raw_waste_sd)
+    min_sales_germination_pct: NonNegativeFigure = Field(default_factory=_min_sales_germination_pct)
+    waste_removal_by_stage: dict[FlowStage, ShareFigure] = Field(
+        default_factory=_waste_removal_by_stage
+    )
+
     # Legacy black box (SPEC.md#legacy-equipment)
     legacy_energy_kwh_per_t: NonNegativeFigure  # per raw t through the whole plant
     legacy_maintenance_eur_per_t: NonNegativeFigure  # per raw t through the whole plant
@@ -125,15 +173,29 @@ class SimParams(SimModel):
         supply = sum(f.value for f in self.raw_supply_t_by_campaign.values())
         if supply > 0 and abs(total - 1) > _SHARE_TOLERANCE:
             raise ValueError(f"arrival shares must sum to 1, got {total:g}")
-        if set(self.mass_yield) != LINE_STAGES:
-            missing = sorted(s.value for s in LINE_STAGES - set(self.mass_yield))
-            raise ValueError(f"mass_yield must cover every process step; missing {missing}")
+        missing = sorted(s.value for s in LOCKED_STAGES - set(self.mass_yield))
+        if missing:
+            raise ValueError(f"mass_yield must cover every locked process step; missing {missing}")
+        extra = sorted(s.value for s in set(self.mass_yield) - LINE_STAGES)
+        if extra:
+            raise ValueError(f"mass_yield is for process steps; not {extra}")
         if self.shift_start_hour.value >= 24:
             raise ValueError("shift_start_hour must be < 24")
         missing_conf = [c for c in CONFIDENCES if c not in self.price_overrun_probability]
         if missing_conf:
             raise ValueError(f"price_overrun_probability needs a share for {missing_conf}")
         return self
+
+    def stage_yield(self, stage: FlowStage) -> float:
+        """A step's mass yield when its machines give none (an added step: 1)."""
+        figure = self.mass_yield.get(stage)
+        if figure is not None:
+            return figure.value
+        return 1.0
+
+    def stage_waste_removal(self, stage: FlowStage) -> float:
+        figure = self.waste_removal_by_stage.get(stage)
+        return figure.value if figure is not None else 0.0
 
     @property
     def units_per_t(self) -> float:

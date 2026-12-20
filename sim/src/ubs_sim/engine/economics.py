@@ -12,7 +12,7 @@ from ubs_sim.engine.flow import MonthResult
 from ubs_sim.engine.report import EconomicsReport
 from ubs_sim.engine.shifts import crews
 from ubs_sim.enums import (
-    LINE_STAGES,
+    LOCKED_STAGES,
     CapexCategory,
     CostCenter,
     FlowStage,
@@ -25,7 +25,7 @@ from ubs_sim.enums import (
 from ubs_sim.models import CapexEntry, FactoryState, OpexEntry
 from ubs_sim.rules import hourly_rate_eur, monthly_hours, raw_material_eur_per_t
 
-_N_STEPS = len(LINE_STAGES)  # legacy per-ton figures are for the whole plant
+_N_STEPS = len(LOCKED_STAGES)  # legacy per-ton figures are for the whole plant
 
 
 @dataclass

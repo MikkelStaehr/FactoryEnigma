@@ -48,7 +48,8 @@ def test_request_kwargs(config: AgentConfig) -> None:
     kwargs = build_kwargs(request(), [{"role": "user", "content": "x"}], config)
     assert kwargs["model"] == "claude-sonnet-5-5"
     assert all(b["cache_control"] == {"type": "ephemeral", "ttl": "1h"} for b in kwargs["system"])
-    assert kwargs["cache_control"] == {"type": "ephemeral"}
+    assert kwargs["cache_control"] == {"type": "ephemeral"}  # web tools: many steps
+    assert "cache_control" not in build_kwargs(request(web=0), [], config)  # one step
     tools = {t["name"]: t for t in kwargs["tools"]}
     assert tools["web_search"] == {
         "type": "web_search_20250305",  # basic: dynamic filtering failed in the diagnostic

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from ubs_sim.enums import CapexCategory, FlowStage, I45Requirement, OpexCategory
 
@@ -54,6 +54,7 @@ class SimEvent(ReportModel):
         "raw_write_off",
         "forced_legacy_removal",
         "end_of_game_write_off",
+        "below_germination",
     ]
     at: datetime | None = None
     subject: str
@@ -63,8 +64,10 @@ class SimEvent(ReportModel):
 class WriteOffReport(ReportModel):
     """Raw seed written off in a round, and the campaign it belonged to."""
 
-    campaign: int  # the campaign whose raw seed was lost
-    kind: Literal["next_campaign", "end_of_game"]
+    campaign: int | None  # the campaign whose raw seed was lost (None: opening stock)
+    # next_campaign / end_of_game: not pelleted in time; sorted_out: seed a step sorted
+    # out; below_germination: lots under the sales minimum (SPEC.md#lot-quality)
+    kind: Literal["next_campaign", "end_of_game", "sorted_out", "below_germination"]
     lots: int
     raw_t: float
     eur: float  # raw_t x the raw material value (SPEC.md#raw-material-value), as opex
@@ -96,6 +99,18 @@ class EconomicsReport(ReportModel):
     cost_per_unit_eur: float | None  # (opex + depreciation) / units sold
 
 
+class QualityReport(ReportModel):
+    """Lot quality in the round (SPEC.md#lot-quality)."""
+
+    min_sales_germination_pct: float = 0.0
+    sold_germination_pct: float | None = None  # tons-weighted, lots sold this round
+    stock_germination_pct: float | None = None  # tons-weighted, measured lots in the plant
+    stock_waste_share: float | None = None  # tons-weighted, lots in the plant
+    sorted_out_raw_t: dict[FlowStage, float] = {}  # seed sorted out per step this round
+    below_minimum_lots: int = 0  # written off this round: under the sales minimum
+    below_minimum_raw_t: float = 0.0
+
+
 class RoundReport(ReportModel):
     round: int
     year: int
@@ -122,6 +137,7 @@ class RoundReport(ReportModel):
     energy_kwh_per_t: float | None  # per raw t finished in pelleting
 
     economics: EconomicsReport
+    quality: QualityReport = Field(default_factory=QualityReport)
     events: list[SimEvent]
     accepted_decisions: list[DecisionOutcome]
     rejected_decisions: list[DecisionOutcome]

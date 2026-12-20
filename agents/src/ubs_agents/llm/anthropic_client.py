@@ -81,7 +81,9 @@ def build_kwargs(request: LLMRequest, messages: list[Any], config: AgentConfig) 
         }
     )
     # Stable prefix first: system blocks cached for an hour (tools render before them
-    # and are cached with them); the automatic breakpoint covers retries in a call.
+    # and are cached with them). The automatic breakpoint caches the messages for the
+    # steps of a call with web tools; a call without them is one step, and its messages
+    # would be written to the cache (at 1.25x) and not read again.
     system = [
         {"type": "text", "text": text, "cache_control": {"type": "ephemeral", "ttl": "1h"}}
         for text in request.system[:2]
@@ -94,8 +96,9 @@ def build_kwargs(request: LLMRequest, messages: list[Any], config: AgentConfig) 
         "messages": messages,
         "tools": tools,
         "tool_choice": {"type": "auto"},
-        "cache_control": {"type": "ephemeral"},
     }
+    if request.web_searches or request.web_fetches:
+        kwargs["cache_control"] = {"type": "ephemeral"}
     if request.effort:
         kwargs["output_config"] = {"effort": request.effort}
     if request.model in config.refusal_fallback_models:

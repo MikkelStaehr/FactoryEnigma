@@ -11,7 +11,7 @@ from pydantic import Field, field_validator, model_validator
 
 from ubs_sim.calendar import campaign_window, round_start_date
 from ubs_sim.enums import (
-    LINE_STAGES,
+    LOCKED_STAGES,
     CostCenter,
     FlowStage,
     MachineCategory,
@@ -135,7 +135,7 @@ class FactoryState(SimModel):
         problems: list[str] = []
         stages = [s.stage.value for s in self.process_steps]
         problems += [f"process step {d!r} appears more than once" for d in duplicates(stages)]
-        missing = sorted({s.value for s in LINE_STAGES} - set(stages))
+        missing = sorted({s.value for s in LOCKED_STAGES} - set(stages))
         if missing:
             problems.append(f"missing process steps: {', '.join(missing)}")
         hold_stages = [h.after_stage.value for h in self.germination_holds]

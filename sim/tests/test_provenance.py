@@ -35,6 +35,7 @@ STATE_KEYS = {
     "in_service_round",
     "tons",
     "germination_pct",
+    "waste_share",
     "hours_per_month",
     "amount_eur",
     "hourly_rate_dkk",

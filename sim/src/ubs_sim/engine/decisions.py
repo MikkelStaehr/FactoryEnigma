@@ -13,7 +13,7 @@ from pydantic import Field, TypeAdapter, ValidationError
 
 from ubs_sim.calendar import campaign_window
 from ubs_sim.engine.report import DecisionOutcome
-from ubs_sim.enums import CapexCategory, FlowStage, StaffRole
+from ubs_sim.enums import ADDABLE_STAGES, CapexCategory, FlowStage, StaffRole
 from ubs_sim.models import Buffer, Building, FactoryState, Line, MachineSpec, UtilityUnit, Zone
 from ubs_sim.models.common import Id, Round, SimModel
 from ubs_sim.rules import ROLE_WAGE_CLASS, TOTAL_ROUNDS, hourly_rate_dkk
@@ -51,7 +51,50 @@ def _capex(
 
 
 def _step(data: dict[str, Any], stage: FlowStage) -> dict[str, Any]:
-    return next(s for s in data["process_steps"] if s["stage"] is stage)
+    step = next((s for s in data["process_steps"] if s["stage"] is stage), None)
+    if step is None:
+        raise DecisionError(f"{stage.value} is not in the flow; add it first with add_process_step")
+    return step
+
+
+class AddProcessStep(_Decision):
+    """Add an optional step to the flow, at its own place (SPEC.md#process-flow). It is
+    part of the flow from the round one of its lines runs; until then lots bypass it."""
+
+    action: Literal["add_process_step"] = "add_process_step"
+    stage: FlowStage
+
+    def apply(self, data: dict[str, Any], state: FactoryState) -> str:
+        addable = ", ".join(sorted(s.value for s in ADDABLE_STAGES))
+        if self.stage not in ADDABLE_STAGES:
+            raise DecisionError(f"only these steps can be added: {addable}")
+        if any(s["stage"] is self.stage for s in data["process_steps"]):
+            raise DecisionError(f"{self.stage.value} is already in the flow")
+        data["process_steps"].append({"stage": self.stage, "lines": []})
+        return f"process step {self.stage.value} added to the flow"
+
+
+class RemoveProcessStep(_Decision):
+    """Take an added step out of the flow again. The locked steps cannot be removed, and
+    a step with machines on its lines cannot either."""
+
+    action: Literal["remove_process_step"] = "remove_process_step"
+    stage: FlowStage
+
+    def apply(self, data: dict[str, Any], state: FactoryState) -> str:
+        if self.stage not in ADDABLE_STAGES:
+            raise DecisionError(
+                f"{self.stage.value} is a locked process step: it cannot be removed"
+            )
+        step = _step(data, self.stage)
+        lines = {line["id"] for line in step["lines"]}
+        on_lines = [m.id for m in state.machines if m.line_id in lines]
+        if on_lines:
+            raise DecisionError(
+                f"{self.stage.value} has machines on its lines ({', '.join(on_lines)})"
+            )
+        data["process_steps"] = [s for s in data["process_steps"] if s["stage"] is not self.stage]
+        return f"process step {self.stage.value} removed from the flow"
 
 
 class AddMachineSpec(_Decision):
@@ -302,6 +345,8 @@ class Fire(_Decision):
 
 Decision = Annotated[
     AddMachineSpec
+    | AddProcessStep
+    | RemoveProcessStep
     | AddLine
     | OrderMachine
     | SetInstallStart

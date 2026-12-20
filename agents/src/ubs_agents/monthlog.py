@@ -140,6 +140,10 @@ LABELS: dict[str, dict[str, str]] = {
         "r_budget": "Budget tilbage {left} · bundet {committed} · opex {opex} · capex {capex}",
         "r_i45": "Industri 4.5-krav opfyldt: {n}/7",
         "r_events": "Hændelser: {e}",
+        "r_quality": (
+            "Kvalitet: spireevne solgt {sold} · på lager {stock} · under salgsminimum "
+            "({minimum:g} %) {lots} lots, {below:,.1f} t · frasorteret {out:,.1f} t"
+        ),
     },
     "en": {
         "title": "Month log: round {round} ({month}, year {year})",
@@ -229,6 +233,10 @@ LABELS: dict[str, dict[str, str]] = {
         "r_budget": "Budget left {left} · committed {committed} · opex {opex} · capex {capex}",
         "r_i45": "Industry 4.5 requirements met: {n}/7",
         "r_events": "Events: {e}",
+        "r_quality": (
+            "Quality: germination sold {sold} · in stock {stock} · below the sales minimum "
+            "({minimum:g} %) {lots} lots, {below:,.1f} t · sorted out {out:,.1f} t"
+        ),
     },
 }
 
@@ -301,6 +309,10 @@ def _num(value: float) -> str:
     if float(value).is_integer():
         return f"{int(value):,}"
     return f"{value:,.4f}".rstrip("0").rstrip(".")
+
+
+def _pct(value: float | None) -> str:
+    return "-" if value is None else f"{value:.1f} %"
 
 
 def _table(headers: list[str], rows: list[list[Any]]) -> str:
@@ -867,6 +879,14 @@ def render(
             t["r_i45"].format(n=report.industry45_met),
             t["r_events"].format(
                 e=", ".join(f"{k} x{n}" for k, n in sorted(events.items())) or "-"
+            ),
+            t["r_quality"].format(
+                sold=_pct(report.quality.sold_germination_pct),
+                stock=_pct(report.quality.stock_germination_pct),
+                minimum=report.quality.min_sales_germination_pct,
+                lots=report.quality.below_minimum_lots,
+                below=report.quality.below_minimum_raw_t,
+                out=sum(report.quality.sorted_out_raw_t.values()),
             ),
         )
     )

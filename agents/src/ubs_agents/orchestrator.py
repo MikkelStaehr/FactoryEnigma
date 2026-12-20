@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ubs_agents import monthlog
-from ubs_agents.briefing import briefing
+from ubs_agents.briefing import briefing, research_sections
 from ubs_agents.budget import BudgetExceeded, BudgetGuard
 from ubs_agents.calls import AgentCaller
 from ubs_agents.config import AgentConfig
@@ -298,17 +298,11 @@ class Orchestrator:
         shares = self.config.estimate_reserve
         prices = PriceCatalog.load(catalog_file(self.catalog_path(run.id)))
         brief = briefing(
-            state,
-            report,
-            notebook,
-            questions,
-            shares,
-            self.config.suppliers,
-            research,
-            self.config,
-            prices,
+            state, report, notebook, questions, shares, None, None, self.config, prices
         )
+        extra = research_sections(state, research, self.config.suppliers, self.config)
         caller = self._caller(run, r, budget, registry, spec_text, brief)
+        caller.research_briefing = extra
         agents = active_agents(state)
         team = TeamRound(
             caller,

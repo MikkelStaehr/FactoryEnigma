@@ -64,12 +64,15 @@ def deadlines_text(state: FactoryState) -> str:
         "last order round.",
         "### Process steps",
     ]
-    for stage in sorted(LINE_STAGES, key=lambda s: s.order):
+    for stage in sorted({s.stage for s in state.process_steps}, key=lambda s: s.order):
         step = next(s for s in state.process_steps if s.stage is stage)
         needs = step_needs(state, stage, campaigns)
         legacy = step.legacy.removal_round if step.legacy else None
         kind = "year-round" if stage in YEAR_ROUND_STAGES else "campaign"
-        removal = f"legacy removed r{legacy}" if legacy else "legacy removal not scheduled"
+        if step.legacy is None:
+            removal = "added step, no legacy"
+        else:
+            removal = f"legacy removed r{legacy}" if legacy else "legacy removal not scheduled"
         need_text = ", ".join(f"r{n} ({what})" for what, n in needs)
         parts = [f"- {stage.value} ({kind} step; {removal}): needed by {need_text}."]
         lines_by_id = {line.id for line in step.lines}

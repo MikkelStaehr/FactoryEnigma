@@ -29,6 +29,7 @@ from ubs_agents.store.records import MessageRecord
 S = TypeVar("S", bound=BaseModel)
 
 SUMMARIZER = "summarizer"
+RESEARCH_STAGES = frozenset({"research_plan", "proposals"})
 
 
 def validation_messages(exc: ValidationError) -> list[str]:
@@ -77,6 +78,7 @@ class AgentCaller:
         registry: SourceRegistry,
         spec_text: str,
         briefing: str,
+        research_briefing: str = "",
     ) -> None:
         self.run_id = run_id
         self.round = round_
@@ -86,6 +88,9 @@ class AgentCaller:
         self.registry = registry
         self.spec_text = spec_text
         self.briefing = briefing
+        # Added to the briefing in the research calls only (the research catalog and the
+        # supplier websites): the other calls do not need them.
+        self.research_briefing = research_briefing
         self.records: list[MessageRecord] = []
         self.new_sources: list[RetrievedSource] = []
         self.notes: list[str] = []
@@ -124,6 +129,7 @@ class AgentCaller:
         model: str | None = None,
         web_searches: int | None = None,
         web_fetches: int | None = None,
+        effort_override: str | None = None,
     ) -> tuple[S | None, list[str]]:
         """Run the call; on a schema or validation error retry once with the errors.
 
@@ -144,14 +150,19 @@ class AgentCaller:
         model = override_model or model
         if override_tokens is not None:
             max_tokens = override_tokens
-        effort = self.config.effort.for_call(agent.role if agent else None, stage, effort)
+        effort = effort_override or self.config.effort.for_call(
+            agent.role if agent else None, stage, effort
+        )
         if system is None:
             system = (self.team_system(), role_prompt(agent) if agent else "")
         web_ok = web and model in self.config.web_tools.models
         limits = self.config.limits
         searches = limits.max_web_searches_per_agent if web_searches is None else web_searches
         fetches = limits.max_web_fetches_per_agent if web_fetches is None else web_fetches
-        content = [{"type": "text", "text": self.briefing}] if include_briefing else []
+        text = self.briefing
+        if stage in RESEARCH_STAGES and self.research_briefing:
+            text = f"{text}\n\n{self.research_briefing}"
+        content = [{"type": "text", "text": text}] if include_briefing else []
         content += attachments or []  # e.g. a document the task is about
         content.append({"type": "text", "text": task})
         request = LLMRequest(
