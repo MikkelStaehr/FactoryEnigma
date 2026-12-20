@@ -11,11 +11,12 @@ import {
   Vignette,
 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import { useEffect, useMemo, useRef } from "react";
-import type { PerspectiveCamera as Camera } from "three";
+import { type Ref, useEffect, useMemo, useRef } from "react";
+import { type PerspectiveCamera as Camera, Vector3 } from "three";
 
-import { flowSegments, stageAnchors } from "@/lib/flow";
+import { flowSegments, stagePorts } from "@/lib/flow";
 import type { SceneLayout } from "@/lib/layout";
+import { elementTone, lineNumbers, TONE_COLOR } from "@/lib/lines";
 import { visualStatus } from "@/lib/status";
 import { useView } from "@/lib/store";
 import type { BuildingStatus, Manifest, PlacedElement, RoundFile } from "@/lib/types";
@@ -24,6 +25,16 @@ import { LabelProjector } from "./Labels";
 import PlantElement from "./PlantElement";
 import SeedFlow from "./SeedFlow";
 import Site from "./Site";
+
+/** The AO pass behind <N8AO> (its type comes from n8ao, not a direct dependency). */
+type AOPass = Parameters<typeof N8AO>[0]["ref"] extends Ref<infer T> | undefined ? T : never;
+
+/** The parts of drei's OrbitControls the camera rig uses. */
+interface Controls {
+  target: Vector3;
+  maxDistance: number;
+  update: () => void;
+}
 
 declare global {
   interface Window {
@@ -41,16 +52,103 @@ function isBottleneck(e: PlacedElement, data: RoundFile | undefined): boolean {
   return false;
 }
 
-/** Keep the plant centred in the part of the screen the panels leave free. */
-function ViewOffset() {
+// The screen the panels leave free (CSS px): the side panel on the right, the timeline
+// at the bottom, the title at the top left. Matches the panel and timeline CSS.
+const FREE = { left: 16, top: 72, right: 392, bottom: 110 };
+// Isometric-like, from the front right: 25 degrees round from the front, 40 degrees up,
+// so the plot's long side runs across the screen and fills the free area.
+const VIEW_AZIMUTH = (25 * Math.PI) / 180;
+const VIEW_ELEVATION = (40 * Math.PI) / 180;
+const VIEW_DIRECTION = new Vector3(
+  Math.sin(VIEW_AZIMUTH) * Math.cos(VIEW_ELEVATION),
+  Math.sin(VIEW_ELEVATION),
+  Math.cos(VIEW_AZIMUTH) * Math.cos(VIEW_ELEVATION),
+);
+const FIT_MARGIN = 0.05;
+
+/** Point the orbit controls at the framed view (and let the user zoom out a little). */
+function aim(controls: Controls, target: Vector3, dist: number) {
+  controls.target.copy(target);
+  controls.maxDistance = dist * 2.2;
+  controls.update();
+}
+
+function freeArea(width: number, height: number, panelOpen: boolean) {
+  const right = panelOpen && width > 900 ? FREE.right : FREE.left;
+  return { left: FREE.left, right: width - right, top: FREE.top, bottom: height - FREE.bottom };
+}
+
+/**
+ * The camera: the orbit centre sits in the middle of the free screen (a view offset),
+ * and the first view, and every resize, frames the whole plot with a little air.
+ */
+function CameraRig({ layout }: { layout: SceneLayout }) {
   const camera = useThree((s) => s.camera) as Camera;
+  const controls = useThree((s) => s.controls) as unknown as Controls | null;
   const size = useThree((s) => s.size);
   const panelOpen = useView((s) => s.panelOpen);
+
   useEffect(() => {
-    const shiftX = panelOpen && size.width > 900 ? 205 : 0;
-    camera.setViewOffset(size.width, size.height, shiftX, 34, size.width, size.height);
+    const free = freeArea(size.width, size.height, panelOpen);
+    const shiftX = size.width / 2 - (free.left + free.right) / 2;
+    const shiftY = size.height / 2 - (free.top + free.bottom) / 2;
+    camera.setViewOffset(size.width, size.height, shiftX, shiftY, size.width, size.height);
     camera.updateProjectionMatrix();
   }, [camera, size, panelOpen]);
+
+  useEffect(() => {
+    if (!controls) return;
+    const free = freeArea(size.width, size.height, true);
+    const fx = (free.right - free.left) / size.width; // half-size of the free area in NDC
+    const fy = (free.bottom - free.top) / size.height;
+    const cx = (free.left + free.right) / size.width - 1; // its centre in NDC
+    const cy = 1 - (free.top + free.bottom) / size.height;
+    const { w, d } = layout.plot;
+    const points: Vector3[] = [];
+    for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) points.push(new Vector3(x, 0, z));
+    for (const b of layout.buildings) {
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          points.push(new Vector3(b.rect.x + (sx * b.rect.w) / 2, b.height, b.rect.z + (sz * b.rect.d) / 2));
+        }
+      }
+    }
+    const target = new Vector3(0, 0, 0);
+    let dist = Math.max(w, d) * 1.6;
+    const right = new Vector3();
+    const up = new Vector3();
+    const p = new Vector3();
+    const tanHalf = Math.tan((camera.fov * Math.PI) / 360);
+    for (let i = 0; i < 12; i++) {
+      camera.position.copy(target).addScaledVector(VIEW_DIRECTION, dist);
+      camera.lookAt(target);
+      camera.updateMatrixWorld();
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const q of points) {
+        p.copy(q).project(camera);
+        minX = Math.min(minX, p.x);
+        maxX = Math.max(maxX, p.x);
+        minY = Math.min(minY, p.y);
+        maxY = Math.max(maxY, p.y);
+      }
+      // Move the plot's centre to the free area's centre, then scale it to fill it.
+      const halfH = dist * tanHalf;
+      const halfW = halfH * camera.aspect;
+      right.setFromMatrixColumn(camera.matrixWorld, 0);
+      up.setFromMatrixColumn(camera.matrixWorld, 1);
+      target.addScaledVector(right, ((minX + maxX) / 2 - cx) * halfW);
+      target.addScaledVector(up, ((minY + maxY) / 2 - cy) * halfH);
+      const scale = Math.max((maxX - minX) / 2 / (fx * (1 - FIT_MARGIN)), (maxY - minY) / 2 / (fy * (1 - FIT_MARGIN)));
+      dist *= scale;
+    }
+    camera.position.copy(target).addScaledVector(VIEW_DIRECTION, dist);
+    aim(controls, target, dist);
+    // Framing only on load and resize; the user's own orbit is kept otherwise.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [controls, size.width, size.height, layout]);
   return null;
 }
 
@@ -106,10 +204,15 @@ export default function Scene({ manifest, layout }: { manifest: Manifest; layout
 
   const segments = useMemo(() => {
     if (!data) return [];
-    return flowSegments(data, stageAnchors(layout, data, elements));
+    return flowSegments(layout, data, stagePorts(layout, data, elements));
   }, [data, layout, elements]);
 
-  const target: [number, number, number] = [4, 0, 2];
+  const lines = useMemo(() => lineNumbers(data), [data]);
+  const ao = useRef<AOPass>(null);
+  useEffect(() => {
+    // Ambient occlusion must not darken through ghosts (transparent equipment).
+    if (ao.current) ao.current.configuration.transparencyAware = true;
+  });
 
   return (
     <Canvas
@@ -121,19 +224,18 @@ export default function Scene({ manifest, layout }: { manifest: Manifest; layout
     >
       <color attach="background" args={["#0e0d0c"]} />
       <fog attach="fog" args={["#0e0d0c", 380, 900]} />
-      <PerspectiveCamera makeDefault fov={22} position={[176, 150, 214]} near={5} far={2000} />
+      <PerspectiveCamera makeDefault fov={22} position={[176, 150, 214]} near={5} far={3000} />
       <OrbitControls
         makeDefault
-        target={target}
         enableDamping
         dampingFactor={0.08}
         minPolarAngle={0.25}
         maxPolarAngle={1.25}
         minDistance={50}
-        maxDistance={700}
+        maxDistance={900}
         screenSpacePanning
       />
-      <ViewOffset />
+      <CameraRig layout={layout} />
 
       <hemisphereLight args={["#f4ecdf", "#1b1916", 0.55]} />
       <ambientLight intensity={0.12} />
@@ -168,6 +270,7 @@ export default function Scene({ manifest, layout }: { manifest: Manifest; layout
             key={e.id}
             box={box}
             status={visualStatus(e, data)}
+            tone={TONE_COLOR[elementTone(e, lines)]}
             bottleneck={isBottleneck(e, data)}
             selected={selectedId === e.id}
             hovered={hoveredId === e.id}
@@ -180,10 +283,15 @@ export default function Scene({ manifest, layout }: { manifest: Manifest; layout
       <LabelProjector layout={layout} />
 
       <EffectComposer multisampling={0} enableNormalPass={false}>
-        <N8AO halfRes aoRadius={4} distanceFalloff={1.2} intensity={2.4} quality="medium" color="#000000" />
+        {/* Full-resolution AO (half resolution gave grainy edges) */}
+        <N8AO ref={ao} aoRadius={3} distanceFalloff={1} intensity={2} quality="high" color="#000000" />
         <SMAA />
-        <TiltShift2 blur={0.09} taper={0.6} start={[0.5, 0.0]} end={[0.5, 1.0]} samples={8} />
-        <Vignette offset={0.28} darkness={0.55} />
+        {/* Tilt-shift: a sharp band across the middle, softening towards the top and the
+            bottom. Two passes (across, then up and down) with dense samples, so thin
+            lines are blurred, not doubled or grainy. */}
+        <TiltShift2 blur={0.035} taper={0.75} start={[0, 0.5]} end={[1, 0.5]} direction={[1, 0]} samples={16} />
+        <TiltShift2 blur={0.035} taper={0.75} start={[0, 0.5]} end={[1, 0.5]} direction={[0, 1]} samples={16} />
+        <Vignette offset={0.3} darkness={0.5} />
         <ToneMapping mode={ToneMappingMode.AGX} />
       </EffectComposer>
       <ReadySignal round={round} loaded={Boolean(current)} />

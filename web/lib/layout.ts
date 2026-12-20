@@ -34,8 +34,18 @@ export interface PlacedBox extends Rect {
   h: number;
   zoneId: string | null;
   buildingId: string | null;
+  /** The row in its zone (0 = at the back wall); -1 outside the buildings. */
+  row: number;
   /** True when the element did not fit in its zone and stands outside it. */
   overflow: boolean;
+}
+
+/** A row of elements in a zone, and the aisle in front of it (where the flow runs). */
+export interface Row {
+  index: number;
+  back: number; // z of the row's back edge
+  front: number; // z of its front edge (the deepest element)
+  aisle: number; // z of the middle of the aisle in front of the row
 }
 
 export interface SceneLayout {
@@ -43,9 +53,11 @@ export interface SceneLayout {
   buildings: { element: BuildingElement; rect: Rect; height: number }[];
   zones: { element: ZoneElement; rect: Rect; buildingId: string }[];
   items: Map<string, PlacedBox>;
-  /** Where raw seed arrives and pallets leave: outside the first building's back wall,
-   * behind the first rows. The flow moves each dock along the wall to its step. */
-  docks: { receipt: [number, number]; shipping: [number, number] };
+  /** The rows of each zone, from the back wall forward. */
+  rows: Map<string, Row[]>;
+  /** The x of the first building's end walls: raw seed arrives at the left end and
+   * pallets leave at the nearer end, each in the aisle of the step it serves. */
+  ends: { left: number; right: number };
 }
 
 /** Display order of the stages (the enum's order). The flow order of a round comes
@@ -106,7 +118,7 @@ const MARGIN = 3; // from the zone's walls
 const GAP_X = 3; // between elements in a row
 const GAP_Z = 5; // between rows (an aisle)
 const BUILDING_GAP = 14;
-const DOCK_DISTANCE = 6;
+const YARD_GAP = 6; // between the back wall and the utility yard
 
 function stageIndex(stage: FlowStage | null | undefined): number {
   if (!stage) return STAGE_ORDER.length;
@@ -176,22 +188,34 @@ function packRows(
   ceiling: number,
   zoneId: string | null,
   buildingId: string | null,
-): PlacedBox[] {
+): { boxes: PlacedBox[]; rows: Row[] } {
   const left = area.x - area.w / 2 + MARGIN;
   const right = area.x + area.w / 2 - MARGIN;
   const back = area.z - area.d / 2 + MARGIN;
   const front = area.z + area.d / 2 - MARGIN;
   const usable = right - left;
   const placed: PlacedBox[] = [];
+  const rows: Row[] = [];
   let x = left;
   let rowZ = back;
   let rowDepth = 0;
+  const closeRow = () => {
+    if (rowDepth === 0) return;
+    const rowFront = rowZ + rowDepth;
+    rows.push({
+      index: rows.length,
+      back: rowZ,
+      front: rowFront,
+      aisle: Math.min(rowFront + GAP_Z / 2, area.z + area.d / 2 - 1),
+    });
+  };
   for (const e of [...elements].sort(compare)) {
     const size = elementSize(e, ceiling);
     let [w, d] = size;
     const h = size[2];
     if (w > usable && d <= usable) [w, d] = [d, w]; // turn it to fit
     if (x > left && x + w > right) {
+      closeRow();
       rowZ += rowDepth + GAP_Z;
       x = left;
       rowDepth = 0;
@@ -207,12 +231,14 @@ function packRows(
       h,
       zoneId,
       buildingId,
+      row: rows.length,
       overflow,
     });
     x += w + GAP_X;
     rowDepth = Math.max(rowDepth, d);
   }
-  return placed;
+  closeRow();
+  return { boxes: placed, rows };
 }
 
 export function computeLayout(manifest: Manifest): SceneLayout {
@@ -272,39 +298,36 @@ export function computeLayout(manifest: Manifest): SceneLayout {
   }
 
   const items = new Map<string, PlacedBox>();
+  const rows = new Map<string, Row[]>();
   for (const zone of zones) {
     const inZone = placedIn.filter((e) => "zone_id" in e && e.zone_id === zone.element.id);
     const ceiling = buildings.find((b) => b.element.id === zone.buildingId)?.height ?? 10;
-    for (const box of packRows(inZone, zone.rect, ceiling, zone.element.id, zone.buildingId)) {
-      items.set(box.id, box);
-    }
+    const packed = packRows(inZone, zone.rect, ceiling, zone.element.id, zone.buildingId);
+    for (const box of packed.boxes) items.set(box.id, box);
+    rows.set(zone.element.id, packed.rows);
   }
 
-  // Elements outside any zone (utility units on the plot): a yard beside the first
-  // building, at its left end; the docks are on the back wall.
+  // Elements outside any zone (utility units on the plot): a yard behind the first
+  // building. The docks are at its end walls.
   const first = buildings[0]?.rect ?? { x: 0, z: 0, w: 60, d: 40 };
   const outside = placedIn.filter((e) => !items.has(e.id));
-  const yardWidth = 16;
+  const yardDepth = 14;
   const yard: Rect = {
-    x: first.x - first.w / 2 - DOCK_DISTANCE - yardWidth / 2,
-    z: first.z,
-    w: yardWidth,
-    d: Math.max(first.d, 40),
+    x: first.x,
+    z: first.z - first.d / 2 - YARD_GAP - yardDepth / 2,
+    w: first.w,
+    d: yardDepth + 2 * MARGIN,
   };
-  for (const box of packRows(outside as (UtilityElement | LegacyElement)[], yard, 20, null, null)) {
-    items.set(box.id, { ...box, overflow: false });
-  }
+  const packedYard = packRows(outside as (UtilityElement | LegacyElement)[], yard, 20, null, null);
+  for (const box of packedYard.boxes) items.set(box.id, { ...box, row: -1, overflow: false });
 
-  const back = first.z - first.d / 2 - DOCK_DISTANCE;
   return {
     plot,
     buildings,
     zones,
     items,
-    docks: {
-      receipt: [first.x - first.w / 2 + first.w * 0.15, back],
-      shipping: [first.x + first.w / 2 - first.w * 0.15, back],
-    },
+    rows,
+    ends: { left: first.x - first.w / 2, right: first.x + first.w / 2 },
   };
 }
 

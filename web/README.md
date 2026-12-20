@@ -13,6 +13,7 @@ pnpm --dir web dev                                 # http://localhost:3000
 ```
 
 - `web/public/runs/` is gitignored, because it is derived from `runs/`, which is gitignored too.
+- Open it on `localhost` or `127.0.0.1`. Next 16 serves its dev resources only to allowed hosts; from any other host the page never hydrates (it stays on the server's first render), and the HMR socket retries every second. To open it from another device, add this machine's address: `UBS_WEB_DEV_ORIGINS=192.168.1.20 pnpm --dir web dev`.
 - Export a run again after it has played more rounds.
 - `/run/<run_id>?round=4&select=M-PEL-1` opens a round with a machine selected.
 - The keys:
@@ -66,13 +67,15 @@ The GUI does not compute statuses or rules itself. If a rule is missing from the
 
 ## What is drawn, and how
 
-### Layout
+### Layout and camera
 
 The model has no coordinates yet, so `lib/layout.ts` places everything:
 - The first building stands in the middle of the plot, and any others in a row beside it.
-- Zones are strips along the building's width, in proportion to their area.
-- The elements of a zone are packed in rows from the back wall, in flow order.
+- Zones are strips along the building's width, in proportion to their area. They are named in Danish by their kind (Produktionshal, Lager, ...), whatever the name in the data.
+- The elements of a zone are packed in rows from the back wall, in flow order, with an aisle in front of each row. Utility units stand in a yard behind the building.
 - The layout is computed once from every element of every round, so an element keeps its place over the timeline.
+
+The first view, and every resize, frames the whole plot with a little air, centred in the part of the screen the panels leave free; the orbit centre stays there too.
 
 ### Display-only sizes
 
@@ -97,9 +100,11 @@ Procedural, clay-like shapes for each kind of equipment (`components/scene/model
 
 ### Status
 
+Running equipment, legacy included, is what the eye sees first; ordered equipment is a faint ghost.
+
 | Status | Looks like |
 |---|---|
-| ordered | ghost: faint body and outline |
+| ordered | ghost: a faint body and a thin, dark outline; casts no shadow |
 | in storage | a packed crate on its place |
 | installing | half-transparent, with a scaffold frame |
 | operational | solid, with moving parts turning |
@@ -109,13 +114,26 @@ Procedural, clay-like shapes for each kind of equipment (`components/scene/model
 
 All statuses ease into each other over about half a second.
 
+### Colour by line
+
+- Machines on a step's first line are warm sand, those on its second line cool slate (`lib/lines.ts`); the line's number is its place in the step's list of lines.
+- Legacy lines keep their patina. Shared equipment (utility units, buffers, lab, equipment off the lines) stays neutral.
+- Orange is only the bottleneck and the selected element. A legend under the title explains the colours, and the machine card names the line.
+
 ### Seed flow
 
-- Particles move between the equipment that ran each step in the round.
-- Their density is proportional to the step's `tons_in` from the round report.
+- Small particles in a thin, calm stream between the equipment that ran each step in the round, one stream per line, in the line's colour.
+- The streams follow the aisles: out of a machine to the aisle in front of its row, along it, and into the next machine. Between zones they turn down the corridor at the zone border. Corners are rounded. A test checks that no stream runs through other equipment.
+- Raw seed arrives at the building's left end wall, and pallets leave at the nearer end wall.
+- The density is proportional to the tons from the round report (`tons_in` per step, shared between the lines).
 - Steeped lots join pelleting, and the rest bypass steeping.
-- The segment into the bottleneck is orange, and its seeds queue up before the step.
-- The bottleneck equipment gets an orange outline.
+- The stream into the bottleneck is orange, and its seeds queue up before the step. The bottleneck equipment gets an orange outline.
+
+### Rendering
+
+- Ambient occlusion (N8AO) runs at full resolution and is transparency-aware, so it does not darken through ghosts.
+- Tilt-shift keeps a sharp band across the middle and softens towards the top and the bottom, in two passes (across, then up and down) with dense samples, so thin lines are not doubled or grainy.
+- Each element has one outline (dark for a ghost, orange when highlighted); transparent bodies do not write depth or cast shadows.
 
 ### Style
 

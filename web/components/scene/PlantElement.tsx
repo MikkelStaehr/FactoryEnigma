@@ -11,6 +11,7 @@ import {
   Float32BufferAttribute,
   type Group,
   LineBasicMaterial,
+  type Mesh,
   MeshStandardMaterial,
   type Object3D,
 } from "three";
@@ -67,20 +68,11 @@ function scaffoldGeometry(w: number, d: number, h: number): BufferGeometry {
   return g;
 }
 
-/** A rectangle on the floor around the footprint (selection and bottleneck). */
-function ringGeometry(w: number, d: number, pad: number): BufferGeometry {
-  const x = w / 2 + pad;
-  const z = d / 2 + pad;
-  const y = 0.06;
-  const pts = [-x, y, -z, x, y, -z, x, y, -z, x, y, z, x, y, z, -x, y, z, -x, y, z, -x, y, -z];
-  const g = new BufferGeometry();
-  g.setAttribute("position", new Float32BufferAttribute(pts, 3));
-  return g;
-}
-
 export interface PlantElementProps {
   box: PlacedBox;
   status: VisualStatus;
+  /** Base colour: the element's line, legacy patina or neutral. */
+  tone: string;
   bottleneck: boolean;
   selected: boolean;
   hovered: boolean;
@@ -91,6 +83,7 @@ export interface PlantElementProps {
 function PlantElementImpl({
   box,
   status,
+  tone: toneHex,
   bottleneck,
   selected,
   hovered,
@@ -100,6 +93,7 @@ function PlantElementImpl({
   const look = LOOK[status];
   const group = useRef<Group>(null);
   const spinners = useRef(new Map<string, Spinner>());
+  const casting = useRef(true);
 
   const turned = box.d > box.w; // build along the long axis, then turn
   const L = Math.max(box.w, box.d);
@@ -109,20 +103,21 @@ function PlantElementImpl({
 
   const mats = useMemo(() => {
     const body = new MeshStandardMaterial({
-      color: look.tone,
+      color: toneHex,
       roughness: 0.82,
       metalness: 0.02,
       transparent: true,
       opacity: 0,
     });
     const detail = new MeshStandardMaterial({
-      color: darker(look.tone, 0.72),
+      color: darker(toneHex, 0.72),
       roughness: 0.85,
       metalness: 0.02,
       transparent: true,
       opacity: 0,
     });
-    const edges = new LineBasicMaterial({ color: "#efe8da", transparent: true, opacity: 0 });
+    // One outline per element: thin and dark for a ghost, orange when highlighted.
+    const edges = new LineBasicMaterial({ color: darker(toneHex, 0.6), transparent: true, opacity: 0 });
     const crate = new MeshStandardMaterial({
       color: "#6f675b",
       roughness: 0.95,
@@ -130,16 +125,14 @@ function PlantElementImpl({
       opacity: 0,
     });
     const strap = new MeshStandardMaterial({ color: "#3f3a33", transparent: true, opacity: 0 });
-    const scaffold = new LineBasicMaterial({ color: "#b9b1a2", transparent: true, opacity: 0 });
+    const scaffold = new LineBasicMaterial({ color: "#8f887c", transparent: true, opacity: 0 });
     const lamp = new MeshStandardMaterial({
       color: "#2b2926",
       emissive: "#000000",
       transparent: true,
       opacity: 0,
     });
-    const ring = new LineBasicMaterial({ color: ACCENT, transparent: true, opacity: 0 });
-    const outline = new LineBasicMaterial({ color: ACCENT, transparent: true, opacity: 0 });
-    return { body, detail, edges, crate, strap, scaffold, lamp, ring, outline };
+    return { body, detail, edges, crate, strap, scaffold, lamp };
     // Materials live as long as the element; their values are damped every frame.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -147,11 +140,7 @@ function PlantElementImpl({
   const geo = useMemo(() => {
     const bbox = new BoxGeometry(box.w, h, box.d);
     bbox.translate(0, h / 2, 0);
-    return {
-      edges: new EdgesGeometry(bbox),
-      scaffold: scaffoldGeometry(box.w, box.d, h),
-      ring: ringGeometry(box.w, box.d, 1.2),
-    };
+    return { edges: new EdgesGeometry(bbox), scaffold: scaffoldGeometry(box.w, box.d, h) };
   }, [box.w, box.d, h]);
 
   // Moving parts register themselves (pans, drums, the robot) and turn while running.
@@ -162,9 +151,11 @@ function PlantElementImpl({
     [],
   );
 
-  const tone = useMemo(() => new Color(look.tone), [look.tone]);
-  const toneDetail = useMemo(() => darker(look.tone, 0.72), [look.tone]);
-  const highlight = selected || bottleneck;
+  const tone = useMemo(() => new Color(toneHex).multiplyScalar(look.bright), [toneHex, look.bright]);
+  const toneDetail = useMemo(() => darker(toneHex, 0.72 * look.bright), [toneHex, look.bright]);
+  const edgeTone = useMemo(() => darker(toneHex, 0.6), [toneHex]);
+  const accent = useMemo(() => new Color(ACCENT), []);
+  const highlight = (selected || bottleneck) && status !== "absent";
 
   useFrame((state, dt) => {
     const m = mats;
@@ -172,13 +163,17 @@ function PlantElementImpl({
     easing.damp(m.detail, "opacity", look.body, SMOOTH, dt);
     easing.dampC(m.body.color, tone, SMOOTH, dt);
     easing.dampC(m.detail.color, toneDetail, SMOOTH, dt);
-    easing.damp(m.edges, "opacity", Math.max(look.edges, hovered && look.body < 0.5 ? 0.7 : 0), SMOOTH, dt);
+    const edgeTarget = highlight
+      ? selected
+        ? 0.9
+        : 0.7
+      : Math.max(look.edges, hovered && look.body < 0.5 && look.edges > 0 ? 0.45 : 0);
+    easing.damp(m.edges, "opacity", edgeTarget, SMOOTH, dt);
+    easing.dampC(m.edges.color, highlight ? accent : edgeTone, SMOOTH, dt);
     easing.damp(m.crate, "opacity", look.crate, SMOOTH, dt);
     easing.damp(m.strap, "opacity", look.crate, SMOOTH, dt);
-    easing.damp(m.scaffold, "opacity", look.scaffold * 0.55, SMOOTH, dt);
+    easing.damp(m.scaffold, "opacity", look.scaffold * 0.5, SMOOTH, dt);
     easing.damp(m.lamp, "opacity", look.lamp === "none" ? 0 : 1, SMOOTH, dt);
-    easing.damp(m.ring, "opacity", highlight ? (selected ? 0.95 : 0.75) : 0, SMOOTH, dt);
-    easing.damp(m.outline, "opacity", highlight && look.body > 0 ? (selected ? 0.85 : 0.6) : 0, SMOOTH, dt);
     if (look.lamp === "fault") {
       const pulse = 0.35 + 0.35 * Math.sin(state.clock.elapsedTime * 2.4);
       m.lamp.color.set("#b4533f");
@@ -194,14 +189,23 @@ function PlantElementImpl({
       mat.depthWrite = mat.opacity > 0.97;
       mat.visible = mat.opacity > 0.01;
     }
-    for (const mat of [m.edges, m.scaffold, m.ring, m.outline, m.lamp]) {
-      mat.visible = mat.opacity > 0.01;
-    }
+    for (const mat of [m.edges, m.scaffold, m.lamp]) mat.visible = mat.opacity > 0.01;
 
     const g = group.current;
     if (g) {
       easing.damp(g.position, "y", -look.sink, 0.6, dt);
-      g.visible = m.body.visible || m.edges.visible || m.crate.visible || m.ring.visible;
+      g.visible = m.body.visible || m.edges.visible || m.crate.visible || m.scaffold.visible;
+      // Only (nearly) solid equipment casts shadows; a ghost must not.
+      const cast = m.body.opacity > 0.9;
+      if (cast !== casting.current) {
+        casting.current = cast;
+        g.traverse((o) => {
+          const mesh = o as Mesh;
+          if (mesh.isMesh && (mesh.material === m.body || mesh.material === m.detail)) {
+            mesh.castShadow = cast;
+          }
+        });
+      }
     }
     if (look.motion) {
       for (const s of spinners.current.values()) s.obj.rotation[s.axis] += s.speed * dt;
@@ -230,8 +234,6 @@ function PlantElementImpl({
       </group>
       <lineSegments geometry={geo.edges} material={mats.edges} />
       <lineSegments geometry={geo.scaffold} material={mats.scaffold} />
-      <lineSegments geometry={geo.ring} material={mats.ring} />
-      <lineSegments geometry={geo.edges} material={mats.outline} scale={[1.04, 1.04, 1.04]} />
       {/* Delivered, waiting for installation: a packed crate on its place */}
       <mesh position={[0, crateH / 2, 0]} material={mats.crate} castShadow receiveShadow>
         <boxGeometry args={[box.w * 0.96, crateH, box.d * 0.96]} />

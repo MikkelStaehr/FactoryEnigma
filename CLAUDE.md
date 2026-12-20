@@ -43,7 +43,7 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
 
 # Web GUI (phase 4): export a run, then open http://localhost:3000
 uv run --project sim ubs-sim export-web <run_id>          # -> web/public/runs/<run_id>/ (gitignored)
-pnpm --dir web install && pnpm --dir web dev
+pnpm --dir web install && pnpm --dir web dev           # open on localhost (other hosts: see web/README.md)
 # Web checks (before every commit that touches web/)
 pnpm --dir web lint && pnpm --dir web typecheck && pnpm --dir web test && pnpm --dir web build
 BASE_URL=http://localhost:3000 pnpm --dir web screenshots <run_id> 1,4,10 <out_dir>   # needs pnpm dev
@@ -113,13 +113,13 @@ BASE_URL=http://localhost:3000 pnpm --dir web screenshots <run_id> 1,4,10 <out_d
   - `ubs-sim export-web <run_id>` writes each round as JSON: the state, the report, the month log, the round record, and the statuses the simulator's rules derive. It does not change a state.
   - The GUI shows:
     - the site, building and zones, with machines auto-placed in their zone;
-    - a procedural model per kind of equipment;
+    - a procedural model per kind of equipment, coloured by line (sand / slate; legacy patina, shared equipment neutral);
     - status as look: ordered (ghost), in storage (crate), installing (scaffold), operational, waiting for utilities, down, and legacy until removed;
     - a timeline over rounds 1–38 with campaigns, build windows (rounds 1–7, 15–19, 27–31) and the legacy deadline (round 19);
-    - the seed flow as particles, their density proportional to the tons per step, with the bottleneck in orange;
+    - the seed flow as a thin stream per line along the aisles, its density proportional to the tons per step, with the bottleneck in orange;
     - a side panel with the round's key figures, the month log, and a card per machine (spec, price, status, supplier, and the source or estimate of each number).
   - The agents now save the controller's reserve and the free budget after it in each round record (`reserve_eur`, `free_after_reserve_eur`); export-web reads them from there. Run 1 has none, so the GUI shows "–".
-- **Tests at the last commit:** sim 182 passed; agents 137 passed, 1 skipped (it needs a database); web 13 passed.
+- **Tests at the last commit:** sim 182 passed; agents 137 passed, 1 skipped (it needs a database); web 19 passed.
 
 ## Open points
 

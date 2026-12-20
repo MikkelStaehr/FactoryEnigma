@@ -483,3 +483,22 @@
     height: 46vh;
   }
 }
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.line i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.line :global(.mono) {
+  font-size: 11px;
+}

@@ -30,12 +30,14 @@ export function visualStatus(e: PlacedElement, round: RoundFile | undefined): Vi
   }
 }
 
-/** How a status is drawn. Neutral tones only; the orange accent is kept for the
- * bottleneck and the selected element. */
+/** How a status is drawn on top of the element's tone (its line, legacy or neutral).
+ * Running equipment is solid and lit; ordered equipment is a faint ghost with thin,
+ * dark edges, so the eye finds what runs first. Orange is kept for the bottleneck and
+ * the selected element. */
 export interface Look {
   body: number; // opacity of the machine itself
-  tone: string; // body colour
-  edges: number; // opacity of the outline (ghost)
+  bright: number; // tone multiplier (dimmed when waiting, dark when down)
+  edges: number; // opacity of the thin outline (ghosts)
   crate: number; // packed crate (delivered, waiting to be installed)
   scaffold: number; // installation frame
   lamp: "none" | "off" | "fault";
@@ -43,22 +45,27 @@ export interface Look {
   sink: number; // metres below the floor (removed legacy sinks as it fades)
 }
 
-const T = {
-  body: "#d8d2c6",
-  legacy: "#7d776c",
-  dim: "#5a5650",
-  down: "#3e3b37",
-};
+const L = (look: Partial<Look>): Look => ({
+  body: 0,
+  bright: 1,
+  edges: 0,
+  crate: 0,
+  scaffold: 0,
+  lamp: "none",
+  motion: false,
+  sink: 0,
+  ...look,
+});
 
 export const LOOK: Record<VisualStatus, Look> = {
-  absent: { body: 0, tone: T.body, edges: 0, crate: 0, scaffold: 0, lamp: "none", motion: false, sink: 0 },
-  planned: { body: 0, tone: T.body, edges: 0.12, crate: 0, scaffold: 0, lamp: "none", motion: false, sink: 0 },
-  on_order: { body: 0.1, tone: T.body, edges: 0.45, crate: 0, scaffold: 0, lamp: "none", motion: false, sink: 0 },
-  in_storage: { body: 0, tone: T.body, edges: 0, crate: 1, scaffold: 0, lamp: "none", motion: false, sink: 0 },
-  commissioning: { body: 0.55, tone: T.body, edges: 0.25, crate: 0, scaffold: 1, lamp: "none", motion: false, sink: 0 },
-  waiting_for_utilities: { body: 1, tone: T.dim, edges: 0, crate: 0, scaffold: 0, lamp: "off", motion: false, sink: 0 },
-  operational: { body: 1, tone: T.body, edges: 0, crate: 0, scaffold: 0, lamp: "none", motion: true, sink: 0 },
-  down: { body: 1, tone: T.down, edges: 0, crate: 0, scaffold: 0, lamp: "fault", motion: false, sink: 0 },
-  legacy: { body: 1, tone: T.legacy, edges: 0, crate: 0, scaffold: 0, lamp: "none", motion: true, sink: 0 },
-  removing: { body: 0.3, tone: T.legacy, edges: 0.3, crate: 0, scaffold: 0, lamp: "none", motion: false, sink: 0.6 },
+  absent: L({}),
+  planned: L({ edges: 0.05 }),
+  on_order: L({ body: 0.035, edges: 0.16 }),
+  in_storage: L({ crate: 1 }),
+  commissioning: L({ body: 0.45, scaffold: 1 }),
+  waiting_for_utilities: L({ body: 1, bright: 0.55, lamp: "off" }),
+  operational: L({ body: 1, motion: true }),
+  down: L({ body: 1, bright: 0.38, lamp: "fault" }),
+  legacy: L({ body: 1, motion: true }),
+  removing: L({ body: 0.22, edges: 0.1, sink: 0.6 }),
 };

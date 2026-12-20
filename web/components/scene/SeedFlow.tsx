@@ -2,21 +2,31 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { type InstancedMesh, MeshStandardMaterial, Object3D, SphereGeometry } from "three";
+import {
+  Color,
+  IcosahedronGeometry,
+  type InstancedMesh,
+  MeshBasicMaterial,
+  Object3D,
+} from "three";
 
-import type { FlowSegment, Vec3 } from "@/lib/flow";
+import { FLOW_HEIGHT, type FlowSegment, type Vec2 } from "@/lib/flow";
+import { type Tone, TONE_COLOR } from "@/lib/lines";
 
-const CAPACITY = 5000;
-const SPEED = 7; // m/s along a segment
-const RADIUS = 0.2;
+const CAPACITY = 12000;
+const SPEED = 2.6; // m/s: a calm stream
+const RADIUS = 0.085;
+const ACCENT = "#e2793a";
 
 interface Live {
-  key: string;
-  a: Vec3;
-  b: Vec3;
+  path: Vec2[];
+  cum: number[]; // distance along the path at each point
+  length: number;
   count: number; // shown now (damped)
   target: number;
+  tone: Tone;
   bottleneck: boolean;
+  seed: number;
 }
 
 function hash(i: number): number {
@@ -28,106 +38,111 @@ function damp(current: number, target: number, lambda: number, dt: number): numb
   return current + (target - current) * (1 - Math.exp(-lambda * dt));
 }
 
-/** Seeds moving between the stages; a segment's density follows its tons. The
- * segment that feeds the bottleneck is orange, and its seeds queue up at the end. */
+function cumulative(path: Vec2[]): number[] {
+  const cum = [0];
+  for (let i = 1; i < path.length; i++) {
+    cum.push(cum[i - 1]! + Math.hypot(path[i]![0] - path[i - 1]![0], path[i]![1] - path[i - 1]![1]));
+  }
+  return cum;
+}
+
+/** The point at distance ``s`` along the path, and the direction there. */
+function along(live: Live, s: number, out: { x: number; z: number; dx: number; dz: number }) {
+  const { path, cum } = live;
+  let lo = 0;
+  let hi = cum.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (cum[mid]! <= s) lo = mid;
+    else hi = mid;
+  }
+  const a = path[lo]!;
+  const b = path[hi]!;
+  const seg = cum[hi]! - cum[lo]! || 1;
+  const t = (s - cum[lo]!) / seg;
+  out.x = a[0] + (b[0] - a[0]) * t;
+  out.z = a[1] + (b[1] - a[1]) * t;
+  out.dx = (b[0] - a[0]) / seg;
+  out.dz = (b[1] - a[1]) / seg;
+}
+
+/** Seeds moving along the aisles; a stream's density follows its tons, its colour its
+ * line. The stream into the bottleneck is orange, and its seeds queue before the step. */
 export default function SeedFlow({ segments }: { segments: FlowSegment[] }) {
-  const normal = useRef<InstancedMesh>(null);
-  const accent = useRef<InstancedMesh>(null);
+  const mesh = useRef<InstancedMesh>(null);
   const live = useRef(new Map<string, Live>());
   const dummy = useMemo(() => new Object3D(), []);
-  const geometry = useMemo(() => new SphereGeometry(RADIUS, 8, 6), []);
-  const mats = useMemo(
-    () => ({
-      normal: new MeshStandardMaterial({
-        color: "#efe7d8",
-        emissive: "#efe7d8",
-        emissiveIntensity: 0.25,
-        roughness: 0.6,
-      }),
-      accent: new MeshStandardMaterial({
-        color: "#e2793a",
-        emissive: "#e2793a",
-        emissiveIntensity: 0.45,
-        roughness: 0.6,
-      }),
-    }),
-    [],
-  );
+  const geometry = useMemo(() => new IcosahedronGeometry(RADIUS, 1), []);
+  const material = useMemo(() => new MeshBasicMaterial({ color: "#ffffff" }), []);
+  const colors = useMemo(() => {
+    const map = new Map<string, Color>();
+    for (const [tone, hex] of Object.entries(TONE_COLOR)) {
+      map.set(tone, new Color(hex).multiplyScalar(1.12));
+    }
+    map.set("accent", new Color(ACCENT));
+    return map;
+  }, []);
+  const point = useMemo(() => ({ x: 0, z: 0, dx: 0, dz: 0 }), []);
 
   useFrame((state, dt) => {
     const map = live.current;
     const wanted = new Set<string>();
-    for (const s of segments) {
-      const key = `${s.from}>${s.to}`;
-      wanted.add(key);
-      const cur = map.get(key);
+    segments.forEach((s, i) => {
+      wanted.add(s.key);
+      const cur = map.get(s.key);
       if (cur) {
         cur.target = s.count;
+        cur.tone = s.tone;
         cur.bottleneck = s.bottleneck;
-        for (let k = 0; k < 3; k++) {
-          cur.a[k] = damp(cur.a[k]!, s.a[k]!, 4, dt);
-          cur.b[k] = damp(cur.b[k]!, s.b[k]!, 4, dt);
-        }
       } else {
-        map.set(key, { key, a: [...s.a], b: [...s.b], count: 0, target: s.count, bottleneck: s.bottleneck });
+        map.set(s.key, {
+          path: s.path,
+          cum: cumulative(s.path),
+          length: s.length,
+          count: 0,
+          target: s.count,
+          tone: s.tone,
+          bottleneck: s.bottleneck,
+          seed: (i + 1) * 997,
+        });
       }
-    }
+    });
     for (const [key, cur] of map) {
       if (!wanted.has(key)) cur.target = 0;
       cur.count = damp(cur.count, cur.target, 3, dt);
       if (cur.target === 0 && cur.count < 0.5) map.delete(key);
     }
 
+    const m = mesh.current;
+    if (!m) return;
     const t = state.clock.elapsedTime;
     let n = 0;
-    let m = 0;
-    let seed = 0;
     for (const cur of map.values()) {
-      const [ax, ay, az] = cur.a;
-      const [bx, by, bz] = cur.b;
-      const length = Math.hypot(bx - ax, bz - az);
-      const arc = Math.min(4, 0.8 + length * 0.05); // low, like conveyors
-      const dx = (bz - az) / (length || 1); // perpendicular on the floor
-      const dz = -(bx - ax) / (length || 1);
       const shown = Math.floor(cur.count);
       const total = Math.max(1, Math.round(cur.target || cur.count));
-      const mesh = cur.bottleneck ? accent.current : normal.current;
-      for (let i = 0; i < shown; i++) {
-        const idx = cur.bottleneck ? m : n;
-        if (idx >= CAPACITY || !mesh) break;
-        const r = hash(seed + i);
-        let u = (i / total + (t * SPEED) / Math.max(length, 1)) % 1;
+      const color = colors.get(cur.bottleneck ? "accent" : cur.tone)!;
+      for (let i = 0; i < shown && n < CAPACITY; i++) {
+        const r = hash(cur.seed + i);
+        let u = (i / total + (t * SPEED) / Math.max(cur.length, 1)) % 1;
         if (cur.bottleneck) u = 1 - (1 - u) * (1 - u); // they queue up before the step
-        const lift = 4 * u * (1 - u) * arc;
-        const side = (r - 0.5) * 1.4;
-        const up = (hash(seed + i + 7) - 0.5) * 0.6;
+        along(cur, u * cur.length, point);
+        const side = (r - 0.5) * 0.32; // a thin stream
         dummy.position.set(
-          ax + (bx - ax) * u + dx * side,
-          ay + (by - ay) * u + lift + up,
-          az + (bz - az) * u + dz * side,
+          point.x - point.dz * side,
+          FLOW_HEIGHT + (hash(cur.seed + i + 7) - 0.5) * 0.12,
+          point.z + point.dx * side,
         );
-        dummy.scale.setScalar(0.75 + r * 0.5);
+        dummy.scale.setScalar(0.8 + r * 0.4);
         dummy.updateMatrix();
-        mesh.setMatrixAt(idx, dummy.matrix);
-        if (cur.bottleneck) m++;
-        else n++;
+        m.setMatrixAt(n, dummy.matrix);
+        m.setColorAt(n, color);
+        n++;
       }
-      seed += 997;
     }
-    for (const [mesh, count] of [
-      [normal.current, n],
-      [accent.current, m],
-    ] as const) {
-      if (!mesh) continue;
-      mesh.count = Math.min(count, CAPACITY);
-      mesh.instanceMatrix.needsUpdate = true;
-    }
+    m.count = n;
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
   });
 
-  return (
-    <>
-      <instancedMesh ref={normal} args={[geometry, mats.normal, CAPACITY]} frustumCulled={false} />
-      <instancedMesh ref={accent} args={[geometry, mats.accent, CAPACITY]} frustumCulled={false} />
-    </>
-  );
+  return <instancedMesh ref={mesh} args={[geometry, material, CAPACITY]} frustumCulled={false} />;
 }

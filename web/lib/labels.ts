@@ -61,6 +61,28 @@ export const STATUS_LABEL: Record<VisualStatus, string> = {
   removing: "fjernes i denne runde",
 };
 
+/** Zone names in the GUI follow the zone's kind, whatever the name in the data. */
+export const ZONE_KIND_LABEL: Record<string, string> = {
+  raw_receipt: "Råvaremodtagelse",
+  production: "Produktionshal",
+  warehouse: "Lager",
+  analysis_lab: "Laboratorium",
+  utilities: "Forsyning",
+  office: "Kontor",
+  shipping: "Forsendelse",
+  other: "Øvrigt",
+};
+
+/** A zone's Danish name; zones of the same kind are numbered (Lager 1, Lager 2). */
+export function zoneName(
+  zone: { id: string; zone_kind: string },
+  zones: { id: string; zone_kind: string }[],
+): string {
+  const base = ZONE_KIND_LABEL[zone.zone_kind] ?? "Zone";
+  const same = zones.filter((z) => z.zone_kind === zone.zone_kind).map((z) => z.id).sort();
+  return same.length > 1 ? `${base} ${same.indexOf(zone.id) + 1}` : base;
+}
+
 export const UTILITY_LABEL: Record<string, string> = {
   power: "El",
   heat: "Varme",

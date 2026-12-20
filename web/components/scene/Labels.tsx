@@ -9,7 +9,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
 import { Vector3 } from "three";
 
-import { num, STATUS_LABEL } from "@/lib/labels";
+import { num, STATUS_LABEL, zoneName } from "@/lib/labels";
 import type { SceneLayout } from "@/lib/layout";
 import { visualStatus } from "@/lib/status";
 import { useView } from "@/lib/store";
@@ -68,7 +68,7 @@ export function LabelLayer({ manifest, layout }: { manifest: Manifest; layout: S
       {layout.zones.map((z) => (
         <div key={z.element.id} ref={register(`zone:${z.element.id}`)} className={styles.anchor}>
           <div className={styles.zoneLabel}>
-            <span>{z.element.name}</span>
+            <span>{zoneName(z.element, layout.zones.map((x) => x.element))}</span>
             <span className="mono">{num(z.element.area_m2)} m²</span>
           </div>
         </div>

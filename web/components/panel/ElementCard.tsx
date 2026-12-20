@@ -10,9 +10,11 @@ import {
   STATUS_LABEL,
   UTILITY_LABEL,
   UTILITY_UNIT,
+  zoneName,
 } from "@/lib/labels";
+import { lineNumbers, lineTone, TONE_COLOR, TONE_LABEL } from "@/lib/lines";
 import { visualStatus } from "@/lib/status";
-import type { Manifest, PlacedElement, RoundFile } from "@/lib/types";
+import type { Manifest, PlacedElement, RoundFile, ZoneElement } from "@/lib/types";
 
 import FigureRow from "./FigureRow";
 import styles from "./panel.module.css";
@@ -77,6 +79,11 @@ export default function ElementCard({
   if (!element) return null;
   const status = visualStatus(element, data);
   const state = data?.state;
+  const zones = manifest.elements.filter((e): e is ZoneElement => e.kind === "zone");
+  const zoneLabel = (id: string | null | undefined) => {
+    const zone = zones.find((z) => z.id === id);
+    return zone ? zoneName(zone, zones) : (id ?? "udendørs");
+  };
 
   if (element.kind === "machine") {
     const machine = state?.machines.find((m) => m.id === id);
@@ -91,6 +98,9 @@ export default function ElementCard({
       );
     }
     const dims = `${num(spec.width_m.value, 2)} × ${num(spec.depth_m.value, 2)} × ${num(spec.height_m.value, 2)}`;
+    const lineId = machine?.line_id ?? element.line_id;
+    const lineNo = lineId ? lineNumbers(data).get(lineId) : undefined;
+    const tone = lineTone(lineNo);
     return (
       <div className={styles.card}>
         <Header
@@ -100,6 +110,12 @@ export default function ElementCard({
           status={status}
           onBack={onBack}
         />
+        <p className={styles.line}>
+          <i style={{ background: TONE_COLOR[tone] }} />
+          <span>{lineNo ? TONE_LABEL[tone] : "Ingen linje (fælles udstyr)"}</span>
+          {lineId && <span className="mono muted">{lineId}</span>}
+          <span className="muted">· {zoneLabel(machine?.zone_id ?? element.zone_id)}</span>
+        </p>
         {derived && derived.short_of.length > 0 && (
           <p className={styles.note}>
             Mangler forsyning: {derived.short_of.map((k) => UTILITY_LABEL[k] ?? k).join(", ")}
@@ -130,10 +146,6 @@ export default function ElementCard({
           <dd className="mono">{dims} m</dd>
           <dt>ATEX</dt>
           <dd className="mono">{spec.atex_rating.replace("_", " ")}</dd>
-          <dt>Linje · zone</dt>
-          <dd className="mono">
-            {machine?.line_id ?? "–"} · {machine?.zone_id ?? element.zone_id}
-          </dd>
           <dt>Maskine · spec</dt>
           <dd className="mono">
             {id} · {spec.id}
@@ -155,6 +167,11 @@ export default function ElementCard({
           status={status}
           onBack={onBack}
         />
+        <p className={styles.line}>
+          <i style={{ background: TONE_COLOR.legacy }} />
+          <span>{TONE_LABEL.legacy}</span>
+          <span className="muted">· {zoneLabel(legacy?.zone_id ?? element.zone_id)}</span>
+        </p>
         <Milestones items={[["Fjernes", legacy?.removal_round]]} />
         <div className={styles.group}>
           <FigureRow
