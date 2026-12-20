@@ -400,14 +400,17 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
 
 `data/research_catalog/prices.yaml` holds a price basis per equipment category. It is shared across runs and kept in git.
 
-- **Categories.** Cleaning and calibration, grinding, steeping, pelleting incl. drying, coating, packing, palletizing, silos and buffers, utilities, the seed laboratory, and a hall per m².
+- **Categories.** Cleaning and calibration, grinding, steeping, pelleting incl. drying, coating, packing, palletizing, silos and buffers, utilities, the seed laboratory (explicitly X-ray/CT and multispectral seed imaging), and a hall per m².
 - **How it is built.** `ubs-agents build-price-catalog` researches it once, with one call per category (model, effort and web quota in the agent config). Each call looks for real numbers in:
   - contract values in EU public tenders (TED) and national tender sites,
   - asking prices on used-machine markets,
   - investments in seed plants published in annual reports and press releases.
+
+  A category is done only when the call has searched EU tenders (TED) and fetched and read at least one source, or has documented that nothing relevant exists. The task states this as a goal, not as a number of searches.
 - **What each category holds.** One or more priced items, each with a unit, a value, an interval [low, high], a confidence, the basis (how the sources lead to the value: currency, year, new or used, scaling) and the sources with what each gives. Sources must have been retrieved in the call. After a retry an unknown source is removed, and an item left without sources becomes low confidence. An item without sources is an estimate with low confidence.
 - `--dry-run` shows the worst case per category without calling the API. A category already in the file is kept unless `--redo` is given, so a stopped build continues where it stopped.
-- **How it is used.** The briefing shows the catalog. Research is for technical data only: agents do not search for prices. They price a decision as an estimate from its category, scaled to the item, with the catalog's interval and confidence (lower when they scale far), and name the category in the basis.
+- **Whole-plant benchmarks.** `whole_plant_benchmarks` holds what whole seed plants, or large parts of them, cost, with sources and a note on how far they compare (first: KWS Einbeck, EUR 51 million, 2019-2022). The team compares its total budget with them. They are kept by hand, and a build leaves them as they are.
+- **How it is used.** The briefing shows the catalog and the benchmarks. Research is for technical data only: agents do not search for prices. They price a decision as an estimate from its category, scaled to the item, with the catalog's interval and confidence (lower when they scale far), and name the category in the basis.
 - **UBS first.** A price UBS has answered replaces the catalog. The briefing lists answered UBS questions about prices or costs above the catalog.
 
 ### Estimates and the reserve

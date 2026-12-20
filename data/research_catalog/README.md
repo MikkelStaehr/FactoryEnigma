@@ -17,3 +17,5 @@ Entries can be corrected by hand: keep the format, and the next run uses the cor
 ## prices.yaml
 
 The price catalog (SPEC.md#price-catalog): a price basis per equipment category, built once with `ubs-agents build-price-catalog`. Each category has priced items with `item`, `unit`, `value`, `interval`, `confidence`, `basis` and `sources` (each `url` and what it `gives`). The team prices its decisions from it; a price UBS has answered comes first. It can be corrected by hand too.
+
+`whole_plant_benchmarks` (kept by hand) lists what whole seed plants cost, each with `value`, `unit`, `period`, what it `covers`, a `note` on how far it compares, and `sources`. The briefing shows them so the team can compare its total budget.

@@ -126,7 +126,9 @@ suppliers:
 # to data/research_catalog/prices.yaml. The team prices from it; research is technical only.
 price_catalog:
   model: claude-sonnet-5-5
-  effort: medium
+  # On medium the first build (20-12-2026) used 2 of 5 searches, no fetches and no tender
+  # search per category.
+  effort: high
   web_searches: 5                   # per category: tenders, used machines, investments
   web_fetches: 4
   max_tokens: 8000

@@ -284,3 +284,40 @@ def test_the_team_gets_the_price_catalog_in_its_briefing(tmp_path: Path, config)
     proposals = next(r for r in llm.requests if r.stage == "proposals")
     briefing = proposals.messages[0]["content"][0]["text"]
     assert "## Price catalog" in briefing and "pelleting line with dryer" in briefing
+
+
+def _benchmark() -> pc.WholePlantBenchmark:
+    return pc.WholePlantBenchmark(
+        id="kws_einbeck",
+        name="KWS sugar beet seed production, Einbeck (DE)",
+        value=51_000_000,
+        unit="EUR in total",
+        period="2019-2022",
+        covers="storage centre, treatment and packing, an additional pelleting plant.",
+        note="An expansion, not a greenfield plant.",
+        sources=[pc.PriceSource(url="https://www.kws.com/x", gives="EUR 51 million")],
+    )
+
+
+def test_whole_plant_benchmarks_survive_a_build_and_reach_the_briefing(
+    tmp_path: Path, capsys
+) -> None:
+    out = tmp_path / "prices.yaml"
+    pc.PriceCatalog(out, {"pelleting": _category()}, [_benchmark()]).save()
+    args = ["build-price-catalog", "--mock", "--out", str(out), "--runs-dir", str(tmp_path)]
+    assert main([*args, "--only", "pelleting", "--redo"]) == 0
+    capsys.readouterr()
+    catalog = pc.PriceCatalog.load(out)
+    assert [b.id for b in catalog.benchmarks] == ["kws_einbeck"]
+    assert catalog.categories["pelleting"].items[0].item == "Mock pelleting, one line"
+    text = pc.briefing_text(catalog)
+    assert "Whole-plant benchmarks" in text
+    assert "51,000,000 EUR in total (2019-2022)" in text and "https://www.kws.com/x" in text
+
+
+def test_the_task_states_when_a_category_is_done(config: AgentConfig) -> None:
+    lab = next(c for c in pc.CATEGORIES if c.id == "lab")
+    task = pc.task_text(lab, config)
+    assert "done only when you have searched EU tenders (TED) and fetched and read" in task
+    assert "documented that nothing relevant exists" in task
+    assert "X-ray or CT" in task and "multispectral" in task

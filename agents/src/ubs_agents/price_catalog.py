@@ -113,9 +113,12 @@ CATEGORIES: tuple[Category, ...] = (
     Category(
         "lab",
         "Seed laboratory",
-        "a seed quality laboratory: germination cabinets, seed counters, moisture "
-        "meters, sample dividers, seed imaging",
-        "EUR per instrument; EUR for a complete laboratory",
+        "a seed quality laboratory with an analysis room. Cover explicitly: X-ray or CT "
+        "imaging of seed (internal quality, e.g. empty or damaged seed) and multispectral "
+        "seed imaging (Videometer-like); also germination cabinets, seed counters, "
+        "moisture meters and sample dividers",
+        "EUR per instrument (one item for X-ray/CT, one for multispectral imaging); EUR for "
+        "a complete laboratory including both",
     ),
     Category(
         "building",
@@ -183,6 +186,22 @@ class PriceCategory(PriceCategorySubmission):
     model: str
 
 
+class WholePlantBenchmark(BaseModel):
+    """What a whole seed plant (or a large part of one) cost, to compare the team's total
+    budget with. Kept by hand in prices.yaml; a build of the categories leaves it as it is."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    name: str
+    value: float = Field(gt=0)
+    unit: str
+    period: str
+    covers: str  # what the amount bought
+    note: str = ""  # how far it compares with this plant
+    sources: list[PriceSource] = Field(min_length=1)
+
+
 def catalog_file(directory: Path) -> Path:
     """The price catalog in a research catalog directory."""
     return directory / PRICES_FILE
@@ -192,6 +211,7 @@ def catalog_file(directory: Path) -> Path:
 class PriceCatalog:
     path: Path  # the prices.yaml file
     categories: dict[str, PriceCategory] = field(default_factory=dict)
+    benchmarks: list[WholePlantBenchmark] = field(default_factory=list)
 
     @classmethod
     def load(cls, path: Path) -> PriceCatalog:
@@ -201,13 +221,20 @@ class PriceCatalog:
             for raw in data.get("categories", []):
                 category = PriceCategory.model_validate(raw)
                 catalog.categories[category.id] = category
+            catalog.benchmarks = [
+                WholePlantBenchmark.model_validate(raw)
+                for raw in data.get("whole_plant_benchmarks", [])
+            ]
         return catalog
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         order = {cid: i for i, cid in enumerate(CATEGORY_IDS)}
         ordered = sorted(self.categories.values(), key=lambda c: order.get(c.id, len(order)))
-        data = {"categories": [c.model_dump(mode="json") for c in ordered]}
+        data: dict[str, object] = {}
+        if self.benchmarks:
+            data["whole_plant_benchmarks"] = [b.model_dump(mode="json") for b in self.benchmarks]
+        data["categories"] = [c.model_dump(mode="json") for c in ordered]
         header = (
             "# Price catalog: a price basis per equipment category, built with\n"
             "# `ubs-agents build-price-catalog` (SPEC.md#price-catalog). Shared by all runs.\n"
@@ -246,6 +273,14 @@ def briefing_text(catalog: PriceCatalog, questions: QuestionsFile | None = None)
     if answers:
         lines.append("### Prices from UBS (they replace the catalog)")
         lines += [f"- {q.id}: {q.text} -> {q.answer}" for q in answers]
+    if catalog.benchmarks:
+        lines.append("### Whole-plant benchmarks: compare the team's total budget with them")
+        for b in catalog.benchmarks:
+            note = f" Note: {b.note}" if b.note else ""
+            lines.append(
+                f"- {b.name}: {_number(b.value)} {b.unit} ({b.period}). Covers: {b.covers}"
+                f"{note} Source: {b.sources[0].url}"
+            )
     if not catalog.categories:
         lines.append("- (empty: no price catalog built yet; estimate prices with a basis)")
         return "\n".join(lines)
@@ -297,6 +332,12 @@ Search in other languages too (German, Danish, Dutch, Polish, French), and fetch
 pages that give the numbers. You may use up to {searches} web searches and {fetches} web
 fetches.
 
+The category is done only when you have searched EU tenders (TED) and fetched and read at
+least one source, or when you have documented that nothing relevant exists. Search
+results and snippets are leads, not sources you have read. Work towards that, not
+towards a number of searches; while it is not done, keep searching and fetching until
+your searches and fetches are used up.
+
 Report 1-{max_items} items in `items`. Each item:
 - `item` and `unit`: what it prices, at what size, and in which unit;
 - `value`: the most likely price in EUR of 2026, and `interval` [low, high] that
@@ -307,8 +348,8 @@ Report 1-{max_items} items in `items`. Each item:
   or used, scaling by capacity, what is included);
 - `sources`: each a URL you retrieved in this call, with what it gives.
 When no source gives a usable number, still give your best estimate with confidence
-low, say why in `basis`, and list no sources. Say in `searched` what you searched for
-and did not find.
+low, say why in `basis`, and list no sources. Say in `searched` what you searched for in
+TED and elsewhere, which pages you fetched, and what you did not find.
 Call {tool} once."""
 
 
