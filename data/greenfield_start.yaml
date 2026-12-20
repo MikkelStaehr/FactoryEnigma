@@ -122,15 +122,17 @@ germination_holds:
   - after_stage: cleaning_calibration
     parallel: true
     hold_days: &hold_days
+      # UBS (Mikkel, 2026-12-20): the tests run in parallel and the lot stands still
+      # meanwhile, so the 14-day tests set a 14-day hold. Investments (faster tests,
+      # germination prediction) may reduce it later.
       value: 14
-      estimate: >-
-        TODO: confirm with LAB. Set by the 14-day tests run in parallel. May later be
-        reduced by investments (faster tests, germination prediction).
+      source: "SPEC.md#answers-from-ubs"
     basis: &hold_basis
       estimate: >-
-        TODO: confirm with LAB. The four tests run in parallel, so the 14-day tests set a
-        14-day hold. Tests are assumed after cleaning/calibration, grinding, steeping,
-        pelleting and coating, not after packing or palletizing.
+        The four tests run in parallel while the lot stands still (UBS, SPEC.md#answers-from-ubs).
+        TODO: confirm with LAB which transitions are tested: assumed after
+        cleaning/calibration, grinding, steeping, pelleting and coating, not after packing
+        or palletizing.
     tests: &germination_tests
       - name: germination_7d_a
         duration_days: &seven_days {value: 7, source: "SPEC.md#germination-tests"}
@@ -167,109 +169,112 @@ buffers: []
 utilities:
   units: []
 # Opening stock (sim_params.opening_stock_raw_t): pelleted seed from the campaign
-# before the game, in today's storage after pelleting, ready for coating. Mass is
-# 33 raw t x today's mass yields (0.85 x 0.9 x 3.0) = 75.735 t per lot.
+# before the game, in today's storage after pelleting, ready for coating. Each lot came
+# from 33 harvested t (intake_raw_t). Mass: 33 x today's yield to pelleting (0.49 x 0.82
+# x 0.55 x 0.90 = 19.9 %) x pelleting's 3.0 = 19.690 t. raw_t: 33 x 0.82 x 0.90 =
+# 24.354, the raw material left after today's process loss. Bought before the game, so
+# no purchase is booked for it.
 lots:
-  - {id: STOCK-001, tons: 75.735, raw_t: 33, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-002, tons: 75.735, raw_t: 33, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-003, tons: 75.735, raw_t: 33, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-004, tons: 75.735, raw_t: 33, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-005, tons: 75.735, raw_t: 33, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-006, tons: 75.735, raw_t: 33, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-007, tons: 75.735, raw_t: 33, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-008, tons: 75.735, raw_t: 33, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-009, tons: 75.735, raw_t: 33, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-010, tons: 75.735, raw_t: 33, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-011, tons: 75.735, raw_t: 33, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-012, tons: 75.735, raw_t: 33, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-013, tons: 75.735, raw_t: 33, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-014, tons: 75.735, raw_t: 33, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-015, tons: 75.735, raw_t: 33, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-016, tons: 75.735, raw_t: 33, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-017, tons: 75.735, raw_t: 33, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-018, tons: 75.735, raw_t: 33, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-019, tons: 75.735, raw_t: 33, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-020, tons: 75.735, raw_t: 33, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-021, tons: 75.735, raw_t: 33, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-022, tons: 75.735, raw_t: 33, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-023, tons: 75.735, raw_t: 33, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-024, tons: 75.735, raw_t: 33, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-025, tons: 75.735, raw_t: 33, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-026, tons: 75.735, raw_t: 33, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-027, tons: 75.735, raw_t: 33, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-028, tons: 75.735, raw_t: 33, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-029, tons: 75.735, raw_t: 33, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-030, tons: 75.735, raw_t: 33, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-031, tons: 75.735, raw_t: 33, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-032, tons: 75.735, raw_t: 33, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-033, tons: 75.735, raw_t: 33, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-034, tons: 75.735, raw_t: 33, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-035, tons: 75.735, raw_t: 33, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-036, tons: 75.735, raw_t: 33, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-037, tons: 75.735, raw_t: 33, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-038, tons: 75.735, raw_t: 33, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-039, tons: 75.735, raw_t: 33, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-040, tons: 75.735, raw_t: 33, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-041, tons: 75.735, raw_t: 33, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-042, tons: 75.735, raw_t: 33, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-043, tons: 75.735, raw_t: 33, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-044, tons: 75.735, raw_t: 33, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-045, tons: 75.735, raw_t: 33, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-046, tons: 75.735, raw_t: 33, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-047, tons: 75.735, raw_t: 33, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-048, tons: 75.735, raw_t: 33, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-049, tons: 75.735, raw_t: 33, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-050, tons: 75.735, raw_t: 33, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-051, tons: 75.735, raw_t: 33, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-052, tons: 75.735, raw_t: 33, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-053, tons: 75.735, raw_t: 33, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-054, tons: 75.735, raw_t: 33, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-055, tons: 75.735, raw_t: 33, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-056, tons: 75.735, raw_t: 33, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-057, tons: 75.735, raw_t: 33, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-058, tons: 75.735, raw_t: 33, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-059, tons: 75.735, raw_t: 33, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-060, tons: 75.735, raw_t: 33, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-061, tons: 75.735, raw_t: 33, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-062, tons: 75.735, raw_t: 33, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-063, tons: 75.735, raw_t: 33, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-064, tons: 75.735, raw_t: 33, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-065, tons: 75.735, raw_t: 33, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-066, tons: 75.735, raw_t: 33, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-067, tons: 75.735, raw_t: 33, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-068, tons: 75.735, raw_t: 33, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-069, tons: 75.735, raw_t: 33, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-070, tons: 75.735, raw_t: 33, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-071, tons: 75.735, raw_t: 33, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-072, tons: 75.735, raw_t: 33, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-073, tons: 75.735, raw_t: 33, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-074, tons: 75.735, raw_t: 33, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-075, tons: 75.735, raw_t: 33, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-076, tons: 75.735, raw_t: 33, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-077, tons: 75.735, raw_t: 33, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-078, tons: 75.735, raw_t: 33, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-079, tons: 75.735, raw_t: 33, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-080, tons: 75.735, raw_t: 33, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-081, tons: 75.735, raw_t: 33, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-082, tons: 75.735, raw_t: 33, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-083, tons: 75.735, raw_t: 33, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-084, tons: 75.735, raw_t: 33, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-085, tons: 75.735, raw_t: 33, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-086, tons: 75.735, raw_t: 33, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-087, tons: 75.735, raw_t: 33, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-088, tons: 75.735, raw_t: 33, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-089, tons: 75.735, raw_t: 33, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-090, tons: 75.735, raw_t: 33, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-091, tons: 75.735, raw_t: 33, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-092, tons: 75.735, raw_t: 33, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-093, tons: 75.735, raw_t: 33, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-094, tons: 75.735, raw_t: 33, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-095, tons: 75.735, raw_t: 33, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-096, tons: 75.735, raw_t: 33, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-097, tons: 75.735, raw_t: 33, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-098, tons: 75.735, raw_t: 33, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-099, tons: 75.735, raw_t: 33, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
-  - {id: STOCK-100, tons: 75.735, raw_t: 33, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-001, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-002, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-003, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-004, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-005, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-006, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-007, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-008, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-009, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-010, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-011, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-012, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-013, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-014, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-015, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-016, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-017, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-018, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-019, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-020, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-021, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-022, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-023, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-024, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-025, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-026, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-027, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-028, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-029, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-030, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-031, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-032, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-033, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-034, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-035, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-036, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-037, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-038, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-039, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-040, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-041, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-042, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-043, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-044, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-045, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-046, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-047, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-048, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-049, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-050, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-051, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-052, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-053, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-054, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-055, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-056, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-057, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-058, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-059, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-060, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-061, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-062, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-063, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-064, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-065, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-066, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-067, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-068, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-069, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-070, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-071, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-072, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-073, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-074, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-075, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-076, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-077, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-078, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-079, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-080, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-081, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-082, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-083, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-084, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-085, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-086, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-087, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-088, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-089, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-090, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-091, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-092, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-093, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-05, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-094, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-06, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-095, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-07, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-096, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-08, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-097, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-01, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-098, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-02, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-099, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-03, origin: FR, status: stored, stage: pelleting, needs_steeping: false}
+  - {id: STOCK-100, tons: 19.69, intake_raw_t: 33, raw_t: 24.354, genetic_line: GL-04, origin: IT, status: stored, stage: pelleting, needs_steeping: false}
 
 # Core team (SPEC.md#staff-and-wages). Hourly rates are the locked rates per wage class.
 staff:
@@ -298,8 +303,8 @@ sim_params:
     value: 3300
     estimate: >-
       TODO: confirm. Pelleted seed from the campaign before the game, waiting for
-      coating: one baseline campaign (3,300 t raw-equivalent). The STOCK-* lots below add
-      up to this (100 lots of 33 t raw seed).
+      coating: one baseline campaign (3,300 harvested t). The STOCK-* lots below add up to
+      this (100 lots from 33 harvested t each).
   arrival_share_by_month:
     8: {value: 0.30, estimate: "TODO: confirm harvest/delivery schedule from FR/IT."}
     9: {value: 0.35, estimate: "TODO: confirm harvest/delivery schedule from FR/IT."}
@@ -350,8 +355,6 @@ sim_params:
     value: 40
     estimate: "TODO: thousand-kernel weight of the finished pellet (real figure to come)."
   mass_yield:
-    cleaning_calibration: {value: 0.85, estimate: "TODO: share of raw mass kept after cleaning."}
-    grinding: {value: 0.90, estimate: "TODO: share of mass kept after grinding."}
     steeping: {value: 1.0, estimate: "TODO: steeping assumed mass-neutral after drying."}
     pelleting:
       value: 3.0
@@ -359,9 +362,36 @@ sim_params:
     coating: {value: 1.0, estimate: "TODO: coating mass assumed negligible."}
     packing: {value: 1.0, estimate: "Packing does not change mass."}
     palletizing: {value: 1.0, estimate: "Palletizing does not change mass."}
+  # Yield (SPEC.md#lot-quality). Cleaning and grinding keep at most what the raw material
+  # allows (inherent yield, not written off): 0.49 x 0.55 = 27 % of the harvested mass
+  # reaches pelleting at best. On top, each step loses a share of the good seed (process
+  # loss): today's plant 18 % and 10 %, which gives UBS's 20 %; new lines 5 % and 3 %
+  # unless their machines give a seed_reject_share.
+  inherent_yield_by_stage:
+    cleaning_calibration:
+      value: 0.49
+      estimate: >-
+        TODO (ask UBS, Q-023, Q-024): share of the harvested mass that cleaning and
+        calibration keep at best: sticks, stones, dirt, foreign seed, multigerm and
+        off-size seed go.
+    grinding:
+      value: 0.55
+      estimate: "TODO (ask UBS, Q-023, Q-024): share of the mass grinding keeps at best: the husk goes."
+  legacy_seed_loss_by_stage:
+    cleaning_calibration:
+      value: 0.18
+      estimate: >-
+        TODO (ask UBS, Q-023, Q-024): good seed today's cleaning and calibration lose to
+        imprecise sorting. With grinding's 10 % and the 27 % cap, today's plant gets 20 %
+        of the harvested raw material to pelleting (UBS, mundtligt, ubekræftet,
+        2026-12-20).
+    grinding: {value: 0.10, estimate: "TODO (ask UBS, Q-023, Q-024): good seed today's grinding breaks."}
+  seed_loss_by_stage:
+    cleaning_calibration: {value: 0.05, estimate: "TODO (ask UBS, Q-023): good seed a modern cleaning and calibration line loses."}
+    grinding: {value: 0.03, estimate: "TODO (ask UBS, Q-023): good seed a modern grinder breaks."}
   # Lot quality (SPEC.md#lot-quality): each raw batch gets a germination and a waste share
   # at intake, drawn around these means. Lots under the sales minimum at the test after
-  # coating are written off. Steps added later (pre-cleaning, optical sorting, priming)
+  # coating are stopped. Steps added later (pre-cleaning, optical sorting, priming)
   # keep their mass unless their machines give a mass yield.
   raw_germination_pct:
     value: 90
@@ -383,17 +413,43 @@ sim_params:
   waste_removal_by_stage:
     pre_cleaning: {value: 0.5, estimate: "TODO (ask UBS, Q-020): share of waste pre-cleaning removes."}
     cleaning_calibration: {value: 1.0, estimate: "TODO (ask UBS, Q-020): cleaning removes the rest of the waste."}
-  # Materials a step puts into a lot, EUR per raw ton. A lot sold books them as opex
-  # (materials); a lot stopped under the sales minimum is written off at the raw value
-  # plus them. Each lot's materials are booked once. Energy, staff and maintenance are
-  # opex when they happen, so they are not counted here.
-  materials_eur_per_raw_t:
-    pelleting: {value: 250, estimate: "TODO (ask UBS, Q-021): pelleting material (about 2 t per raw t) per raw ton, EUR."}
-    coating: {value: 140, estimate: "TODO (ask UBS, Q-021): seed treatment (coating chemicals) per raw ton, EUR."}
-    packing: {value: 35, estimate: "TODO (ask UBS, Q-021): packaging per raw ton, EUR."}
+  # Materials a step puts into a lot, EUR per ton of mass into the step. A lot sold books
+  # them as opex (materials); a lot stopped under the sales minimum books them as a
+  # write-off. Each lot's materials are booked once. Energy, staff and maintenance are
+  # opex when they happen, so they are not counted here. Converted from the earlier
+  # 250/140/35 EUR per raw t with the old yields, so a unit still carries about 0.74 EUR.
+  materials_eur_per_t:
+    pelleting: {value: 327, estimate: "TODO (ask UBS, Q-021): pelleting material per t of seed pelleted, EUR."}
+    coating: {value: 61, estimate: "TODO (ask UBS, Q-021): seed treatment (coating chemicals) per t of pellets, EUR."}
+    packing: {value: 15, estimate: "TODO (ask UBS, Q-021): packaging per t of pellets, EUR."}
+  # Raw material purchases (SPEC.md#raw-material-purchases): booked as raw material when
+  # a lot enters processing, at its genetic line's price per harvested ton (UBS: the
+  # price depends on the genetics). The line prices were drawn once around the mean.
+  raw_purchase_eur_per_t:
+    value: 3000
+    estimate: >-
+      TODO (ask UBS, Q-022): mean purchase price of a harvested ton of raw seed, EUR. If
+      1,000,000 DKK/t is the sales value of a ton of usable seed, a harvested ton gives
+      about 26,700 EUR of seed at today's 20 % yield: 3,000 EUR is 11 % of that, and about
+      6,000 EUR per ha to a grower who harvests 2 t per ha.
+  raw_purchase_sd_share:
+    value: 0.2
+    estimate: >-
+      TODO (ask UBS, Q-022): spread (standard deviation) of the purchase price between
+      genetic lines, as a share of the mean: the price follows the parent line's seed
+      yield per ha, which differs by roughly a fifth between lines.
+  raw_purchase_eur_per_t_by_line:
+    GL-01: {value: 3190, estimate: "TODO (ask UBS, Q-022): purchase price of GL-01 per harvested t, EUR, drawn at scenario start around 3,000 with sd 20 %."}
+    GL-02: {value: 1870, estimate: "TODO (ask UBS, Q-022): purchase price of GL-02 per harvested t, EUR, drawn at scenario start around 3,000 with sd 20 %."}
+    GL-03: {value: 3750, estimate: "TODO (ask UBS, Q-022): purchase price of GL-03 per harvested t, EUR, drawn at scenario start around 3,000 with sd 20 %."}
+    GL-04: {value: 2660, estimate: "TODO (ask UBS, Q-022): purchase price of GL-04 per harvested t, EUR, drawn at scenario start around 3,000 with sd 20 %."}
+    GL-05: {value: 2940, estimate: "TODO (ask UBS, Q-022): purchase price of GL-05 per harvested t, EUR, drawn at scenario start around 3,000 with sd 20 %."}
+    GL-06: {value: 4470, estimate: "TODO (ask UBS, Q-022): purchase price of GL-06 per harvested t, EUR, drawn at scenario start around 3,000 with sd 20 %."}
+    GL-07: {value: 2580, estimate: "TODO (ask UBS, Q-022): purchase price of GL-07 per harvested t, EUR, drawn at scenario start around 3,000 with sd 20 %."}
+    GL-08: {value: 2540, estimate: "TODO (ask UBS, Q-022): purchase price of GL-08 per harvested t, EUR, drawn at scenario start around 3,000 with sd 20 %."}
   legacy_energy_kwh_per_t:
     value: 60
-    estimate: "TODO: today's plant energy per raw ton, all steps together."
+    estimate: "TODO: today's plant energy per harvested raw ton, all steps together."
   legacy_maintenance_eur_per_t:
     value: 15
-    estimate: "TODO: today's maintenance cost per raw ton, all steps together."
+    estimate: "TODO: today's maintenance cost per harvested raw ton, all steps together."

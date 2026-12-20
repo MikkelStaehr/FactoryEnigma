@@ -29,8 +29,9 @@ from ubs_sim.enums import (
     FlowStage,
     LotStatus,
     MachineStatus,
+    OpexCategory,
 )
-from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, TOTAL_ROUNDS, raw_material_eur_per_t
+from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, TOTAL_ROUNDS
 
 MONTHS = "January February March April May June July August September October November December"
 
@@ -74,9 +75,9 @@ def state_summary(state: FactoryState, reserve_shares: dict[str, float] | None =
             f"(round {cutoff_round}, intake cutoff {state.intake_cutoff_days(c)} days)."
         )
     lines.append(
-        f"- Raw seed is worth {_eur(raw_material_eur_per_t())} per ton (1,000,000 DKK). Seed "
-        "not pelleted when the next campaign's seed starts to arrive (August) is written off "
-        "at that value."
+        "- Raw seed is bought per harvested ton at its genetic line's price (see Yield and "
+        "raw seed). Seed not pelleted when the next campaign's seed starts to arrive "
+        "(August) is lost: it was bought already and gives no units."
     )
 
     budget = state.ledger.capex_budget
@@ -107,7 +108,7 @@ def state_summary(state: FactoryState, reserve_shares: dict[str, float] | None =
         lines.append(f"- {s.id}: {s.role.value} ({center}{extra})")
 
     specs = {s.id: s for s in state.machine_catalog}
-    lines += ["", *flow_text(state)]
+    lines += ["", *flow_text(state), "", *yield_text(state)]
     lines += [
         "",
         "### Process steps",
@@ -258,7 +259,10 @@ def flow_text(state: FactoryState) -> list[str]:
     p = state.sim_params
     materials = ", ".join(
         f"{stage.value} {figure.value:g}"
-        for stage, figure in sorted(p.materials_eur_per_raw_t.items(), key=lambda kv: kv[0].order)
+        for stage, figure in sorted(p.materials_eur_per_t.items(), key=lambda kv: kv[0].order)
+    )
+    inherent = " and ".join(
+        s.value for s in sorted(p.inherent_yield_by_stage, key=lambda s: s.order)
     )
     return [
         "### Flow and lot quality",
@@ -270,16 +274,72 @@ def flow_text(state: FactoryState) -> list[str]:
         f"- Raw seed at intake (estimates): germination {p.raw_germination_pct.value:g} % "
         f"(sd {p.raw_germination_sd_pct.value:g}), waste {p.raw_waste_share.value:.0%} of the "
         f"mass (sd {p.raw_waste_sd.value:.0%}). Every germination test checks the lot: one "
-        f"under {p.min_sales_germination_pct.value:g} % is stopped there and written off at "
-        "the raw material value plus the materials it carries. Seed a step sorts out counts "
-        "as lost raw material too.",
-        f"- Materials (estimates, EUR per raw t, Q-021): {materials}. A lot carries them from "
-        "the steps it goes through. They are opex in the round it is sold (so in cost per "
-        "unit), or part of its write-off when it is stopped; never both.",
-        f"- Stopped so far, by the step after which the test stopped them: {stops_text(state)}.",
+        f"under {p.min_sales_germination_pct.value:g} % is stopped there: its raw seed was "
+        "bought already and gives no units, and the materials it carries are written off.",
+        f"- Materials (estimates, EUR per t of mass into the step, Q-021): {materials}. A lot "
+        "carries them from the steps it goes through. They are opex in the round it is sold "
+        "(so in cost per unit), or its write-off when it is stopped; never both.",
+        f"- Stopped so far, by the step after which the test stopped them (raw t; their "
+        f"purchase and materials, lost): {stops_text(state)}.",
         "- A machine spec may give mass_yield, seed_reject_share, waste_removal_share and "
         "germination_effect_pts (Figures, from its datasheet); a line without them keeps the "
-        "step's default (its mass yield; no rejects, no effect on germination).",
+        "step's default (its mass yield; no rejects, no effect on germination). At "
+        f"{inherent} the raw material sets the mass yield, so a machine's mass_yield does not "
+        "apply there; its seed_reject_share is the share of the good seed the line loses.",
+    ]
+
+
+def yield_text(state: FactoryState) -> list[str]:
+    """Yield to pelleting against the cap the raw material sets, and what lost seed costs
+    per genetic line (SPEC.md#lot-quality, SPEC.md#raw-material-purchases)."""
+    p = state.sim_params
+    stages = sorted(p.inherent_yield_by_stage, key=lambda s: s.order)
+    pellet = p.stage_yield(FlowStage.PELLETING)
+
+    def losses(legacy: bool) -> str:
+        return ", ".join(f"{s.value} {p.seed_loss(s, legacy):.0%}" for s in stages)
+
+    def mass_after(loss: dict[FlowStage, float]) -> list[float]:
+        out, mass = [], 1.0
+        for s in stages:
+            mass *= p.line_yield(s, loss[s])
+            out.append(mass)
+        return [*out, mass * pellet]
+
+    today = mass_after({s: p.seed_loss(s, legacy=True) for s in stages})
+    new = mass_after({s: p.seed_loss(s, legacy=False) for s in stages})
+    cap = mass_after(dict.fromkeys(stages, 0.0))
+    steps = [*(s.value for s in stages), "pelleting"]
+    masses = "; ".join(
+        f"after {name} {a:.2f} / {b:.2f} / {c:.2f}"
+        for name, a, b, c in zip(steps, today, new, cap, strict=True)
+    )
+    units = [m[-1] * p.units_per_t for m in (today, new, cap)]
+    prices = sorted(p.raw_purchase_eur_per_t_by_line.items(), key=lambda kv: -kv[1].value)
+    per_line = ", ".join(
+        f"{line} {f.value:,.0f} ({f.value / units[0]:.1f} / {f.value / units[2]:.1f})"
+        for line, f in prices
+    )
+    inherent = ", ".join(f"{s.value} {p.inherent_yield(s):.0%}" for s in stages)
+    return [
+        "### Yield and raw seed",
+        "- Yield to pelleting = seed mass into pelleting / harvested raw t. The raw material "
+        f"allows at most {p.yield_cap:.1%}: {inherent} of the mass at best (estimates, Q-023, "
+        "Q-024). That inherent loss (sticks, stones, dirt, foreign seed, multigerm, off-size "
+        "seed, husk) is expected and costs nothing extra.",
+        "- Process loss: the share of the good seed a step loses on top. Today's plant: "
+        f"{losses(True)}, so {p.yield_to_pelleting(True):.1%} reaches pelleting (UBS: about "
+        f"20 %). New lines without a datasheet figure: {losses(False)}, so "
+        f"{p.yield_to_pelleting(False):.1%}. A machine's seed_reject_share replaces the default.",
+        "- Mass per harvested t, today / new lines / cap (size new lines by it: their capacity "
+        f"is t/h of input mass): {masses}. Units per harvested t: "
+        f"{units[0]:.0f} / {units[1]:.0f} / {units[2]:.0f}.",
+        "- Raw seed is bought per harvested t at its genetic line's price (estimates, Q-022), "
+        "booked as raw material when a lot enters its first process step, or at the end of "
+        "its campaign if it never does. Seed lost later (process loss, stopped, not pelleted "
+        "in time) is not booked again: it gives no units, so its price is wasted. Price per "
+        "harvested t, dearest first, with the raw material per unit sold today / at the cap "
+        f"(EUR): {per_line}.",
     ]
 
 
@@ -288,15 +348,16 @@ def _pct(value: float | None) -> str:
 
 
 def stops_text(state: FactoryState) -> str:
-    """Lots stopped under the sales minimum in all rounds so far, by step, flow order."""
-    value = raw_material_eur_per_t()
+    """Lots stopped under the sales minimum in all rounds so far, by step, flow order,
+    with what they cost and gave nothing for: their raw seed's purchase and materials."""
+    p = state.sim_params
     by_stage: dict[FlowStage, list[float]] = {}
     for lot in state.lots:
         if lot.stopped_after is not None:
             entry = by_stage.setdefault(lot.stopped_after, [0, 0.0, 0.0])
             entry[0] += 1
             entry[1] += lot.raw_t
-            entry[2] += lot.raw_t * value + lot.materials_eur
+            entry[2] += lot.raw_t * p.raw_price(lot.genetic_line) + lot.materials_eur
     return (
         "; ".join(
             f"after {stage.value} {int(n)} lot(s), {t:,.1f} raw t, {_eur(eur)}"
@@ -314,10 +375,12 @@ def report_summary(report: RoundReport | None) -> str:
         f"## Last month: round {report.round} ({month_name(report.round)}, year {report.year})",
         f"- Raw seed finished in pelleting (campaign measure): {report.campaign_tons_raw:,.0f} t; "
         f"raw arrived {report.raw_arrived_t:,.0f} t; raw waiting {report.raw_waiting_t:,.0f} t; "
-        f"written off {report.raw_written_off_t:,.0f} t.",
+        f"raw seed lost {report.raw_written_off_t:,.0f} t (bought already; gives no units).",
         f"- Sold {e.tons_sold:,.0f} t ({e.units_sold:,.0f} units); cost per unit "
         f"{'-' if e.cost_per_unit_eur is None else f'EUR {e.cost_per_unit_eur:.2f}'}.",
-        f"- Opex {_eur(e.opex_eur)}, capex {_eur(e.capex_eur)}, depreciation "
+        f"- Opex {_eur(e.opex_eur)} (raw seed bought "
+        f"{_eur(e.opex_by_category.get(OpexCategory.RAW_MATERIAL, 0.0))}), capex "
+        f"{_eur(e.capex_eur)}, depreciation "
         f"{_eur(e.depreciation_eur)}, budget left {_eur(e.capex_budget_remaining_eur)}.",
         f"- Bottleneck: {report.bottleneck.value if report.bottleneck else 'none'}; "
         f"lots in germination hold: {report.lots_in_hold}; blocked hours: "
@@ -326,6 +389,7 @@ def report_summary(report: RoundReport | None) -> str:
     ]
     q = report.quality
     sorted_out = ", ".join(f"{s.value} {t:,.1f} t" for s, t in q.sorted_out_raw_t.items())
+    to_pelleting = "-" if q.yield_to_pelleting is None else f"{q.yield_to_pelleting:.1%}"
     stopped = "; ".join(
         f"after {stage.value} {s.lots} lot(s), {s.raw_t:,.1f} raw t, {_eur(s.eur)}"
         for stage, s in q.stopped.items()
@@ -335,7 +399,8 @@ def report_summary(report: RoundReport | None) -> str:
         f"lots in the plant {_pct(q.stock_germination_pct)}; waste in the plant "
         f"{'-' if q.stock_waste_share is None else f'{q.stock_waste_share:.1%}'}; stopped "
         f"under the sales minimum ({q.min_sales_germination_pct:g} %): {stopped or 'none'}; "
-        f"sorted out: {sorted_out or 'none'}."
+        f"process loss (good seed lost, raw t): {sorted_out or 'none'}; yield to pelleting "
+        f"{to_pelleting} (cap {q.yield_cap:.1%})."
     )
     running = [s for s in report.steps if s.scheduled_hours > 0]
     if running:

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Self
+import math
+import random
+from typing import Any, Self
 
 from pydantic import Field, model_validator
 
@@ -73,17 +75,95 @@ def _waste_removal_by_stage() -> dict[FlowStage, Figure]:
 
 
 def _materials_value() -> dict[FlowStage, Figure]:
-    """Materials a step puts into a lot, per raw ton: opex when the lot is sold, part of
-    the write-off when it is stopped."""
+    """Materials a step puts into a lot, EUR per ton of mass into the step: opex when the
+    lot is sold or stopped."""
     values = {
-        FlowStage.PELLETING: (250, "pelleting material (about 2 t per raw t)"),
-        FlowStage.COATING: (140, "seed treatment (coating chemicals)"),
-        FlowStage.PACKING: (35, "packaging"),
+        FlowStage.PELLETING: (327, "pelleting material per t of seed pelleted"),
+        FlowStage.COATING: (61, "seed treatment (coating chemicals) per t of pellets"),
+        FlowStage.PACKING: (15, "packaging per t of pellets"),
     }
     return {
-        stage: _estimate(value, f"{what} per raw ton, EUR (Q-021).")
+        stage: _estimate(
+            value,
+            f"{what}, EUR; from the earlier 250/140/35 EUR per raw t with the old yields, "
+            "so a unit still carries about 0.74 EUR (Q-021).",
+        )
         for stage, (value, what) in values.items()
     }
+
+
+# Yield (SPEC.md#lot-quality). Defaults, so older states load.
+def _inherent_yield() -> dict[FlowStage, Figure]:
+    """Share of the mass a step keeps at best, set by the raw material, not the
+    equipment. Their product is the yield cap."""
+    return {
+        FlowStage.CLEANING_CALIBRATION: _estimate(
+            0.49,
+            "share of the harvested mass that cleaning and calibration keep at best: sticks, "
+            "stones, dirt, foreign seed, multigerm and off-size seed go (Q-023, Q-024).",
+        ),
+        FlowStage.GRINDING: _estimate(
+            0.55, "share of the mass grinding keeps at best: the husk goes (Q-023, Q-024)."
+        ),
+    }
+
+
+def _legacy_seed_loss() -> dict[FlowStage, Figure]:
+    """Share of the good seed today's plant loses per step (process loss)."""
+    return {
+        FlowStage.CLEANING_CALIBRATION: _estimate(
+            0.18,
+            "good seed today's cleaning and calibration lose to imprecise sorting. With "
+            "grinding's 10 % and the 27 % cap, today's plant gets 20 % of the harvested raw "
+            "material to pelleting (UBS, mundtligt, ubekræftet, 2026-12-20; Q-023, Q-024).",
+        ),
+        FlowStage.GRINDING: _estimate(0.10, "good seed today's grinding breaks (Q-023, Q-024)."),
+    }
+
+
+def _seed_loss() -> dict[FlowStage, Figure]:
+    """Share of the good seed a new line loses per step when its machines give none."""
+    return {
+        FlowStage.CLEANING_CALIBRATION: _estimate(
+            0.05, "good seed a modern cleaning and calibration line loses (Q-023)."
+        ),
+        FlowStage.GRINDING: _estimate(0.03, "good seed a modern grinder breaks (Q-023)."),
+    }
+
+
+# Raw material purchases (SPEC.md#raw-material-purchases). Defaults, so older states load.
+def _raw_purchase() -> Figure:
+    return _estimate(
+        3000,
+        "mean purchase price of a harvested ton of raw seed, EUR (Q-022). If 1,000,000 "
+        "DKK/t is the sales value of a ton of usable seed, a harvested ton gives about "
+        "26,700 EUR of seed at today's 20 % yield: 3,000 EUR is 11 % of that, and about "
+        "6,000 EUR per ha to a grower who harvests 2 t per ha.",
+    )
+
+
+def _raw_purchase_sd() -> Figure:
+    return _estimate(
+        0.2,
+        "spread (standard deviation) of the purchase price between genetic lines, as a "
+        "share of the mean: the price follows the parent line's seed yield per ha, which "
+        "differs by roughly a fifth between lines (Q-022).",
+    )
+
+
+def drawn_raw_prices(lines: list[str], mean: float, sd_share: float) -> dict[str, float]:
+    """Genetic lines' purchase prices per harvested ton, drawn once around the mean.
+
+    Each line's factor is drawn from a normal distribution (1, ``sd_share``), fixed per
+    line so a scenario gives every run the same prices, and cut at 0.5 and 1.5. The
+    factors are then scaled so the lines average ``mean``, and prices rounded to 10 EUR.
+    """
+    factors = {
+        line: min(1.5, max(0.5, random.Random(f"raw-price:{line}").gauss(1.0, sd_share)))
+        for line in lines
+    }
+    scale = len(factors) / sum(factors.values()) if factors else 1.0
+    return {line: round(mean * f * scale, -1) for line, f in factors.items()}
 
 
 def _overrun_max_share() -> Figure:
@@ -157,7 +237,8 @@ class SimParams(SimModel):
     extraction_kwh_per_1000_m3: NonNegativeFigure
     storage_eur_per_t_month: NonNegativeFigure
     pellet_tkw_g: PositiveFigure  # thousand-kernel weight of the finished pellet
-    mass_yield: dict[FlowStage, PositiveFigure]  # output t / input t per process step
+    # Output t / input t of the process steps without an inherent yield (below)
+    mass_yield: dict[FlowStage, PositiveFigure]
 
     # Lot quality (SPEC.md#lot-quality): each raw batch gets a germination and a waste
     # share at intake, drawn around these means; lots below the minimum are not sold.
@@ -169,18 +250,48 @@ class SimParams(SimModel):
     waste_removal_by_stage: dict[FlowStage, ShareFigure] = Field(
         default_factory=_waste_removal_by_stage
     )
-    # EUR per raw ton of materials a step puts into a lot (pelleting material, seed
-    # treatment, packaging). The lot carries them until it leaves the plant: a lot sold
-    # books them as opex (materials), a lot stopped below the sales minimum is written
-    # off at the raw value plus them. Each lot's materials are booked once. Energy, staff
-    # and maintenance are opex when they happen, so they are not counted here.
-    materials_eur_per_raw_t: dict[FlowStage, NonNegativeFigure] = Field(
+    # Yield (SPEC.md#lot-quality). The raw material sets the most a step can keep
+    # (inherent yield; their product is the yield cap). On top, each step loses a share
+    # of the good seed (process loss): today's plant more, new lines less. A machine's
+    # seed_reject_share replaces the new lines' default.
+    inherent_yield_by_stage: dict[FlowStage, ShareFigure] = Field(default_factory=_inherent_yield)
+    legacy_seed_loss_by_stage: dict[FlowStage, ShareFigure] = Field(
+        default_factory=_legacy_seed_loss
+    )
+    seed_loss_by_stage: dict[FlowStage, ShareFigure] = Field(default_factory=_seed_loss)
+    # EUR per ton of mass into the step of the materials it puts into a lot (pelleting
+    # material, seed treatment, packaging). The lot carries them until it leaves the
+    # plant, then they are booked once: as materials when it is sold, as a write-off
+    # when it is stopped. Energy, staff and maintenance are opex when they happen.
+    materials_eur_per_t: dict[FlowStage, NonNegativeFigure] = Field(
         default_factory=_materials_value
     )
 
+    # Raw material purchases (SPEC.md#raw-material-purchases): the price of a harvested
+    # ton per genetic line. A line without a price gets one drawn around the mean.
+    raw_purchase_eur_per_t: NonNegativeFigure = Field(default_factory=_raw_purchase)
+    raw_purchase_sd_share: NonNegativeFigure = Field(default_factory=_raw_purchase_sd)
+    raw_purchase_eur_per_t_by_line: dict[str, NonNegativeFigure] = Field(default_factory=dict)
+
     # Legacy black box (SPEC.md#legacy-equipment)
-    legacy_energy_kwh_per_t: NonNegativeFigure  # per raw t through the whole plant
-    legacy_maintenance_eur_per_t: NonNegativeFigure  # per raw t through the whole plant
+    legacy_energy_kwh_per_t: NonNegativeFigure  # per harvested raw t through the whole plant
+    legacy_maintenance_eur_per_t: NonNegativeFigure  # per harvested raw t, whole plant
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate(cls, data: Any) -> Any:
+        """States saved before the yield model: materials were per raw ton, and cleaning
+        and grinding had a plain mass yield. Both are replaced by the defaults."""
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        data.pop("materials_eur_per_raw_t", None)
+        if "inherent_yield_by_stage" not in data and isinstance(data.get("mass_yield"), dict):
+            inherent = {str(stage) for stage in _inherent_yield()}
+            data["mass_yield"] = {
+                k: v for k, v in data["mass_yield"].items() if str(k) not in inherent
+            }
+        return data
 
     @model_validator(mode="after")
     def _check_params(self) -> Self:
@@ -195,28 +306,86 @@ class SimParams(SimModel):
         supply = sum(f.value for f in self.raw_supply_t_by_campaign.values())
         if supply > 0 and abs(total - 1) > _SHARE_TOLERANCE:
             raise ValueError(f"arrival shares must sum to 1, got {total:g}")
-        missing = sorted(s.value for s in LOCKED_STAGES - set(self.mass_yield))
+        inherent = set(self.inherent_yield_by_stage)
+        missing = sorted(s.value for s in LOCKED_STAGES - set(self.mass_yield) - inherent)
         if missing:
-            raise ValueError(f"mass_yield must cover every locked process step; missing {missing}")
-        extra = sorted(s.value for s in set(self.mass_yield) - LINE_STAGES)
-        if extra:
-            raise ValueError(f"mass_yield is for process steps; not {extra}")
+            raise ValueError(
+                "mass_yield and inherent_yield_by_stage must cover every locked process "
+                f"step; missing {missing}"
+            )
+        both = sorted(s.value for s in set(self.mass_yield) & inherent)
+        if both:
+            raise ValueError(f"a step has a mass_yield or an inherent yield, not both: {both}")
+        for name, stages in (
+            ("mass_yield", set(self.mass_yield)),
+            ("inherent_yield_by_stage", inherent),
+            ("legacy_seed_loss_by_stage", set(self.legacy_seed_loss_by_stage)),
+            ("seed_loss_by_stage", set(self.seed_loss_by_stage)),
+        ):
+            extra = sorted(s.value for s in stages - LINE_STAGES)
+            if extra:
+                raise ValueError(f"{name} is for process steps; not {extra}")
         if self.shift_start_hour.value >= 24:
             raise ValueError("shift_start_hour must be < 24")
         missing_conf = [c for c in CONFIDENCES if c not in self.price_overrun_probability]
         if missing_conf:
             raise ValueError(f"price_overrun_probability needs a share for {missing_conf}")
+        mean, sd = self.raw_purchase_eur_per_t.value, self.raw_purchase_sd_share.value
+        missing_lines = [
+            g for g in self.genetic_lines if g not in self.raw_purchase_eur_per_t_by_line
+        ]
+        for line, price in drawn_raw_prices(missing_lines, mean, sd).items():
+            self.raw_purchase_eur_per_t_by_line[line] = Figure(
+                value=price,
+                estimate=f"TODO (ask UBS, Q-022): purchase price of {line} per harvested t, "
+                f"EUR, drawn at scenario start around {mean:,.0f} with sd {sd:.0%}.",
+            )
         return self
 
     def stage_yield(self, stage: FlowStage) -> float:
-        """A step's mass yield when its machines give none (an added step: 1)."""
+        """A step's mass yield when its machines give none (an added step: 1). For a
+        step with an inherent yield, see line_yield."""
         figure = self.mass_yield.get(stage)
         if figure is not None:
             return figure.value
         return 1.0
 
+    def inherent_yield(self, stage: FlowStage) -> float | None:
+        figure = self.inherent_yield_by_stage.get(stage)
+        return figure.value if figure is not None else None
+
+    def seed_loss(self, stage: FlowStage, legacy: bool) -> float:
+        """Default process loss: the share of the good seed a step loses."""
+        losses = self.legacy_seed_loss_by_stage if legacy else self.seed_loss_by_stage
+        figure = losses.get(stage)
+        return figure.value if figure is not None else 0.0
+
+    def line_yield(self, stage: FlowStage, loss: float) -> float:
+        """Mass yield of a line that loses ``loss`` of the good seed: the inherent yield
+        times what it keeps, or the step's mass yield where the raw material sets none."""
+        inherent = self.inherent_yield(stage)
+        return inherent * (1 - loss) if inherent is not None else self.stage_yield(stage)
+
+    @property
+    def yield_cap(self) -> float:
+        """The most of a harvested ton's mass that can reach pelleting."""
+        return math.prod(f.value for f in self.inherent_yield_by_stage.values())
+
+    def yield_to_pelleting(self, legacy: bool) -> float:
+        """Share of a harvested ton's mass that reaches pelleting with the default losses."""
+        return math.prod(
+            f.value * (1 - self.seed_loss(stage, legacy))
+            for stage, f in self.inherent_yield_by_stage.items()
+        )
+
+    def raw_price(self, line: str) -> float:
+        """Purchase price of a harvested ton of the genetic line, EUR."""
+        figure = self.raw_purchase_eur_per_t_by_line.get(line)
+        return figure.value if figure is not None else self.raw_purchase_eur_per_t.value
+
     def materials_value(self, stage: FlowStage) -> float:
-        figure = self.materials_eur_per_raw_t.get(stage)
+        """EUR per ton of mass into the step."""
+        figure = self.materials_eur_per_t.get(stage)
         return figure.value if figure is not None else 0.0
 
     def stage_waste_removal(self, stage: FlowStage) -> float:

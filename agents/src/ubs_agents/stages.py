@@ -312,7 +312,9 @@ Propose the decisions this round that fall within your responsibility. You may u
   not propose an order yet.
 - A machine spec may also give what the machine does to the lot, from its datasheet:
   `mass_yield`, `seed_reject_share`, `waste_removal_share`, `germination_effect_pts`.
-  Leave them out when no source gives them: the step's default then applies.
+  Leave them out when no source gives them: the step's default then applies. In cleaning
+  and grinding the raw material sets the mass yield, so give `seed_reject_share` there:
+  the share of the good seed the machine loses (see Yield and raw seed in the briefing).
 - If nothing in your area needs deciding now, submit no proposals and say why in `concerns`.
 - Put questions you could not answer in `questions`.
 Call submit_proposals once."""

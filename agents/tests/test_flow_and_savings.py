@@ -152,10 +152,11 @@ def test_the_briefing_shows_the_flow_and_lot_quality(tmp_path, config) -> None:
     assert "priming (after steeping, for all lots)" in text
     assert "before that step's germination test" in text
     assert "one under 80 % is stopped there" in text
-    assert "Materials (estimates, EUR per raw t, Q-021): pelleting 250, coating 140, " in text
-    assert "coating 140, packing 35. A lot carries them" in text
+    assert "Materials (estimates, EUR per t of mass into the step, Q-021): pelleting 327, " in text
+    assert "coating 61, packing 15. A lot carries them" in text
     assert "opex in the round it is sold (so in cost per unit)" in text
-    assert "Stopped so far, by the step after which the test stopped them: none." in text
+    assert "At cleaning_calibration and grinding the raw material sets the mass yield" in text
+    assert "lost): none." in text
     assert "optical_sorting (campaign step; added step, no legacy)" in deadlines_text(state)
 
     orchestrator, _, llm = make_orchestrator(tmp_path, config)
@@ -170,6 +171,7 @@ def test_month_log_reports_quality(tmp_path, config: AgentConfig) -> None:
     orchestrator.start(SCENARIO, rounds=1, seed=1, max_usd=20, run_id="q-log")
     log = (tmp_path / "runs" / "q-log" / "log" / "round_01.md").read_text()
     assert "Kvalitet: spireevne solgt" in log and "stoppet under salgsminimum (80 %)" in log
+    assert "procestab 0.0 t · udbytte til pillering - (loft 27.0 %)" in log
 
 
 def test_the_briefing_shows_where_lots_were_stopped() -> None:
@@ -185,3 +187,7 @@ def test_the_briefing_shows_where_lots_were_stopped() -> None:
     )
     assert stops_text(state).startswith("after cleaning_calibration ")
     assert "raw t, EUR" in stops_text(state)
+    # Today's plant loses good seed in cleaning; the summary shows it and the yield cap.
+    summary = report_summary(report)
+    assert "process loss (good seed lost, raw t): cleaning_calibration " in summary
+    assert "(cap 27.0%)" in summary and "raw seed bought EUR " in summary

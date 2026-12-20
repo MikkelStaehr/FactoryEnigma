@@ -73,10 +73,21 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
 - **Built since run 1** (not yet tried against the API):
   - **Lot quality:** a germination and a waste share per raw batch; machine specs may give their mass yield, sorted-out seed, waste removal and germination effect.
   - **Optional steps:** `pre_cleaning`, `optical_sorting` and `priming`, added with `add_process_step` at a chosen place (`after`). Optical sorting can stand after grinding or after cleaning. An added step stands before the germination test of the step it follows.
-  - **The germination check at every test:** a lot below the sales minimum is stopped at the first test where it falls below. It is written off at the raw value plus the materials put into it (pelleting material, seed treatment, packaging). The report and the briefing show where in the flow lots were stopped.
-  - **Materials of sold lots:** a lot carries the materials of the steps it went through. They are booked as opex (`materials`) in the round it is sold, or in its write-off when it is stopped; never both.
-    - Campaign 1 with legacy lines only: +0.42 EUR/unit. Most of what is sold that year is the opening stock, which gets only seed treatment and packaging.
-    - Every lot through all three steps: about 0.74 EUR/unit.
+  - **The germination check at every test:** a lot below the sales minimum is stopped at the first test where it falls below. Its raw seed was bought already; the materials it carries are written off. The report and the briefing show where in the flow lots were stopped.
+  - **Materials:** a lot carries the materials of the steps it went through, per ton of mass into the step (pelleting 327 EUR per t of seed, coating 61 and packing 15 per t of pellets). They are booked as opex (`materials`) in the round it is sold, or as a write-off when it is stopped; never both. About 0.74 EUR per unit through all three steps.
+  - **Yield** (SPEC.md#lot-quality):
+    - The raw material caps the yield at 27 % of the harvested mass (`inherent_yield_by_stage`: cleaning 49 %, grinding 55 %). This inherent loss is not booked.
+    - On top, each step loses good seed (process loss): legacy 18 % and 10 %, which gives UBS's 20 % to pelleting (oral, unconfirmed); new lines 5 % and 3 % (24.8 %) unless a machine gives `seed_reject_share`.
+    - `Lot.intake_raw_t` holds the harvested tons: the campaign measure, legacy capacity, energy and maintenance count them. `raw_t` falls with process loss.
+  - **Raw material purchases** (SPEC.md#raw-material-purchases):
+    - Raw seed is booked as opex (`raw_material`) at its genetic line's price × harvested tons when a lot enters processing, or at the end of its campaign window if it never does.
+    - The line prices were drawn once around 3,000 EUR/t (sd 20 %, scaled to that mean): 1,870 to 4,470 EUR. All are estimates (Q-022).
+    - Lost seed (process loss, stopped lots, seed not pelleted in time) is no longer written off at 1,000,000 DKK/t: it gives no units.
+    - Legacy scenario, campaign 1: cost per unit about 27.5 EUR (was 5.41), of which raw material about 23; 149 units per harvested ton.
+  - **UBS answers (Mikkel, 2026-12-20):**
+    - the 3,300 t is raw material at intake (Q-002);
+    - the germination tests run in parallel while the lot stands still (Q-026, `hold_days` now has a source);
+    - the purchase price depends on the genetics (Q-027).
   - **Savings:**
     - the research catalog appears only in research calls;
     - calls without web tools are not cached;
@@ -93,14 +104,14 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
   - escalation to the steering committee;
   - price overruns at delivery.
 - **Models:** Sonnet by default. Haiku for the summarizer, the controller's research, and the project manager's triage and research plan. See `config.yaml`.
-- **Tests at the last commit:** sim 164 passed; agents 137 passed, 1 skipped (it needs a database).
+- **Tests at the last commit:** sim 174 passed; agents 137 passed, 1 skipped (it needs a database).
 
 ## Open points
 
 - **UBS questions that matter most** (unanswered):
-  - **The raw material value.** Q-001 gives 1,000,000 DKK/t, but not whether that is the cost price or the sales value. This is not yet a question in the file. It drives every write-off: one stopped lot is worth about EUR 3 million.
-  - **Q-018:** the germination of raw seed at intake.
-  - **Q-019:** the sales minimum for germination (80 % is an estimate).
-  - **Q-021:** the material costs per raw ton. They enter cost per unit for every lot sold.
-  With the current estimates, about 0.6 % of the raw seed falls below the minimum on average, so these answers dominate cost per unit.
+  - **Q-022:** what 1,000,000 DKK/t covers (harvested raw material or usable seed, cost price or sales value), and the purchase price per harvested ton per genetic line. The purchase price drives most of cost per unit (about 23 of 27.5 EUR). The working hypothesis (a sales value of usable seed) is in SPEC.md#raw-material-value; the locked value itself is unchanged until the user says yes.
+  - **Q-023 and Q-024:** the yield cap (27 %) and how the loss splits into inherent loss and process loss, and over cleaning, calibration and grinding. Today's 20 % is oral and unconfirmed.
+  - **Q-025:** whether sorted-out material has a sales value (none now).
+  - **Q-018, Q-019:** germination at intake and the sales minimum (80 %). A stopped lot now costs only its units and materials, no longer EUR 3 million.
+  - **Q-021:** the material costs (about 0.74 EUR per unit).
 - **Phase 4** (the 3D GUI in `web/`) is not started.

@@ -15,18 +15,11 @@ teamet med sit estimat og får svaret i briefingen.
 
 ## Åbne
 
-### Q-002: Tæller 3.300 t-baselinen råvare, der færdigpilleres i kampagnevinduet? Hvad måles præcis?
-
-- Først stillet: kørsel `20261219-1155-greenfield_start-s1-e071`, runde 1
-- Teamets estimat imens: Ja: teamet og simulatoren regner de 3.300 t som råvare, der er færdigpilleret i kampagnevinduet (SPEC.md#campaign). Den gamle linje er kalibreret til 4.250 t pr. kampagne ud fra det.
-- Påvirker: `process_steps[cleaning_calibration].legacy.capacity_t_per_campaign` (nu 4250); samme YAML-anker for slibning, steeping og pillering; svaret kan kræve ny kalibrering
-- Svar fra UBS:
-
 ### Q-003: Hvad er det reelle masseudbytte ved pillering, og hvilke udbytter gælder for de øvrige steps?
 
 - Først stillet: kørsel `20261219-1155-greenfield_start-s1-e071`, runde 1
-- Teamets estimat imens: Scenariets pladsholdere: pillering 3,0 (pillemasse pr. frømasse inkl. pilleringsmateriale), rensning/kalibrering 0,85, slibning 0,90, steeping og coating 1,0.
-- Påvirker: `sim_params.mass_yield.pelleting` (nu 3), `sim_params.mass_yield.cleaning_calibration` (nu 0.85), `sim_params.mass_yield.grinding` (nu 0.9), `sim_params.mass_yield.steeping` (nu 1), `sim_params.mass_yield.coating` (nu 1)
+- Teamets estimat imens: Pillering 3,0 (pillemasse pr. frømasse inkl. pilleringsmateriale), steeping og coating 1,0. Rensning/kalibrering og slibning har i stedet et iboende udbytte og et procestab (se Q-023 og Q-024).
+- Påvirker: `sim_params.mass_yield.pelleting` (nu 3), `sim_params.mass_yield.steeping` (nu 1), `sim_params.mass_yield.coating` (nu 1), `sim_params.inherent_yield_by_stage.cleaning_calibration` (nu 0.49), `sim_params.inherent_yield_by_stage.grinding` (nu 0.55)
 - Svar fra UBS:
 
 ### Q-004: Hvilke zoner (Z-PROD eller andre) ligger de gamle linjer i pr. step? Alle står nu i Z-PROD.
@@ -144,15 +137,43 @@ teamet med sit estimat og får svaret i briefingen.
 ### Q-020: Hvad er det typiske svind pr. trin: hvor stor en del af massen og hvor stor en del af frøene går tabt i rensning, slibning, steeping, pillering og coating, og hvor meget affald har råvaren?
 
 - Først stillet: retro efter kørsel `20261219-2121-greenfield_start-s1-2390` (v1)
-- Teamets estimat imens: Masse: rensning 15 %, slibning 10 %, steeping og coating 0 %; pillering tredobler massen. Frø: intet frasorteret i dag. Affald i råvaren 8 % (spredning 3), som rensningen fjerner.
-- Påvirker: `sim_params.mass_yield.cleaning_calibration` (nu 0.85), `sim_params.mass_yield.grinding` (nu 0.9), `sim_params.raw_waste_share` (nu 0.08), `sim_params.waste_removal_by_stage.cleaning_calibration` (nu 1)
+- Teamets estimat imens: Masse: rensning/kalibrering beholder højst 49 %, slibning højst 55 % (iboende), og i dag tabes desuden 18 % og 10 % af de gode frø (procestab), så ca. 20 % af den høstede råvare når pillering; steeping og coating 0 %; pillering tredobler massen. Affald i råvaren 8 % (spredning 3), som rensningen fjerner.
+- Påvirker: `sim_params.inherent_yield_by_stage.cleaning_calibration` (nu 0.49), `sim_params.inherent_yield_by_stage.grinding` (nu 0.55), `sim_params.legacy_seed_loss_by_stage.cleaning_calibration` (nu 0.18), `sim_params.legacy_seed_loss_by_stage.grinding` (nu 0.1), `sim_params.raw_waste_share` (nu 0.08), `sim_params.waste_removal_by_stage.cleaning_calibration` (nu 1)
 - Svar fra UBS:
 
-### Q-021: Hvad koster de materialer, der lægges i et parti pr. ton råvare: pilleringsmasse, bejdse (coating) og emballage? Materialerne bogføres som driftsomkostning, når et parti sælges, og indgår dermed i prisen pr. unit. Et parti, der stoppes ved en spiretest, afskrives i stedet med råvareværdien plus de materialer, det har fået.
+### Q-021: Hvad koster de materialer, der lægges i et parti: pilleringsmasse pr. ton frø, bejdse (coating) og emballage pr. ton piller? Materialerne bogføres som driftsomkostning, når et parti sælges, og indgår dermed i prisen pr. unit. Et parti, der stoppes ved en spiretest, afskrives i stedet med de materialer, det har fået.
 
 - Først stillet: retro efter kørsel `20261219-2121-greenfield_start-s1-2390` (v1)
-- Teamets estimat imens: EUR pr. ton råvare: pilleringsmasse 250 (ca. 2 t pr. ton råvare), bejdse 140, emballage 35. Energi, løn og vedligehold tælles ikke med, fordi de allerede bogføres som drift. Et skøn uden kilde.
-- Påvirker: `sim_params.materials_eur_per_raw_t.pelleting` (nu 250), `sim_params.materials_eur_per_raw_t.coating` (nu 140), `sim_params.materials_eur_per_raw_t.packing` (nu 35)
+- Teamets estimat imens: EUR pr. ton masse ind i trinnet: pilleringsmasse 327 pr. t frø (ca. 2 t materiale pr. t frø), bejdse 61 og emballage 15 pr. t piller, i alt ca. 0,74 EUR pr. unit. Omregnet fra det tidligere skøn (250, 140 og 35 EUR pr. t råvare). Energi, løn og vedligehold tælles ikke med, fordi de allerede bogføres som drift. Et skøn uden kilde.
+- Påvirker: `sim_params.materials_eur_per_t.pelleting` (nu 327), `sim_params.materials_eur_per_t.coating` (nu 61), `sim_params.materials_eur_per_t.packing` (nu 15)
+- Svar fra UBS:
+
+### Q-022: Hvad dækker 1 mio. kr./t: høstet råvare eller brugbart (poleret) frø, og er det kostpris eller salgsværdi? Og hvad er indkøbsprisen pr. høstet ton pr. genetik (eller et typisk interval)?
+
+- Først stillet: udbyttemodellen, aftalt med Mikkel 2026-12-20
+- Teamets estimat imens: 1 mio. kr./t antages at være salgsværdien af et ton brugbart frø: et ton poleret frø giver ca. 750 units, altså ca. 1.333 kr. pr. unit. Var det indkøbsprisen for høstet råvare, ville råvaren alene koste ca. 6.700 kr. pr. unit ved 20 % udbytte. Indkøbsprisen er sat til 3.000 EUR (ca. 22.400 kr.) pr. høstet ton i gennemsnit med 20 % spredning mellem de genetiske linjer: 1.870 til 4.470 EUR. Et skøn uden kilde.
+- Påvirker: `sim_params.raw_purchase_eur_per_t` (nu 3000), `sim_params.raw_purchase_sd_share` (nu 0.2), `sim_params.raw_purchase_eur_per_t_by_line.GL-01` (nu 3190), `sim_params.raw_purchase_eur_per_t_by_line.GL-02` (nu 1870), `sim_params.raw_purchase_eur_per_t_by_line.GL-03` (nu 3750), `sim_params.raw_purchase_eur_per_t_by_line.GL-04` (nu 2660), `sim_params.raw_purchase_eur_per_t_by_line.GL-05` (nu 2940), `sim_params.raw_purchase_eur_per_t_by_line.GL-06` (nu 4470), `sim_params.raw_purchase_eur_per_t_by_line.GL-07` (nu 2580), `sim_params.raw_purchase_eur_per_t_by_line.GL-08` (nu 2540); låst regel i SPEC.md#raw-material-value
+- Svar fra UBS:
+
+### Q-023: Hvor stor en del af svindet er iboende (multigerm, forkert størrelse, skal, pinde, sten, snavs), og hvor meget er procestab af gode frø? Hvad er det højeste udbytte, råvaren kan give?
+
+- Først stillet: udbyttemodellen, aftalt med Mikkel 2026-12-20
+- Teamets estimat imens: Loftet er 27 % af den høstede masse (rensning/kalibrering beholder højst 49 %, slibning højst 55 %). I dag tabes ca. 26 % af de gode frø (18 % i rensning/kalibrering, 10 % i slibning), så ca. 20 % når pillering, som UBS har oplyst mundtligt. Nye linjer uden datablad taber 5 % og 3 %, så ca. 25 % når pillering. Et skøn uden kilde.
+- Påvirker: `sim_params.inherent_yield_by_stage.cleaning_calibration` (nu 0.49), `sim_params.inherent_yield_by_stage.grinding` (nu 0.55), `sim_params.legacy_seed_loss_by_stage.cleaning_calibration` (nu 0.18), `sim_params.legacy_seed_loss_by_stage.grinding` (nu 0.1), `sim_params.seed_loss_by_stage.cleaning_calibration` (nu 0.05), `sim_params.seed_loss_by_stage.grinding` (nu 0.03)
+- Svar fra UBS:
+
+### Q-024: Hvordan fordeler svindet sig på rensning, kalibrering og slibning? (Uddyber Q-020.)
+
+- Først stillet: udbyttemodellen, aftalt med Mikkel 2026-12-20
+- Teamets estimat imens: Rensning og kalibrering (ét trin i modellen) fjerner pinde, sten, snavs, fremmede frø, multigerm og frø i forkert størrelse og beholder højst 49 % af massen; i dag tabes desuden 18 % af de gode frø ved upræcis sortering. Slibningen fjerner skallen og beholder højst 55 %; i dag knuses desuden 10 % af de gode frø. Et skøn uden kilde.
+- Påvirker: `sim_params.inherent_yield_by_stage.cleaning_calibration` (nu 0.49), `sim_params.inherent_yield_by_stage.grinding` (nu 0.55), `sim_params.legacy_seed_loss_by_stage.cleaning_calibration` (nu 0.18), `sim_params.legacy_seed_loss_by_stage.grinding` (nu 0.1)
+- Svar fra UBS:
+
+### Q-025: Har frasorteret materiale en salgsværdi (fx multigerm, frø i forkert størrelse, skaller eller støv)?
+
+- Først stillet: udbyttemodellen, aftalt med Mikkel 2026-12-20
+- Teamets estimat imens: Nej: frasorteret materiale har ingen værdi i modellen.
+- Påvirker: ingen tal i modellen
 - Svar fra UBS:
 
 ## Besvaret
@@ -164,3 +185,27 @@ teamet med sit estimat og får svaret i briefingen.
 - Påvirker: låst regel i SPEC.md#raw-material-value, ikke i scenariet
 - Svar fra UBS: 1.000.000 DKK/t (≈ 134.048 EUR/t ved 7,46 DKK/EUR). Kilde: UBS, bekræftet af Mikkel.
 - Anvendt: 2026-12-19: ny sektion SPEC.md#raw-material-value med 1.000.000 DKK/t
+
+### Q-002: Tæller 3.300 t-baselinen råvare, der færdigpilleres i kampagnevinduet? Hvad måles præcis?
+
+- Først stillet: kørsel `20261219-1155-greenfield_start-s1-e071`, runde 1
+- Teamets estimat imens: Ja: teamet og simulatoren regner de 3.300 t som råvare, der er færdigpilleret i kampagnevinduet (SPEC.md#campaign). Den gamle linje er kalibreret til 4.250 t pr. kampagne ud fra det.
+- Påvirker: `process_steps[cleaning_calibration].legacy.capacity_t_per_campaign` (nu 4250); samme YAML-anker for slibning, steeping og pillering; svaret kan kræve ny kalibrering
+- Svar fra UBS: Råvare ved indtag, inkl. pinde, sten, fremmede frø og multigerm. Kilde: UBS (Mikkel, 2026-12-20).
+- Anvendt: 2026-12-20: kampagnemålet tæller høstede rå-t (`intake_raw_t`) for de partier, der færdigpilleres i vinduet (SPEC.md#campaign). Den gamle linjes kapacitet (4.250 t) gælder høstede rå-t og er uændret; kalibreringen holder.
+
+### Q-026: Kører de fire spiretest parallelt, og står partiet stille imens?
+
+- Først stillet: Mikkel, 2026-12-20
+- Teamets estimat imens: Ja: testene kører parallelt, så 14-dagestestene giver 14 dages hold.
+- Påvirker: `germination_holds[cleaning_calibration].hold_days` (nu 14) og de øvrige hold
+- Svar fra UBS: Ja, testene kører parallelt, og partiet står stille imens. Kilde: UBS (Mikkel, 2026-12-20).
+- Anvendt: 2026-12-20: `hold_days` har nu kilden SPEC.md#answers-from-ubs i stedet for et estimat. Hvilke overgange der testes, er stadig et estimat (LAB).
+
+### Q-027: Afhænger råvarens indkøbspris af genetikken?
+
+- Først stillet: Mikkel, 2026-12-20
+- Teamets estimat imens: Én pris for al råvare.
+- Påvirker: `sim_params.raw_purchase_eur_per_t_by_line` (en pris pr. genetisk linje)
+- Svar fra UBS: Ja, prisen afhænger af genetikken. Kilde: UBS (Mikkel, 2026-12-20).
+- Anvendt: 2026-12-20: hver genetisk linje har sin egen indkøbspris pr. høstet ton, trukket omkring 3.000 EUR (SPEC.md#raw-material-purchases). Selve priserne er estimater (Q-022).

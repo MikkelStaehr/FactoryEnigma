@@ -32,7 +32,6 @@ from .conftest import GREENFIELD_PATH, move_cleaner_to_new_hall, step_data, tagg
 CLEANING = FlowStage.CLEANING_CALIBRATION
 CORE_MONTHLY_EUR = (500 + 3 * 350) * 1924 / 12 / 7.46
 OPERATOR_MONTHLY_EUR = 240 * 1924 / 12 / 7.46
-RAW_EUR_PER_T = 1_000_000 / 7.46  # SPEC.md#raw-material-value
 
 
 def raw_lot(lot_id: str, tons: float = 20.0, location: str | None = None) -> dict[str, Any]:
@@ -180,7 +179,7 @@ def test_order_is_rejected_until_legacy_removal_is_scheduled(
 def test_raw_material_arrives_in_batches_of_1_to_35_t(greenfield: FactoryState) -> None:
     state, report = simulate_round(at_round(greenfield, 8), seed=4)
     arrived = [lot for lot in state.lots if lot.id.startswith("L08-")]
-    assert arrived and all(1 <= lot.raw_t <= 35 for lot in arrived)
+    assert arrived and all(1 <= lot.intake_raw_t <= 35 for lot in arrived)
     # Contracted: campaign 1 = 3,300 t, August = 30 %.
     assert report.raw_arrived_t == pytest.approx(0.30 * 3300, abs=0.1)  # lots kept to 1 kg
 
@@ -493,31 +492,50 @@ def test_unpelleted_seed_is_written_off_when_the_next_campaign_arrives(
     for lot_id in ("OLD-RAW", "OLD-HOLD", "OLD-PELLETING"):
         assert lot_by_id(new_state, lot_id).status is LotStatus.WRITTEN_OFF
     assert report.raw_written_off_t == pytest.approx(45.0)
-    assert report.economics.opex_by_category[OpexCategory.WRITE_OFF] == pytest.approx(
-        45 * RAW_EUR_PER_T
-    )
+    # The raw seed was booked when it was bought; the loss books nothing more (no
+    # materials before pelleting) and reports what the seed was bought for.
+    assert report.economics.opex_by_category[OpexCategory.WRITE_OFF] == 0
+    [write_off] = report.write_offs
+    assert write_off.purchase_eur == pytest.approx(45 * state.sim_params.raw_price("GL-01"))
     assert any(e.kind == "raw_write_off" for e in report.events)
     # Pelleted stock is finished seed and is kept; this campaign's new seed arrives.
     assert lot_by_id(new_state, "STOCK-001").status is not LotStatus.WRITTEN_OFF
     assert report.raw_arrived_t == pytest.approx(0.30 * 6600, abs=0.1)
 
 
-def test_write_off_counts_for_the_campaign_whose_seed_was_lost(
+def test_lost_seed_counts_for_its_campaign_and_was_bought_in_its_year(
     greenfield_data: dict[str, Any],
 ) -> None:
     data = greenfield_data
     data["sim_params"]["raw_supply_t_by_campaign"] = {c: tagged(6600) for c in (1, 2, 3)}
-    data["sim_params"]["min_sales_germination_pct"] = tagged(0)  # only the campaign write-off
-    _, reports = run(FactoryState.model_validate(data), 20, seed=1)
+    data["sim_params"]["min_sales_germination_pct"] = tagged(0)  # only the campaign loss
+    final, reports = run(FactoryState.model_validate(data), 20, seed=1)
     by_round = {r.round: r for r in reports}
     lost_t = by_round[20].raw_written_off_t
-    lost_eur = by_round[20].economics.opex_by_category[OpexCategory.WRITE_OFF]
     assert lost_t > 2000  # legacy cannot pellet 6,600 t
     c1, c2 = campaign_results(reports)
-    assert c1.raw_written_off_t == pytest.approx(lost_t)
+    process_loss = sum(
+        w.raw_t for r in reports for w in r.write_offs if w.campaign == 1 and w.kind == "sorted_out"
+    )
+    assert process_loss > 0  # today's plant loses good seed in cleaning and grinding
+    assert c1.raw_written_off_t == pytest.approx(lost_t + process_loss)
+    # Every harvested ton of campaign 1 was bought in its own campaign: when it entered
+    # processing, or at the end of the window (February) if it never did.
+    own = [lot for lot in final.lots if lot.campaign == 1]
+    assert sum(lot.intake_raw_t for lot in own) == pytest.approx(6600, abs=0.5)
+    assert all(lot.purchase_eur is not None for lot in own)
+    bought = sum(r.economics.opex_by_category[OpexCategory.RAW_MATERIAL] for r in reports)
+    assert bought == pytest.approx(sum(lot.purchase_eur or 0 for lot in own), abs=1.0)
+    assert all(
+        by_round[r].economics.opex_by_category[OpexCategory.RAW_MATERIAL] == 0
+        for r in (*range(1, 8), *range(15, 20))
+    )
+    assert any(e.kind == "raw_unprocessed" for e in by_round[14].events)
+    # Losing it books nothing more, so campaign 1's opex is its own year's.
+    assert by_round[20].economics.opex_by_category[OpexCategory.WRITE_OFF] == 0
     year_1 = sum(by_round[r].economics.opex_eur for r in range(8, 20))
-    assert c1.opex_eur == pytest.approx(year_1 + lost_eur)
-    assert c2.opex_eur == pytest.approx(by_round[20].economics.opex_eur - lost_eur)
+    assert c1.opex_eur == pytest.approx(year_1)
+    assert c2.opex_eur == pytest.approx(by_round[20].economics.opex_eur)
 
 
 def test_opening_stock_keeps_coating_running_from_round_1(greenfield: FactoryState) -> None:
@@ -584,9 +602,7 @@ def test_unpelleted_seed_is_written_off_when_the_game_ends(greenfield: FactorySt
     [write_off] = report.write_offs
     assert (write_off.campaign, write_off.kind, write_off.lots) == (3, "end_of_game", 2)
     assert report.raw_written_off_t == pytest.approx(30.0)
-    assert report.economics.opex_by_category[OpexCategory.WRITE_OFF] == pytest.approx(
-        30 * RAW_EUR_PER_T
-    )
+    assert report.economics.opex_by_category[OpexCategory.WRITE_OFF] == 0  # bought already
     assert [e.kind for e in report.events if "write_off" in e.kind] == ["end_of_game_write_off"]
 
     [campaign_3] = campaign_results([report])

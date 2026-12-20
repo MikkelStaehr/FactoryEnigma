@@ -45,7 +45,7 @@ def round_energy(state: FactoryState, month: MonthResult) -> EnergyResult:
     * New lines: each operational machine on a running line uses its power and heat,
       plus compressed air and extraction converted to electricity, while the line is busy.
     * Off-line machines (lab, IT, ...) use their power all month.
-    * Legacy: kWh per raw ton, split evenly over the process steps.
+    * Legacy: kWh per harvested raw ton, split evenly over the process steps.
     """
     p = state.sim_params
     result = EnergyResult()
@@ -126,14 +126,20 @@ def _storage_eur(state: FactoryState, month: MonthResult) -> float:
 
 
 def book_round(
-    state: FactoryState, month: MonthResult, energy: EnergyResult, written_off_eur: float = 0.0
+    state: FactoryState,
+    month: MonthResult,
+    energy: EnergyResult,
+    written_off_eur: float = 0.0,
+    raw_material_eur: float = 0.0,
 ) -> EconomicsReport:
     """Post the round's opex and project wages to the ledger and summarise the economics.
 
-    ``written_off_eur`` is the value of the seed lost this round: raw tons at the locked
-    raw material value (SPEC.md#raw-material-value), plus the materials put into lots
-    stopped below the sales minimum. The materials of the lots sold are booked as their
-    own category, so each lot's materials are booked once: when it is sold or stopped.
+    ``raw_material_eur`` is the raw seed bought this round: the lots that entered
+    processing, and at the end of a campaign the seed that never did, at their genetic
+    line's price. ``written_off_eur`` is the materials in lots lost this round (stopped
+    below the sales minimum). Lost raw seed is not written off: it was booked when it was
+    bought, and the loss shows as fewer units. The materials of the lots sold are booked
+    as their own category, so each lot's materials are booked once.
     """
     r = state.current_round
     p = state.sim_params
@@ -143,6 +149,7 @@ def book_round(
         + energy.heat_kwh * p.heat_eur_per_kwh.value,
         OpexCategory.MAINTENANCE: _maintenance_eur(state, month),
         OpexCategory.STORAGE: _storage_eur(state, month),
+        OpexCategory.RAW_MATERIAL: raw_material_eur,
         OpexCategory.MATERIALS: month.sold_materials_eur,
         OpexCategory.WRITE_OFF: written_off_eur,
     }

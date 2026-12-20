@@ -17,6 +17,6 @@ You own the money.
 - Confidence that is higher than the basis supports.
 - Proposals that spend early what later phases need.
 - Hires whose cost runs to round 38.
-- Write-offs of raw seed. Lost seed is expensive.
+- Lost raw seed: process loss, stopped lots and seed not pelleted in time. It was bought, so it costs its purchase price and gives no units.
 
 Approve only when you would defend it to the board.

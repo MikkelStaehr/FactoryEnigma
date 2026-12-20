@@ -268,7 +268,7 @@ def test_empty_system_blocks_are_not_sent(config: AgentConfig) -> None:
     assert [b["text"] for b in build_kwargs(req, [], config)["system"]] == ["Write the log."]
 
 
-def test_briefing_states_campaigns_cutoffs_and_raw_value() -> None:
+def test_briefing_states_campaigns_cutoffs_and_raw_seed() -> None:
     from ubs_agents.briefing import state_summary
 
     text = state_summary(FactoryState.load(SCENARIO))
@@ -276,4 +276,9 @@ def test_briefing_states_campaigns_cutoffs_and_raw_value() -> None:
     assert "Campaign 2: rounds 20-26" in text and "Campaign 3: rounds 32-38" in text
     # 1 March minus 45 days; year 2 (2028) is a leap year, so 16 January.
     assert "from 16 January year 2 (round 13, intake cutoff 45 days)" in text
-    assert "EUR 134,048 per ton" in text
+    assert "Raw seed is bought per harvested ton at its genetic line's price" in text
+    # Yield and raw seed: the cap, today's and new lines' yields, prices per line.
+    assert "The raw material allows at most 27.0%" in text
+    assert "so 19.9% reaches pelleting (UBS: about 20 %)" in text
+    assert "Units per harvested t: 149 / 186 / 202." in text
+    assert "GL-06 4,470 (30.0 / 22.1)" in text

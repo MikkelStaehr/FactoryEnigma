@@ -206,7 +206,7 @@ class LineRunner:
     lots_done: int = 0
     tons_in: float = 0.0
     tons_out: float = 0.0
-    raw_out: float = 0.0
+    raw_out: float = 0.0  # harvested raw t of the lots through the step
 
 
 @dataclass
@@ -220,11 +220,18 @@ class MonthResult:
     nodes: list[BufferNode]
     events: list[SimEvent]
     raw_arrived_t: float
-    campaign_tons_raw: float
+    campaign_tons_raw: float  # harvested raw t that finished pelleting in the window
     sold_t: float
     sold_germination: list[tuple[float, float]] = field(default_factory=list)  # (t, %)
     sold_materials_eur: float = 0.0  # the materials the lots sold had put into them
-    # (campaign, step) -> [lots, raw t] of seed sorted out in a step
+    # Raw seed bought: the lots that entered their first process step
+    # (SPEC.md#raw-material-purchases)
+    raw_purchased_eur: float = 0.0
+    # Yield to pelleting: seed mass into pelleting and the harvested raw t it came from
+    pelleting_seed_t: float = 0.0
+    pelleting_intake_t: float = 0.0
+    # (campaign, step) -> [lots, raw t, purchase EUR] of good seed lost in a step
+    # (process loss, in harvested-ton equivalents, and what it was bought for)
     sorted_out: dict[tuple[int | None, FlowStage], list[float]] = field(default_factory=dict)
     below_minimum: list[Lot] = field(default_factory=list)  # written off, not sold
 
@@ -245,8 +252,11 @@ class MonthSim:
         self.sold_t = 0.0
         self.sold_germination: list[tuple[float, float]] = []
         self.sold_materials_eur = 0.0
+        self.raw_purchased_eur = 0.0
+        self.pelleting_seed_t = 0.0
+        self.pelleting_intake_t = 0.0
         self.sorted_out: dict[tuple[int | None, FlowStage], list[float]] = defaultdict(
-            lambda: [0.0, 0.0]
+            lambda: [0.0, 0.0, 0.0]
         )
         self.below_minimum: list[Lot] = []
         self.holds = {h.after_stage: h for h in state.germination_holds}
@@ -309,6 +319,7 @@ class MonthSim:
             base = working_schedule(stage, r, state.start_date, self.params)
             if step.legacy is not None and step.legacy.operational_in(r):
                 rate = legacy_rate_raw_t_per_h(stage, step.legacy, state.start_date, self.params)
+                legacy_loss = self.params.seed_loss(stage, legacy=True)
                 self.equipment[stage] = "legacy"
                 self.lines[stage] = [
                     LineRunner(
@@ -322,7 +333,8 @@ class MonthSim:
                         machines=[],
                         rng=self._rng(f"line:legacy:{stage.value}"),
                         operators=round(step.legacy.operators_per_shift.value),
-                        mass_yield=self.params.stage_yield(stage),
+                        mass_yield=self.params.line_yield(stage, legacy_loss),
+                        seed_reject=legacy_loss,
                         waste_removal=self.params.stage_waste_removal(stage),
                     )
                 ]
@@ -374,7 +386,13 @@ class MonthSim:
 
     def _line_effects(self, stage: FlowStage, specs: list[MachineSpec]) -> dict[str, float]:
         """What a line's process machines do to a lot. Yields multiply and effects add up
-        over the machines that give a figure; without any figure the step's default."""
+        over the machines that give a figure; without any figure the step's default.
+
+        Where the raw material sets an inherent yield (cleaning, grinding), the mass the
+        line keeps is that yield times the good seed it keeps; its machines' mass_yield
+        does not apply there, and without a seed_reject_share the new lines' default
+        process loss does (SPEC.md#lot-quality).
+        """
         yields = [s.mass_yield.value for s in specs if s.mass_yield is not None]
         rejects = [s.seed_reject_share.value for s in specs if s.seed_reject_share is not None]
         removal = [s.waste_removal_share.value for s in specs if s.waste_removal_share is not None]
@@ -388,6 +406,16 @@ class MonthSim:
         kept_waste = 1.0
         for w in removal:
             kept_waste *= 1 - w
+        if self.params.inherent_yield(stage) is not None:
+            loss = 1 - kept_seed if rejects else self.params.seed_loss(stage, legacy=False)
+            return {
+                "mass_yield": self.params.line_yield(stage, loss),
+                "seed_reject": loss,
+                "waste_removal": 1 - kept_waste
+                if removal
+                else self.params.stage_waste_removal(stage),
+                "germination_pts": sum(gains),
+            }
         return {
             "mass_yield": mass_yield if yields else self.params.stage_yield(stage),
             "seed_reject": 1 - kept_seed,
@@ -677,6 +705,8 @@ class MonthSim:
             return None
         _, node, lot = best
         self._take(node, lot)
+        if lot.stage is FlowStage.RAW_RECEIPT and lot.purchase_eur is None:
+            self._buy(lot)  # processing starts: the raw seed is used
         lot.stage = stage
         lot.status = LotStatus.PROCESSING
         lot.location_id = runner.line_id
@@ -716,6 +746,7 @@ class MonthSim:
             lot = Lot(
                 id=f"L{self.round:02d}-{i:04d}",
                 tons=tons,
+                intake_raw_t=tons,
                 raw_t=tons,
                 genetic_line=rng.choice(self.params.genetic_lines),
                 origin=Origin.FR if rng.random() < self.params.origin_fr_share.value else Origin.IT,
@@ -741,7 +772,14 @@ class MonthSim:
             self._enter(lot, FlowStage.RAW_RECEIPT, node)
 
     def _lot_hours(self, runner: LineRunner, lot: Lot) -> float:
-        return (lot.raw_t if runner.legacy else lot.tons) / runner.rate
+        """Legacy capacity is in harvested raw t, a new line's in t of input mass."""
+        return (lot.intake_raw_t if runner.legacy else lot.tons) / runner.rate
+
+    def _buy(self, lot: Lot) -> None:
+        """Book the lot's raw seed at its genetic line's purchase price per harvested ton
+        (SPEC.md#raw-material-purchases)."""
+        lot.purchase_eur = self.params.raw_price(lot.genetic_line) * lot.intake_raw_t
+        self.raw_purchased_eur += lot.purchase_eur
 
     def _ttf(self, runner: LineRunner) -> float:
         """Running hours until the line's next breakdown."""
@@ -829,24 +867,29 @@ class MonthSim:
         """The step is done: the lot's mass, waste, sorted-out seed and germination change
         as the line does (SPEC.md#lot-quality)."""
         stage = runner.stage
+        mass_in = lot.tons
         runner.lots_done += 1
-        runner.tons_in += lot.tons
+        runner.tons_in += mass_in
         waste_t = lot.tons * lot.waste_share * (1 - runner.waste_removal)
-        if runner.seed_reject > 0:  # sorted-out seed is lost raw material
+        if runner.seed_reject > 0:  # process loss: good seed lost, gives no units
             lost = lot.raw_t * runner.seed_reject
             lot.raw_t -= lost
             entry = self.sorted_out[(lot.campaign, stage)]
             entry[0] += 1
             entry[1] += lost
+            entry[2] += lost * self.params.raw_price(lot.genetic_line)
         lot.tons = lot.tons * runner.mass_yield
         lot.waste_share = min(1.0, waste_t / lot.tons) if lot.tons > 0 else 0.0
-        lot.materials_eur += self.params.materials_value(stage) * lot.raw_t
+        lot.materials_eur += self.params.materials_value(stage) * mass_in
         if lot.germination_pct is not None and runner.germination_pts:
             lot.germination_pct = min(100.0, max(0.0, lot.germination_pct + runner.germination_pts))
         runner.tons_out += lot.tons
-        runner.raw_out += lot.raw_t
-        if stage is FlowStage.PELLETING and self.campaign is not None:
-            self.campaign_tons_raw += lot.raw_t
+        runner.raw_out += lot.intake_raw_t
+        if stage is FlowStage.PELLETING:
+            self.pelleting_seed_t += mass_in
+            self.pelleting_intake_t += lot.intake_raw_t
+            if self.campaign is not None:
+                self.campaign_tons_raw += lot.intake_raw_t
 
     def _warn_no_buffer(self, stage: FlowStage, lot: Lot) -> None:
         dst = self._next(lot)
@@ -894,6 +937,9 @@ class MonthSim:
             sold_t=self.sold_t,
             sold_germination=self.sold_germination,
             sold_materials_eur=self.sold_materials_eur,
+            raw_purchased_eur=self.raw_purchased_eur,
+            pelleting_seed_t=self.pelleting_seed_t,
+            pelleting_intake_t=self.pelleting_intake_t,
             sorted_out=dict(self.sorted_out),
             below_minimum=self.below_minimum,
         )

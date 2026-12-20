@@ -27,7 +27,7 @@ class StepReport(ReportModel):
     lots_processed: int
     tons_in: float  # mass of the lots completed in the round, before the step
     tons_out: float  # their mass after the step's mass yield
-    raw_t_out: float  # their raw-seed tons
+    raw_t_out: float  # the harvested raw t of the lots through the step
     energy_kwh: float
     kwh_per_t: float | None  # per ton in
 
@@ -55,6 +55,7 @@ class SimEvent(ReportModel):
         "forced_legacy_removal",
         "end_of_game_write_off",
         "below_germination",
+        "raw_unprocessed",
     ]
     at: datetime | None = None
     subject: str
@@ -62,19 +63,22 @@ class SimEvent(ReportModel):
 
 
 class WriteOffReport(ReportModel):
-    """Raw seed written off in a round, and the campaign it belonged to."""
+    """Raw seed lost in a round, and the campaign it belonged to.
+
+    The raw seed was booked as raw material when it was bought, so a loss books only the
+    materials the lost lots carry; it shows as fewer units sold (SPEC.md#economics).
+    """
 
     campaign: int | None  # the campaign whose raw seed was lost (None: opening stock)
-    # next_campaign / end_of_game: not pelleted in time; sorted_out: seed a step sorted
-    # out; below_germination: lots under the sales minimum (SPEC.md#lot-quality)
+    # next_campaign / end_of_game: not pelleted in time; sorted_out: good seed a step lost
+    # (process loss); below_germination: lots under the sales minimum (SPEC.md#lot-quality)
     kind: Literal["next_campaign", "end_of_game", "sorted_out", "below_germination"]
     lots: int
-    raw_t: float
-    # raw_t x the raw material value (SPEC.md#raw-material-value), plus for lots stopped
-    # below the sales minimum the materials put into them; booked as opex
-    eur: float
+    raw_t: float  # raw material lost, in harvested-ton equivalents
+    eur: float  # booked as a write-off (opex): the materials in the lost lots
     stage: FlowStage | None = None  # below_germination: the step after which they stopped
-    materials_eur: float = 0.0  # the materials part of eur
+    materials_eur: float = 0.0  # the materials part of eur (all of it)
+    purchase_eur: float = 0.0  # what the lost raw seed was bought for (booked already)
 
 
 class DecisionOutcome(ReportModel):
@@ -106,7 +110,7 @@ class EconomicsReport(ReportModel):
 class StoppedLots(ReportModel):
     lots: int
     raw_t: float
-    eur: float  # written off: the raw value plus the materials put into the lots
+    eur: float  # what they cost and gave nothing for: their raw seed's purchase + materials
 
 
 class QualityReport(ReportModel):
@@ -116,12 +120,17 @@ class QualityReport(ReportModel):
     sold_germination_pct: float | None = None  # tons-weighted, lots sold this round
     stock_germination_pct: float | None = None  # tons-weighted, measured lots in the plant
     stock_waste_share: float | None = None  # tons-weighted, lots in the plant
-    sorted_out_raw_t: dict[FlowStage, float] = {}  # seed sorted out per step this round
+    # Good seed lost per step this round (process loss), in harvested-ton equivalents
+    sorted_out_raw_t: dict[FlowStage, float] = {}
     # Lots stopped this round under the sales minimum, by the step after which they were
     # tested and stopped (where in the flow they were lost)
     stopped: dict[FlowStage, StoppedLots] = {}
     below_minimum_lots: int = 0  # all stopped lots this round
     below_minimum_raw_t: float = 0.0
+    # Seed mass into pelleting / the harvested raw t it came from, this round's lots; and
+    # the most the raw material allows (SPEC.md#lot-quality)
+    yield_to_pelleting: float | None = None
+    yield_cap: float = 0.0
 
 
 class RoundReport(ReportModel):
@@ -133,9 +142,9 @@ class RoundReport(ReportModel):
 
     raw_arrived_t: float
     raw_waiting_t: float  # raw seed not yet cleaned, at the end of the round
-    raw_written_off_t: float  # raw t lost this round (sum of write_offs)
+    raw_written_off_t: float  # raw t lost this round (sum of write_offs; not booked again)
     write_offs: list[WriteOffReport]
-    campaign_tons_raw: float  # raw t that finished pelleting in the campaign window
+    campaign_tons_raw: float  # harvested raw t that finished pelleting in the window
     steps: list[StepReport]
     bottleneck: FlowStage | None
 

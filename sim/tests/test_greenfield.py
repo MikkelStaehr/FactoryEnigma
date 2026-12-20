@@ -57,11 +57,20 @@ def test_opening_stock_is_pelleted_seed_from_the_last_campaign(greenfield: Facto
     stock = greenfield.sim_params.opening_stock_raw_t
     assert stock.value == 3300 and stock.is_todo
     assert all(lot.id.startswith("STOCK-") for lot in greenfield.lots)
-    assert sum(lot.raw_t for lot in greenfield.lots) == pytest.approx(stock.value)
+    assert sum(lot.intake_raw_t for lot in greenfield.lots) == pytest.approx(stock.value)
+    p = greenfield.sim_params
     for lot in greenfield.lots:
         assert lot.status is LotStatus.STORED and lot.stage is FlowStage.PELLETING
         assert lot.location_id is None  # today's storage while pelleting runs on legacy
-        assert 1 <= lot.raw_t <= 35
+        assert 1 <= lot.intake_raw_t <= 35
+        assert lot.purchase_eur is None  # bought before the game
+        # Today's yield to pelleting, then pelleting's mass; today's process loss.
+        pelleted = lot.intake_raw_t * p.yield_to_pelleting(legacy=True) * 3.0
+        assert lot.tons == pytest.approx(pelleted, abs=0.01)
+        kept = (1 - p.seed_loss(FlowStage.CLEANING_CALIBRATION, legacy=True)) * (
+            1 - p.seed_loss(FlowStage.GRINDING, legacy=True)
+        )
+        assert lot.raw_t == pytest.approx(lot.intake_raw_t * kept)
 
 
 def test_raw_seed_is_contracted_per_campaign(greenfield: FactoryState) -> None:
@@ -84,7 +93,7 @@ def test_every_process_step_has_an_unscheduled_legacy_line(greenfield: FactorySt
     assert greenfield.step(FlowStage.STEEPING).optional
 
 
-def test_germination_holds_are_14_days_pending_lab(greenfield: FactoryState) -> None:
+def test_germination_holds_are_14_days_with_parallel_tests(greenfield: FactoryState) -> None:
     assert [h.after_stage for h in greenfield.germination_holds] == [
         FlowStage.CLEANING_CALIBRATION,
         FlowStage.GRINDING,
@@ -97,7 +106,9 @@ def test_germination_holds_are_14_days_pending_lab(greenfield: FactoryState) -> 
         assert hold.parallel
         assert hold.test_days == 14
         assert hold.hold_days.value == 14  # a parameter that investments may reduce later
-        assert hold.hold_days.is_todo
+        # UBS confirmed that the tests run in parallel while the lot stands still; LAB
+        # has still to confirm which transitions are tested.
+        assert hold.hold_days.source == "SPEC.md#answers-from-ubs"
         assert hold.basis.is_todo and "LAB" in (hold.basis.estimate or "")
 
 

@@ -51,26 +51,30 @@ Raw seed arrives from France and Italy, lightly pre-cleaned at origin, in batche
 Each lot has a **germination** (%) and a **waste share** (impurities, chaff and dust as a share of its mass).
 
 - **At intake.** Each raw batch gets a germination and a waste share drawn around the means in `sim_params` (`raw_germination_pct` with `raw_germination_sd_pct`, and `raw_waste_share` with `raw_waste_sd`). All four are estimates (TODO: ask UBS, Q-018 and Q-020). The draw has its own random stream, so the arrivals are the same as without quality.
+- **Yield.** Only part of the harvested raw material becomes seed for pelleting. UBS (orally, not confirmed, 2026-12-20): today's plant turns about **20 %** of the year's harvest into pellets, partly because some of it is multigerm. The loss has two parts:
+  - **Inherent loss**, set by the raw material: sticks, stones, dirt, foreign seed, multigerm, off-size seed and the husk. No machine can do better, so it caps the yield. `inherent_yield_by_stage` gives the most of the mass a step keeps: `cleaning_calibration` 49 %, `grinding` 55 %, so the cap is **27 %** of the harvested mass. Inherent loss is expected: the lot's mass falls, nothing is lost and nothing is booked.
+  - **Process loss**: good seed lost to imprecise sorting and calibration or broken in grinding. It depends on the equipment. Each step loses a share of the lot's good seed: today's plant 18 % in cleaning and calibration and 10 % in grinding (`legacy_seed_loss_by_stage`), which gives 20 % to pelleting; new lines 5 % and 3 % (`seed_loss_by_stage`), about 25 %, unless their machines give a `seed_reject_share`.
+
+  A step with an inherent yield keeps `inherent yield × (1 − process loss)` of the mass. The lot's `raw_t` (its raw material, in harvested-ton equivalents) falls by the process loss; its `intake_raw_t` (the harvested tons it arrived with) never changes. All yield figures are estimates (TODO: ask UBS, Q-023 and Q-024).
 - **What a machine does.** A machine spec may give four Figures, from its datasheet:
   - `mass_yield`: output mass per input mass,
-  - `seed_reject_share`: the share of the seed it sorts out,
+  - `seed_reject_share`: the share of the good seed it loses or sorts out (process loss),
   - `waste_removal_share`: the share of the lot's waste it removes,
   - `germination_effect_pts`: the change in germination, in percentage points.
-- **What a line does.** It combines its process machines' figures: the mass yields multiply, the shares combine (1 − the product of what each keeps), and the germination effects add up. A line without figures, and a legacy line, keep the step's defaults: the step's mass yield (`mass_yield`), the step's waste removal (`waste_removal_by_stage`: pre-cleaning half, cleaning all), no sorted-out seed and no effect on germination.
-- **Sorted-out seed is lost raw material.** The lot's raw tons fall by the share sorted out, and the loss is written off at the [raw material value](#raw-material-value). Waste is not raw material, so removing it costs nothing.
+- **What a line does.** It combines its process machines' figures: the mass yields multiply, the shares combine (1 − the product of what each keeps), and the germination effects add up. A line without figures keeps the step's defaults: the step's mass yield (`mass_yield`), the step's waste removal (`waste_removal_by_stage`: pre-cleaning half, cleaning all), no process loss and no effect on germination. In `cleaning_calibration` and `grinding` the raw material sets the mass yield, so a machine's `mass_yield` does not apply there, and the process loss is the line's `seed_reject_share` or else the default for new lines. A legacy line keeps the step's defaults with today's process loss.
+- **Lost seed is not booked again.** Raw seed is booked at its purchase price when it is bought (see [Raw material purchases](#raw-material-purchases)). Seed lost later (process loss, stopped lots, seed not pelleted in time) gives no units: that is its cost. The report says what the lost seed was bought for (`purchase_eur`), so the team can see what a loss costs. Waste is not raw material, so removing it costs nothing.
 - **The germination check.** Every germination test measures the lot's germination and checks it against `min_sales_germination_pct` (estimate 80 %; TODO: ask UBS, Q-019). A lot below it is stopped at the first test where it falls below, and is not processed further. A lot that reaches dispatch without a test is checked there. Lots without a measured germination (the opening stock) pass.
-- **Materials.** Each step a lot goes through adds `materials_eur_per_raw_t` for that step × its raw tons to the lot (estimates; TODO: ask UBS, Q-021): pelleting material, seed treatment at coating, packaging. The lot carries them until it leaves the plant, and they are booked once: as opex (`materials`) in the round the lot is sold, or in its write-off when it is stopped. A lot still in the plant has booked none. Energy, staff and maintenance are booked as opex when the work happens, so they are not counted here.
-- **What a stopped lot costs.** It is written off at the raw material value plus the materials it carries. They are not booked as materials opex, so they are not counted twice.
-- **The campaign measure.** Raw tons are counted when a lot finishes pelleting. A lot stopped before pelleting does not count. With the defaults, campaign 1 gives on average 3,252 t over seeds 1–5 (3,292 t without a sales minimum). The stopped lots are early in the campaign, so the legacy pelleting line has less work early and cannot make the hours up at the end; seed not pelleted in time is written off as before.
-- **Where lots were stopped.** The round report's quality section has, per step after which lots were stopped, the lots, the raw tons and the value written off, besides the germination of what was sold and of the lots in the plant, the waste share and the seed sorted out per step. The write-off has the step too. The briefing shows the stops of all rounds so far by step, so the team can judge whether a step that raises germination earlier in the flow pays.
+- **Materials.** Each step a lot goes through adds `materials_eur_per_t` for that step × the mass that went into it (estimates; TODO: ask UBS, Q-021): pelleting material 327 EUR per t of seed, seed treatment at coating 61 and packaging 15 EUR per t of pellets. A unit that went through all three carries about 0.74 EUR. The lot carries them until it leaves the plant, and they are booked once: as opex (`materials`) in the round the lot is sold, or as a write-off when it is stopped. A lot still in the plant has booked none. Energy, staff and maintenance are booked as opex when the work happens, so they are not counted here.
+- **What a stopped lot costs.** Its raw seed was booked when it was bought and gives no units. The materials it carries are written off; they are not booked as materials opex, so they are not counted twice.
+- **The campaign measure.** Harvested tons (`intake_raw_t`) are counted when a lot finishes pelleting. A lot stopped before pelleting does not count. With the defaults, campaign 1 gives on average 3,252 t over seeds 1–5 (3,292 t without a sales minimum). The stopped lots are early in the campaign, so the legacy pelleting line has less work early and cannot make the hours up at the end; seed not pelleted in time is lost as before.
+- **Where lots were stopped.** The round report's quality section has, per step after which lots were stopped, the lots, the raw tons and what they cost and gave nothing for (their raw seed's purchase plus their materials), besides the germination of what was sold and of the lots in the plant, the waste share, the process loss per step, and the yield to pelleting (seed mass into pelleting ÷ the harvested tons it came from) next to the cap. The briefing shows the stops of all rounds so far by step, so the team can judge whether a step that raises germination earlier in the flow pays, and a section on yield: the cap, today's and new lines' yields, the mass per harvested ton after each step, and the price of each genetic line with its raw material per unit sold today and at the cap.
 
 ## Germination tests
 
 - **(locked)** Four germination tests between process steps: 2 × 7 days and 2 × 14 days.
 - **(locked)** A lot stands still until all its tests are complete.
-- **Estimate, pending confirmation from LAB:**
-  - The four tests run in parallel, so a lot is held for **14 days** per transition.
-  - Tests are done after `cleaning_calibration`, `grinding`, `steeping` (when applied), `pelleting` and `coating`. There are no tests after `packing` or `palletizing`.
+- **The four tests run in parallel, and the lot stands still meanwhile**, so a lot is held for **14 days** per transition. Source: UBS (Mikkel, 2026-12-20; see [Answers from UBS](#answers-from-ubs)).
+- **Estimate, pending confirmation from LAB:** tests are done after `cleaning_calibration`, `grinding`, `steeping` (when applied), `pelleting` and `coating`. There are no tests after `packing` or `palletizing`.
 - A lot on hold occupies buffer capacity, so holds must be designed into the buffer layout.
 - The hold time is a parameter on each hold (`GerminationHold.hold_days`, 14 days). Investments such as faster tests or germination prediction may reduce it later. Nothing reduces it yet.
 - Every test measures the lot's germination. A lot below the sales minimum is stopped at the first test where it falls below (see [Lot quality](#lot-quality)).
@@ -83,7 +87,7 @@ Each lot has a **germination** (%) and a **waste share** (impurities, chaff and 
   - 2 lines in cleaning and 2 lines in pelleting.
   - 4 shift crews in the first 3 months of the campaign, then 3.
 - **(locked) Target:** 6,600 t per campaign in the same window.
-- **Tons per campaign** is the raw-seed tons (`raw_t`) of the lots that finish pelleting inside the campaign window. Raw tons are used because pelleting adds mass. This measure is used for both the score and the [calibration](#calibration). TODO: confirm that UBS's 3,300 t measures the same thing.
+- **Tons per campaign** is the harvested raw tons (`intake_raw_t`) of the lots that finish pelleting inside the campaign window. UBS's 3,300 t is raw material at intake, including sticks, stones, foreign seed and multigerm (UBS, Mikkel, 2026-12-20; see [Answers from UBS](#answers-from-ubs)), so the measure counts a lot's tons as they arrived, whatever was lost on the way. This measure is used for both the score and the [calibration](#calibration).
 - Coating, packing and the steps after them run all year (see [Year-round operations](#year-round-operations)).
 
 ## Lines and coupling
@@ -102,8 +106,23 @@ Each lot has a **germination** (%) and a **waste share** (impurities, chaff and 
 
 Source: "UBS, bekræftet af Mikkel 2026-12-19".
 
-- **Use:** this value is booked as opex for raw seed that is written off because it was not pelleted in time (see [Raw material arrivals](#raw-material-arrivals)). Write-offs therefore weigh heavily in cost per unit.
+- **Use:** none in the booking, while Q-022 asks what the value covers. Lost seed is no longer written off at it: raw seed is booked at its purchase price instead (see [Raw material purchases](#raw-material-purchases)). With today's 20 % yield, writing off process loss at 1,000,000 DKK per harvested ton would cost about EUR 115 million a year.
+- **Working hypothesis (not locked; TODO: ask UBS, Q-022):** the value is the sales value of a ton of usable (polished) seed, not the purchase price of harvested raw seed. A ton of polished seed becomes about 3 t of pellets, about 750 units, so about 1,333 DKK per unit.
 - **In the model:** `RULES.raw_material_dkk_per_t` is a Figure with source `SPEC.md#raw-material-value`. The EUR value is derived with the locked exchange rate.
+
+## Raw material purchases
+
+Raw seed is bought per harvested ton, and its price depends on the genetics (UBS, Mikkel, 2026-12-20; see [Answers from UBS](#answers-from-ubs)).
+
+- **Price per genetic line.** `raw_purchase_eur_per_t_by_line` gives each genetic line a price per harvested ton. The scenario's prices were drawn once at the scenario's start around the mean `raw_purchase_eur_per_t` (3,000 EUR) with a spread `raw_purchase_sd_share` (20 % of the mean): each line's factor is drawn from a normal distribution, fixed per line, cut at 0.5 and 1.5, and the factors are scaled so the lines average the mean. A line without a price gets one drawn the same way. All are estimates (TODO: ask UBS, Q-022):
+
+  | Line | GL-06 | GL-03 | GL-01 | GL-05 | GL-04 | GL-07 | GL-08 | GL-02 |
+  |---|---|---|---|---|---|---|---|---|
+  | EUR per harvested t | 4,470 | 3,750 | 3,190 | 2,940 | 2,660 | 2,580 | 2,540 | 1,870 |
+
+- **Why 3,000 EUR.** If 1,000,000 DKK/t is the sales value of a ton of usable seed, a harvested ton gives about 26,700 EUR of seed at today's 20 % yield: 3,000 EUR is 11 % of that, a modest share when breeding, processing, treatment and sales carry most of a seed company's costs. To a grower who harvests about 2 t of raw seed per ha, it is about 6,000 EUR per ha. **Why a spread of 20 %:** the price follows the parent line's seed yield per ha (the grower must earn about the same per ha whatever line they grow), which differs by roughly a fifth between lines.
+- **When it is booked.** As opex (`raw_material`) when the lot enters its first process step, at its line's price × its harvested tons (`Lot.purchase_eur`). Raw seed that never enters processing in its campaign is booked at the end of the campaign window (the last round, February): it was bought. The event `raw_unprocessed` says so. The opening stock was bought before the game and books nothing.
+- **Lost seed.** Process loss, stopped lots and seed not pelleted in time are not booked again: they give no units. A lost harvested ton wastes its line's price, so losses in the dearest lines cost most.
 
 ## Greenfield and budget
 
@@ -130,7 +149,7 @@ Hiring therefore commits a person's wages to the end of the game, and firing rel
 
 ## Legacy equipment
 
-The old equipment may run **campaign 1** as a black box, with today's capacity (3,300 t per campaign) and today's staffing.
+The old equipment may run **campaign 1** as a black box, with today's capacity (3,300 harvested t per campaign) and today's staffing. Its capacity, energy and maintenance are per harvested ton. It gets about 20 % of the harvested mass to pelleting: the cap of 27 % less today's process loss (see [Lot quality](#lot-quality)).
 
 - There is one `LegacyLine` per process step. It has the zone it stands in, a capacity, operators per shift and a `removal_round`.
 - The team decides when each step's legacy line is removed and replaced. A legacy line produces in rounds before its `removal_round`. It is removed during the removal round itself. `null` means removal is not scheduled yet.
@@ -288,7 +307,7 @@ The decisions file maps each round to a list of actions.
 - **Arrival months.** The supply is split over the months by `arrival_share_by_month` (Aug 30 %, Sep 35 %, Oct 25 %, Nov 10 %). Each month's contracted volume arrives in full.
 - **Batches.** Batch sizes are between 1 and 35 t: each draw is uniform but leaves room for at least one more minimum batch, and the month's last batch takes the rest. Arrival times are uniform over the month. Each batch becomes a lot. Whether a lot needs steeping (`steeping_share`) and its origin (`origin_fr_share`) are drawn per lot.
 - **Where arrivals go.** An arriving lot goes into a raw buffer with room. While cleaning runs on legacy, it can also go into today's raw storage. Otherwise it waits in the yard, which is unlimited and not our cost, and moves into raw buffers as space frees up.
-- **Write-off.** Seed that has not finished pelleting is written off as lost at two moments. This covers raw, cleaned, ground and steeped lots, and lots still in pelleting.
+- **Lost seed.** Seed that has not finished pelleting is lost at two moments. This covers raw, cleaned, ground and steeped lots, and lots still in pelleting.
 
   | When | Event | Belongs to |
   |---|---|---|
@@ -297,20 +316,20 @@ The decisions file maps each round to a list of actions.
 
   Both work the same way:
   - The lots get status `written_off`.
-  - Their raw tons are reported as `raw_written_off_t`, and each write-off is listed in the report's `write_offs` with the campaign it belongs to.
-  - The value (raw tons × the [raw material value](#raw-material-value), 1,000,000 DKK ≈ 134,048 EUR per ton) is booked as opex.
+  - Their raw tons are reported as `raw_written_off_t`, and each loss is listed in the report's `write_offs` with the campaign it belongs to and what the seed was bought for.
+  - Nothing more is booked: the raw seed was booked when it was bought (see [Raw material purchases](#raw-material-purchases)), and there are no materials in a lot before pelleting.
 
   Raw stock therefore never grows from campaign to campaign, and every campaign's lost seed is counted. Pelleted seed is finished and is never written off.
 
 ### Opening stock
 
-The game starts with pelleted seed from the campaign before the game, waiting for coating. It amounts to `opening_stock_raw_t` = 3,300 t raw-equivalent (an estimate): the `STOCK-*` lots in `greenfield_start.yaml`, 100 lots of 33 raw t each, with today's mass yields applied. The stock sits in today's storage after pelleting, so coating, packing and palletizing run from round 1.
+The game starts with pelleted seed from the campaign before the game, waiting for coating. It amounts to `opening_stock_raw_t` = 3,300 harvested t (an estimate): the `STOCK-*` lots in `greenfield_start.yaml`, 100 lots from 33 harvested t each. Each is 19.69 t of pellets (33 t × today's 19.9 % yield to pelleting × pelleting's 3.0), with 24.354 raw t left after today's process loss. It was bought before the game, so no purchase is booked for it. The stock sits in today's storage after pelleting, so coating, packing and palletizing run from round 1.
 
 ### Flow and buffers
 
 - **Order.** Lots go through the steps in flow order. Only lots with `needs_steeping` go through steeping. The others go from grinding to pelleting.
-- **Processing.** Each running line processes one lot at a time. Processing time is the lot's tons ÷ the line rate. New lines use the lot's current mass, and legacy lines use its raw tons. Work happens only in scheduled working time.
-- **Mass.** After each step, the lot's mass is multiplied by the step's `mass_yield`. Its `raw_t` never changes.
+- **Processing.** Each running line processes one lot at a time. Processing time is the lot's tons ÷ the line rate. New lines use the lot's current mass, and legacy lines its harvested tons (`intake_raw_t`). Work happens only in scheduled working time.
+- **Mass.** After each step, the lot's mass is multiplied by the line's mass yield (see [Lot quality](#lot-quality)). Its `raw_t` falls only by process loss, and its `intake_raw_t` never changes.
 - **Holds.** After a tested step, the lot waits `hold_days` in a buffer before it may continue.
 - **Where lots go.** A lot leaving step S goes to a designed buffer whose `from_stage` is S (or empty) and whose `to_stage` is the lot's next step (or empty). The `storage` stage counts as the place between pelleting and coating.
 - **Blocking.** If no suitable buffer has room, the line keeps the lot and waits until space frees up. The waiting time is counted as blocked hours, and nothing else is processed on that line meanwhile.
@@ -387,7 +406,7 @@ The team that plays the game (phase 3, `agents/`). Every number and rule above a
    - the compressed SPEC,
    - the order deadlines, computed by the code and stated as facts: for each process step, when its new equipment is needed (a campaign step by the first round of each coming campaign, a year-round step by the round its legacy line stops), what is ordered and when it is ready, and for each machine spec in the catalog the last round to order it (lead time plus commissioning, installation on delivery) and the rounds left until then; for each utility, what ordered machines need from when, the ordered units, and when a unit must be ordered for lead times of 3, 6, 9 and 12 months,
    - the known facts (see below),
-   - a summary of the state, including the campaign windows, intake cutoff dates, the raw material value, the reserve for estimated prices and each legacy line's capacity (raw t per campaign or year, and per working hour), to compare found machines with,
+   - a summary of the state, including the campaign windows, intake cutoff dates, the yield and raw seed prices per genetic line, the reserve for estimated prices and each legacy line's capacity (raw t per campaign or year, and per working hour), to compare found machines with,
    - last month's report and the team notebook, with its plan items and open questions numbered (P1, O1, ...),
    - the questions for UBS, with the team's estimates and UBS's answers,
    - the price catalog, with the prices UBS has answered first (see [Price catalog](#price-catalog)),
@@ -586,11 +605,11 @@ Per round, the simulator posts:
 |---|---|
 | Operations staff (opex) | Shift crews of running steps × blue-collar monthly wage, plus hired operations roles. |
 | Energy (opex) | Electricity kWh × `electricity_eur_per_kwh`, plus heat kWh × `heat_eur_per_kwh`. |
-| Maintenance (opex) | `maintenance_eur_per_year` ÷ 12 for operational machines and ready utility units. Legacy is charged per raw ton. |
+| Maintenance (opex) | `maintenance_eur_per_year` ÷ 12 for operational machines and ready utility units. Legacy is charged per harvested ton. |
 | Storage (opex) | Average tons in buffers and today's storage (not the raw yard) × `storage_eur_per_t_month`. |
-| Materials (opex) | The materials the lots sold in the round carry: `materials_eur_per_raw_t` for each step a lot went through × its raw tons (see [Lot quality](#lot-quality)). They are booked when the lot is sold, so they fall in the same campaign year as its units. A stopped lot's materials are in its write-off instead. |
-| Write-off (opex) | Raw tons written off × the [raw material value](#raw-material-value) (1,000,000 DKK ≈ 134,048 EUR per ton): seed not pelleted in time, seed sorted out in a step, and lots stopped below the sales minimum, which also lose the materials put into them (see [Lot quality](#lot-quality)). |
-| Raw material purchases (opex) | Not in scope yet (TODO). |
+| Raw material (opex) | The raw seed bought in the round: each lot that entered its first process step, at its genetic line's price × its harvested tons; at the end of a campaign window, the campaign's raw seed that never entered processing (see [Raw material purchases](#raw-material-purchases)). |
+| Materials (opex) | The materials the lots sold in the round carry: `materials_eur_per_t` for each step a lot went through × the mass that went into it (see [Lot quality](#lot-quality)). They are booked when the lot is sold, so they fall in the same campaign year as its units. A stopped lot's materials are in its write-off instead. |
+| Write-off (opex) | The materials in lots stopped below the sales minimum. Lost raw seed itself (process loss, stopped lots, seed not pelleted in time) is not written off: it was booked when it was bought, and the loss shows as fewer units. |
 | Project wages (capex) | Project roles and consultants, every round. |
 | Depreciation (non-cash) | Straight-line from the round an asset becomes ready, over its useful life. Project wages are not depreciated (TODO). |
 
@@ -598,7 +617,7 @@ Energy is computed like this:
 
 - **New lines:** each operational machine on a running line uses, for every busy hour, its power plus its compressed air (× `compressed_air_kwh_per_nm3`) plus its extraction (× `extraction_kwh_per_1000_m3`), all as electricity. Its heat is counted as heat.
 - **Machines that are not on a line** (lab, IT and so on) use their power all month.
-- **Legacy:** kWh per raw ton.
+- **Legacy:** kWh per harvested ton.
 
 Cost per unit:
 
@@ -615,7 +634,9 @@ Cost per unit:
 
 ## Calibration
 
-The first sanity check of the simulator: **campaign 1 with legacy lines only and no decisions must give about 3,300 t (±10 %)**, like today's plant. With the lot-quality defaults it gives 3,252 t on average over seeds 1–5, because the germination tests stop the lots below the sales minimum (see [Lot quality](#lot-quality)); without a sales minimum, 3,292 t. The test is `sim/tests/test_calibration.py`, which runs seeds 1–5.
+The first sanity check of the simulator: **campaign 1 with legacy lines only and no decisions must give about 3,300 harvested t (±10 %)**, like today's plant. With the lot-quality defaults it gives 3,252 t on average over seeds 1–5, because the germination tests stop the lots below the sales minimum (see [Lot quality](#lot-quality)); without a sales minimum, 3,292 t. The test is `sim/tests/test_calibration.py`, which runs seeds 1–5.
+
+Today's process loss is calibrated too: the legacy lines get 19.9 % of the harvested mass to pelleting (the 27 % cap × 0.82 × 0.90), against UBS's "about 20 %" (orally, not confirmed). The same test file checks it. The yield does not change the tons: legacy capacity is per harvested ton. With 3,000 EUR per harvested ton on average, campaign 1's cost per unit is about 27 EUR (26.6–28.0 over seeds 1–5), most of it raw material; a harvested ton gives about 149 units.
 
 The calibration uses the current scenario: contracted supply of 3,300 t in campaign 1 and the opening stock. Since the supply equals today's volume, campaign 1 can never give more than 3,300 t. The question is therefore how much capacity today's plant needs to pellet all of its contracted seed within the window.
 
@@ -696,25 +717,30 @@ Answers from UBS to the questions in [data/questions_for_ubs.md](data/questions_
 
 | Id | Question | Answer from UBS | Values changed | Date |
 |---|---|---|---|---|
+| Q-002 | What does the 3,300 t baseline measure? | Raw material at intake, including sticks, stones, foreign seed and multigerm (Mikkel). | The campaign measure counts harvested tons (`intake_raw_t`), see [Campaign](#campaign). Legacy capacity (4,250 t) is per harvested ton and unchanged. | 2026-12-20 |
+| Q-026 | Do the four germination tests run in parallel, with the lot standing still? | Yes (Mikkel). | `germination_holds[*].hold_days` (14) now has this section as its source, see [Germination tests](#germination-tests). Which transitions are tested is still an estimate. | 2026-12-20 |
+| Q-027 | Does the raw seed's purchase price depend on the genetics? | Yes (Mikkel). | One price per genetic line (`raw_purchase_eur_per_t_by_line`, estimates, Q-022), see [Raw material purchases](#raw-material-purchases). | 2026-12-20 |
 
 ## Open points (TODO)
 
-- [ ] **What 3,300 t measures:** confirm that UBS's 3,300 t is raw seed finished in pelleting in the campaign window, then re-calibrate if needed.
+- [x] **What 3,300 t measures:** raw material at intake, including sticks, stones, foreign seed and multigerm (Q-002). The campaign measure counts harvested tons; the calibration holds.
+- [ ] **Yield:** the cap (27 %), how the loss splits into inherent loss and process loss, and over cleaning, calibration and grinding (estimates; Q-023, Q-024). Whether sorted-out material has a sales value (none now; Q-025). Today's 20 % to pelleting is oral and not confirmed.
+- [ ] **What 1,000,000 DKK/t covers:** harvested raw material or usable seed, cost price or sales value, and the purchase price per harvested ton per genetic line (3,000 EUR on average now; Q-022).
 - [ ] **Lots per campaign:** how many lots there are per campaign, and how lots relate to the 1–35 t arrival batches (one batch = one lot for now).
 - [ ] **Raw material arrival:** the contracted volumes (3,300 / 6,600 / 6,600 t), the arrival months and the batch size distribution are estimates.
 - [ ] **Other tests:** which tests besides germination exist, with their durations and transitions.
 - [x] **Test results:** every test measures the lot's germination, and a lot below the sales minimum is stopped at the first such test and written off (see [Lot quality](#lot-quality)). The germination at intake, the minimum and the material values are estimates (Q-018, Q-019, Q-021).
 - [ ] **Faster holds:** `hold_days` can be reduced per step, but no investment does it yet.
 - [ ] **Hiring and firing:** rules for hiring and firing (notice periods, recruitment lead time, limits). Firing takes effect from the next round for now.
-- [ ] **Germination holds:** LAB must confirm that tests run in parallel and which transitions are tested.
+- [ ] **Germination holds:** LAB must confirm which transitions are tested. UBS has confirmed that the tests run in parallel while the lot stands still (Q-026).
 - [ ] **Site measurements:** plot, building footprint, clear height, gates and zone areas are placeholders.
 - [ ] **Seed spectrum:** size fractions and quality bounds per step, including the pellet size that fits the seed drills.
-- [ ] **Pellet figures:** the real thousand-kernel weight of the pellet (40 g now) and the pelleting mass yield (3.0 now). The other mass yields are estimates too.
+- [ ] **Pellet figures:** the real thousand-kernel weight of the pellet (40 g now) and the pelleting mass yield (3.0 now). The other mass yields are estimates too (Q-003).
 - [ ] **Legacy operation:**
   - Today's operators per shift for each step.
   - Which zone each legacy line occupies. All are placed in the production hall (`Z-PROD`) for now.
-  - Today's energy and maintenance per raw ton (60 kWh/t and 15 EUR/t now).
-- [ ] **Opening stock:** confirm the pelleted stock at the start of the game (3,300 t raw-equivalent now).
+  - Today's energy and maintenance per harvested ton (60 kWh/t and 15 EUR/t now).
+- [ ] **Opening stock:** confirm the pelleted stock at the start of the game (from 3,300 harvested t now).
 - [ ] **Shifts and seasonal staff:** the working hours of each shift pattern, and whether campaign crews are paid outside the months their step runs (they are not, for now).
 - [ ] **Industry 4.5 evaluation:** confirm the rule in [Industry 4.5 evaluation](#industry-45-evaluation), including the list of key parameters for requirement 4.
 - [ ] **Random events:** confirm the probabilities and durations. Add delays for utility units, buildings and buffers.
@@ -722,6 +748,6 @@ Answers from UBS to the questions in [data/questions_for_ubs.md](data/questions_
 - [ ] **Scoring:** how the three score components are weighted or combined.
 - [ ] **Depreciation:** useful lives per asset class, and whether project team costs are capitalised (depreciated) or left out of cost per unit.
 - [ ] **Payments:** orders book their full price in the order round. A payment schedule (deposit, delivery, acceptance) may follow.
-- [ ] **Raw material cost:** the raw seed value is known (see [Raw material value](#raw-material-value)), but raw seed purchases are not in opex yet; only write-offs are booked. Decide whether cost per unit should include the raw seed itself.
+- [x] **Raw material cost:** raw seed is booked at its purchase price per harvested ton and genetic line when it enters processing, and lost seed is not written off at the raw material value (see [Raw material purchases](#raw-material-purchases)). The prices are estimates (Q-022).
 - [ ] **Agent team:** confirm the triage rule for light rounds, the size of the discussion, the reserve shares for estimated prices (5 / 15 / 30 %), and whether the project manager may revise the list after the controller's review (today the rejected items are simply removed).
 - [ ] **Storage of delivered machines:** a machine waiting between delivery and `install_start_round` takes no space now. It may later need to occupy (and pay for) warehouse space.

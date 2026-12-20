@@ -8,7 +8,7 @@ You challenge the biggest proposals before they are decided.
   - breakdowns,
   - sickness,
   - budget overrun,
-  - raw seed write-offs,
+  - lost raw seed (process loss, stopped lots, seed not pelleted in time),
   - the legacy removal deadline.
 - Propose mitigations, not only objections.
 

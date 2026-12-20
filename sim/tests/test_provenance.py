@@ -27,6 +27,8 @@ STATE_KEYS = {
     "install_start_round",
     "delay_rounds",
     "raw_t",
+    "intake_raw_t",
+    "purchase_eur",
     "progress",
     "campaign",
     "days_before_end",

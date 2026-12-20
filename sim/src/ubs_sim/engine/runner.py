@@ -27,8 +27,8 @@ from ubs_sim.engine.report import (
 )
 from ubs_sim.enums import CapexCategory, FlowStage, LotStatus, MachineStatus
 from ubs_sim.figure import Figure
-from ubs_sim.models import CapexEntry, FactoryState, Lot
-from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, RULES, TOTAL_ROUNDS, raw_material_eur_per_t
+from ubs_sim.models import CapexEntry, FactoryState, Lot, SimParams
+from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, RULES, TOTAL_ROUNDS
 
 Plan = dict[int, list[Any]]  # round -> decisions
 
@@ -192,10 +192,19 @@ def _finished_pelleting(lot: Lot) -> bool:
     return lot.status is not LotStatus.PROCESSING or lot.progress >= 1
 
 
+def _purchase_lost(lots: list[Lot], params: SimParams) -> float:
+    """What the raw material still in the lots was bought for: paid, and lost with them."""
+    return sum(lot.raw_t * params.raw_price(lot.genetic_line) for lot in lots)
+
+
 def _write_off_unfinished(
     state: FactoryState, campaign: int, kind: Literal["next_campaign", "end_of_game"]
 ) -> WriteOffReport | None:
-    """Write off every lot that has not finished pelleting (SPEC.md#raw-material-arrivals)."""
+    """Every lot that has not finished pelleting is lost (SPEC.md#raw-material-arrivals).
+
+    Its raw seed was booked when it was bought, so only materials it carries are booked
+    now (none before pelleting); the loss shows as fewer units sold.
+    """
     lost = [lot for lot in state.lots if lot.status not in DONE and not _finished_pelleting(lot)]
     if not lost:
         return None
@@ -204,14 +213,44 @@ def _write_off_unfinished(
         lot.location_id = None
         lot.progress = 0.0
         lot.available_at = None
-    tons = sum(lot.raw_t for lot in lost)
+    materials = sum(lot.materials_eur for lot in lost)
     return WriteOffReport(
         campaign=campaign,
         kind=kind,
         lots=len(lost),
-        raw_t=tons,
-        eur=round(tons * raw_material_eur_per_t(), 2),
+        raw_t=sum(lot.raw_t for lot in lost),
+        eur=round(materials, 2),
+        materials_eur=round(materials, 2),
+        purchase_eur=round(_purchase_lost(lost, state.sim_params), 2),
     )
+
+
+def _book_unprocessed(state: FactoryState) -> tuple[float, list[SimEvent]]:
+    """At the end of a campaign's window, its raw seed that never entered processing is
+    booked at its purchase price: it was bought (SPEC.md#raw-material-purchases)."""
+    r = state.current_round
+    campaign = campaign_of(r)
+    if campaign is None or campaign_window(campaign)[1] != r:
+        return 0.0, []
+    left = [
+        lot
+        for lot in state.lots
+        if lot.campaign == campaign and lot.purchase_eur is None and lot.status not in DONE
+    ]
+    if not left:
+        return 0.0, []
+    p = state.sim_params
+    for lot in left:
+        lot.purchase_eur = p.raw_price(lot.genetic_line) * lot.intake_raw_t
+    eur = sum(lot.purchase_eur or 0.0 for lot in left)
+    tons = sum(lot.intake_raw_t for lot in left)
+    event = SimEvent(
+        kind="raw_unprocessed",
+        subject=f"campaign {campaign}",
+        detail=f"{len(left)} lot(s), {tons:,.1f} harvested t never entered processing in the "
+        f"campaign; their purchase is booked as raw material (EUR {eur:,.0f})",
+    )
+    return eur, [event]
 
 
 def _next_campaign_write_off(state: FactoryState) -> tuple[list[WriteOffReport], list[SimEvent]]:
@@ -349,18 +388,23 @@ def _step_reports(month: MonthResult, energy_by_stage: dict[FlowStage, float]) -
     return reports
 
 
-def _quality_write_offs(month: MonthResult) -> tuple[list[WriteOffReport], list[SimEvent]]:
-    """Seed sorted out in the steps and lots under the sales minimum: lost raw material,
-    valued like any write-off (SPEC.md#lot-quality)."""
-    value = raw_material_eur_per_t()
+def _quality_write_offs(
+    month: MonthResult, params: SimParams
+) -> tuple[list[WriteOffReport], list[SimEvent]]:
+    """Good seed lost in the steps (process loss) and lots under the sales minimum
+    (SPEC.md#lot-quality). The raw seed was booked when it was bought, so only the
+    materials in stopped lots are booked here; the purchase lost is reported."""
     sorted_out: dict[int | None, list[float]] = {}
-    for (campaign, _), (lots, raw_t) in month.sorted_out.items():
-        entry = sorted_out.setdefault(campaign, [0.0, 0.0])
+    for (campaign, _), (lots, raw_t, purchase) in month.sorted_out.items():
+        entry = sorted_out.setdefault(campaign, [0.0, 0.0, 0.0])
         entry[0] += lots
         entry[1] += raw_t
+        entry[2] += purchase
     reports = [
-        WriteOffReport(campaign=c, kind="sorted_out", lots=int(n), raw_t=t, eur=round(t * value, 2))
-        for c, (n, t) in sorted(sorted_out.items(), key=lambda kv: kv[0] or 0)
+        WriteOffReport(
+            campaign=c, kind="sorted_out", lots=int(n), raw_t=t, eur=0.0, purchase_eur=round(e, 2)
+        )
+        for c, (n, t, e) in sorted(sorted_out.items(), key=lambda kv: kv[0] or 0)
         if t > 0
     ]
     below: dict[tuple[int | None, FlowStage | None], list[Lot]] = {}
@@ -369,38 +413,38 @@ def _quality_write_offs(month: MonthResult) -> tuple[list[WriteOffReport], list[
     for (c, stage), lots in sorted(
         below.items(), key=lambda kv: (kv[0][0] or 0, kv[0][1].order if kv[0][1] else 0)
     ):
-        tons = sum(lot.raw_t for lot in lots)
         materials = sum(lot.materials_eur for lot in lots)
         reports.append(
             WriteOffReport(
                 campaign=c,
                 kind="below_germination",
                 lots=len(lots),
-                raw_t=tons,
-                eur=round(tons * value + materials, 2),
+                raw_t=sum(lot.raw_t for lot in lots),
+                eur=round(materials, 2),
                 stage=stage,
                 materials_eur=round(materials, 2),
+                purchase_eur=round(_purchase_lost(lots, params), 2),
             )
         )
     events = []
     if month.below_minimum:
         where = "; ".join(
             f"after {stage.value}: {s.lots} lot(s), {s.raw_t:,.1f} raw t"
-            for stage, s in _stopped(month.below_minimum).items()
+            for stage, s in _stopped(month.below_minimum, params).items()
         )
         events.append(
             SimEvent(
                 kind="below_germination",
                 subject="germination tests",
-                detail=f"below the minimum germination for sale, stopped and written off: {where}",
+                detail=f"below the minimum germination for sale, stopped: {where}",
             )
         )
     return reports, events
 
 
-def _stopped(lots: list[Lot]) -> dict[FlowStage, StoppedLots]:
-    """Stopped lots by the step after which they were stopped, in flow order."""
-    value = raw_material_eur_per_t()
+def _stopped(lots: list[Lot], params: SimParams) -> dict[FlowStage, StoppedLots]:
+    """Stopped lots by the step after which they were stopped, in flow order, with what
+    they cost and gave nothing for: the purchase of their raw seed and their materials."""
     out: dict[FlowStage, StoppedLots] = {}
     for lot in sorted(lots, key=lambda x: (x.stopped_after or x.stage).order):
         stage = lot.stopped_after or lot.stage
@@ -408,7 +452,7 @@ def _stopped(lots: list[Lot]) -> dict[FlowStage, StoppedLots]:
         out[stage] = StoppedLots(
             lots=prev.lots + 1,
             raw_t=prev.raw_t + lot.raw_t,
-            eur=prev.eur + lot.raw_t * value + lot.materials_eur,
+            eur=prev.eur + lot.raw_t * params.raw_price(lot.genetic_line) + lot.materials_eur,
         )
     return out
 
@@ -420,8 +464,9 @@ def _quality_report(state: FactoryState, month: MonthResult) -> QualityReport:
 
     stock = [lot for lot in state.lots if lot.status not in DONE]
     sorted_out: dict[FlowStage, float] = {}
-    for (_, stage), (_, raw_t) in month.sorted_out.items():
+    for (_, stage), (_, raw_t, _) in month.sorted_out.items():
         sorted_out[stage] = sorted_out.get(stage, 0.0) + raw_t
+    p = state.sim_params
     return QualityReport(
         min_sales_germination_pct=state.sim_params.min_sales_germination_pct.value,
         sold_germination_pct=weighted(month.sold_germination),
@@ -430,9 +475,13 @@ def _quality_report(state: FactoryState, month: MonthResult) -> QualityReport:
         ),
         stock_waste_share=weighted([(lot.tons, lot.waste_share) for lot in stock]),
         sorted_out_raw_t=sorted_out,
-        stopped=_stopped(month.below_minimum),
+        stopped=_stopped(month.below_minimum, p),
         below_minimum_lots=len(month.below_minimum),
         below_minimum_raw_t=sum(lot.raw_t for lot in month.below_minimum),
+        yield_to_pelleting=month.pelleting_seed_t / month.pelleting_intake_t
+        if month.pelleting_intake_t > 0
+        else None,
+        yield_cap=p.yield_cap,
     )
 
 
@@ -485,14 +534,22 @@ def simulate_round(
     events += _waiting_events(work)
 
     month = MonthSim(work, seed).run()
-    quality_write_offs, quality_events = _quality_write_offs(month)
+    quality_write_offs, quality_events = _quality_write_offs(month, work.sim_params)
     write_offs += quality_write_offs
     events += quality_events
+    unprocessed_eur, unprocessed_events = _book_unprocessed(work)
+    events += unprocessed_events
     end_write_offs, end_events = _end_of_game_write_off(work)
     write_offs += end_write_offs
     written_off_t = sum(w.raw_t for w in write_offs)
     energy = round_energy(work, month)
-    economics = book_round(work, month, energy, sum(w.eur for w in write_offs))
+    economics = book_round(
+        work,
+        month,
+        energy,
+        written_off_eur=sum(w.eur for w in write_offs),
+        raw_material_eur=month.raw_purchased_eur + unprocessed_eur,
+    )
     steps = _step_reports(month, dict(energy.by_stage))
     bottleneck = _bottleneck(steps)
     i45 = evaluate(work, month, bottleneck)

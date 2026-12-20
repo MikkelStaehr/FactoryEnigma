@@ -198,8 +198,8 @@ class OpexCategory(StrEnum):
     OPERATIONS_STAFF = "operations_staff"  # maintenance manager, shift supervisors, operators
     ENERGY = "energy"
     MAINTENANCE = "maintenance"
-    RAW_MATERIAL = "raw_material"
+    RAW_MATERIAL = "raw_material"  # raw seed bought, at its genetic line's price
     STORAGE = "storage"
     MATERIALS = "materials"  # pelleting material, seed treatment, packaging of lots sold
-    WRITE_OFF = "write_off"  # lost raw seed, plus the materials of lots stopped
+    WRITE_OFF = "write_off"  # the materials of lots stopped (lost seed itself is not)
     OTHER = "other"

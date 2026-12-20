@@ -134,14 +134,15 @@ LABELS: dict[str, dict[str, str]] = {
         "retrieved": "Hentede kilder i runden: {n}.",
         "notes": "Noter",
         "r_tons": "Råvare færdigpilleret (kampagnemål): {t:,.0f} t",
-        "r_raw": "Råvare ankommet {a:,.0f} t · venter {w:,.0f} t · afskrevet {o:,.0f} t",
+        "r_raw": "Råvare ankommet {a:,.0f} t · venter {w:,.0f} t · tabt {o:,.0f} t",
         "r_sold": "Solgt {s:,.0f} t ({u:,.0f} units) · cost per unit {c}",
         "r_bottleneck": "Flaskehals: {b} · lots i spiretest {h} · blokerede timer {k:,.0f}",
         "r_budget": "Budget tilbage {left} · bundet {committed} · opex {opex} · capex {capex}",
         "r_i45": "Industri 4.5-krav opfyldt: {n}/7",
         "r_events": "Hændelser: {e}",
         "r_quality": (
-            "Kvalitet: spireevne solgt {sold} · på lager {stock} · frasorteret {out:,.1f} t · "
+            "Kvalitet: spireevne solgt {sold} · på lager {stock} · procestab {out:,.1f} t · "
+            "udbytte til pillering {yld} (loft {cap}) · "
             "stoppet under salgsminimum ({minimum:g} %): {stopped}"
         ),
         "r_stopped": "efter {stage} {lots} lots, {raw:,.1f} t, {eur}",
@@ -228,14 +229,15 @@ LABELS: dict[str, dict[str, str]] = {
         "retrieved": "Sources retrieved this round: {n}.",
         "notes": "Notes",
         "r_tons": "Raw seed finished in pelleting (campaign measure): {t:,.0f} t",
-        "r_raw": "Raw arrived {a:,.0f} t · waiting {w:,.0f} t · written off {o:,.0f} t",
+        "r_raw": "Raw arrived {a:,.0f} t · waiting {w:,.0f} t · lost {o:,.0f} t",
         "r_sold": "Sold {s:,.0f} t ({u:,.0f} units) · cost per unit {c}",
         "r_bottleneck": "Bottleneck: {b} · lots in germination hold {h} · blocked hours {k:,.0f}",
         "r_budget": "Budget left {left} · committed {committed} · opex {opex} · capex {capex}",
         "r_i45": "Industry 4.5 requirements met: {n}/7",
         "r_events": "Events: {e}",
         "r_quality": (
-            "Quality: germination sold {sold} · in stock {stock} · sorted out {out:,.1f} t · "
+            "Quality: germination sold {sold} · in stock {stock} · process loss {out:,.1f} t · "
+            "yield to pelleting {yld} (cap {cap}) · "
             "stopped under the sales minimum ({minimum:g} %): {stopped}"
         ),
         "r_stopped": "after {stage} {lots} lots, {raw:,.1f} t, {eur}",
@@ -315,6 +317,10 @@ def _num(value: float) -> str:
 
 def _pct(value: float | None) -> str:
     return "-" if value is None else f"{value:.1f} %"
+
+
+def _share(value: float | None) -> str:
+    return "-" if value is None else f"{value:.1%}".replace("%", " %")
 
 
 def _table(headers: list[str], rows: list[list[Any]]) -> str:
@@ -887,6 +893,8 @@ def render(
                 stock=_pct(report.quality.stock_germination_pct),
                 minimum=report.quality.min_sales_germination_pct,
                 out=sum(report.quality.sorted_out_raw_t.values()),
+                yld=_share(report.quality.yield_to_pelleting),
+                cap=_share(report.quality.yield_cap),
                 stopped="; ".join(
                     t["r_stopped"].format(
                         stage=stage.value, lots=s.lots, raw=s.raw_t, eur=_eur(s.eur)
