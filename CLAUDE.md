@@ -22,7 +22,7 @@ uv run --project agents ruff check agents && uv run --project agents ruff format
 
 # Simulator alone (no API)
 uv run --project sim ubs-sim run data/greenfield_start.yaml --rounds 14 --seed 1
-uv run --project sim ubs-sim run data/greenfield_start.yaml --rounds 14 --runs 5   # Monte Carlo
+uv run --project sim ubs-sim run data/greenfield_start.yaml --rounds 20 --runs 5   # Monte Carlo; 20 rounds = campaign 1's whole year
 
 # Agent team. --mock: no API calls, no cost.
 uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 3 --seed 1 --max-usd 20 --mock
@@ -57,7 +57,7 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
 - **After every change:** run the tests and ruff for both packages, then commit, then push to `main`.
   - Before committing, check that `git ls-files .env.local` prints nothing.
   - End commit messages with the attribution line the harness gives.
-- **Every number is a `Figure`** with either a `source` (a URL retrieved, or `SPEC.md#anchor` for a locked rule) or an `estimate` (a rationale). A known placeholder has `TODO` in its rationale, plus a question for UBS. See SPEC.md#data-provenance.
+- **Every number is a `Figure`** with either a `source` (a URL retrieved, `SPEC.md#anchor` for a locked rule, or `SPEC.md#answers-from-ubs` for an answer from UBS) or an `estimate` (a rationale). A known placeholder has `TODO` in its rationale, plus a question for UBS. See SPEC.md#data-provenance.
 - **Locked rules** (`(locked)` in SPEC.md) change only by agreement with the user, and in SPEC.md first.
 - **`.env.local`** holds `ANTHROPIC_API_KEY`. Never commit it and never print it. The agents load `.env.local`, then `.env`, and never override variables already set.
 - **Data assets are kept in git:**
@@ -65,11 +65,11 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
   - `data/research_catalog/prices.yaml`: the price catalog and the whole-plant benchmarks,
   - `data/questions_for_ubs.md`.
   Commit what a run adds to them.
-- When the simulator changes, campaign 1 must still calibrate: `sim/tests/test_calibration.py`, 3,300 t ±10 % with legacy lines only.
+- When the simulator changes, campaign 1 must still calibrate: `sim/tests/test_calibration.py`, 3,300 harvested t ±10 % with legacy lines only, and about 20 % of the harvested mass to pelleting.
 
 ## Status (20 December 2026)
 
-- **Run 1** (`20261219-2121-greenfield_start-s1-2390`) is a learning run (v1), stopped after round 10 at a cost of USD 24.61. See RETRO.md. Do not resume it. A new run is planned for January.
+- **Run 1** (`20261219-2121-greenfield_start-s1-2390`) is a learning run (v1), stopped after round 10 at a cost of USD 24.61. See RETRO.md. Do not resume it. The next run: see [Next step](#next-step).
 - **Built since run 1** (not yet tried against the API):
   - **Lot quality:** a germination and a waste share per raw batch; machine specs may give their mass yield, sorted-out seed, waste removal and germination effect.
   - **Optional steps:** `pre_cleaning`, `optical_sorting` and `priming`, added with `add_process_step` at a chosen place (`after`). Optical sorting can stand after grinding or after cleaning. An added step stands before the germination test of the step it follows.
@@ -83,11 +83,8 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
     - Raw seed is booked as opex (`raw_material`) at its genetic line's price × harvested tons when a lot enters processing, or at the end of its campaign window if it never does.
     - The line prices were drawn once around 3,000 EUR/t (sd 20 %, scaled to that mean): 1,870 to 4,470 EUR. All are estimates (Q-022).
     - Lost seed (process loss, stopped lots, seed not pelleted in time) is no longer written off at 1,000,000 DKK/t: it gives no units.
-    - Legacy scenario, campaign 1: cost per unit about 27.5 EUR (was 5.41), of which raw material about 23; 149 units per harvested ton.
-  - **UBS answers (Mikkel, 2026-12-20):**
-    - the 3,300 t is raw material at intake (Q-002);
-    - the germination tests run in parallel while the lot stands still (Q-026, `hold_days` now has a source);
-    - the purchase price depends on the genetics (Q-027).
+    - Legacy scenario, campaign 1 (20 rounds, seeds 0–4): cost per unit 27.52 ± 0.37 EUR (was 5.41), of which raw material about 23 EUR; 149 units per harvested ton; 3,245 t pelleted. `test_yield_and_purchases.py` checks it.
+  - **Recorded from UBS:** the answers to Q-002, Q-026 and Q-027 (see [Open points](#open-points)).
   - **Savings:**
     - the research catalog appears only in research calls;
     - calls without web tools are not cached;
@@ -108,10 +105,31 @@ uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse ".
 
 ## Open points
 
-- **UBS questions that matter most** (unanswered):
-  - **Q-022:** what 1,000,000 DKK/t covers (harvested raw material or usable seed, cost price or sales value), and the purchase price per harvested ton per genetic line. The purchase price drives most of cost per unit (about 23 of 27.5 EUR). The working hypothesis (a sales value of usable seed) is in SPEC.md#raw-material-value; the locked value itself is unchanged until the user says yes.
-  - **Q-023 and Q-024:** the yield cap (27 %) and how the loss splits into inherent loss and process loss, and over cleaning, calibration and grinding. Today's 20 % is oral and unconfirmed.
-  - **Q-025:** whether sorted-out material has a sales value (none now).
-  - **Q-018, Q-019:** germination at intake and the sales minimum (80 %). A stopped lot now costs only its units and materials, no longer EUR 3 million.
-  - **Q-021:** the material costs (about 0.74 EUR per unit).
+- **UBS questions** ([data/questions_for_ubs.md](data/questions_for_ubs.md)):
+  - **Answered:**
+    - Q-001: the raw material value, 1,000,000 DKK/t (locked, SPEC.md#raw-material-value).
+    - From Mikkel on 2026-12-20:
+      - Q-002: the 3,300 t is raw material at intake, including sticks, stones, foreign seed and multigerm.
+      - Q-026: the germination tests run in parallel while the lot stands still (`hold_days` now has a source).
+      - Q-027: the purchase price depends on the genetics.
+  - **Open, needed before the next run:**
+    - **Q-022:** what 1,000,000 DKK/t covers (harvested raw material or usable seed, cost price or sales value), and the purchase price per harvested ton per genetic line (or a typical interval).
+      - The purchase price drives most of cost per unit (about 23 of 27.5 EUR).
+      - The working hypothesis (a sales value of usable seed) is in SPEC.md#raw-material-value. The locked value itself is unchanged until the user says yes.
+    - **Q-023 and Q-024:** the yield cap (27 %), how the loss splits into inherent loss and process loss, and how it splits over cleaning, calibration and grinding. Today's 20 % is oral and unconfirmed.
+    - **Q-025:** whether sorted-out material has a sales value (none in the model now).
+  - **Open, also important:**
+    - Q-018 and Q-019: germination at intake and the sales minimum (80 %). A stopped lot now costs only its units and materials, no longer EUR 3 million.
+    - Q-021: the material costs (about 0.74 EUR per unit).
+  - **The other open questions** (Q-003 to Q-017, Q-020) stay estimates in the model until answered.
 - **Phase 4** (the 3D GUI in `web/`) is not started.
+
+## Next step
+
+A **new run in January, once UBS has answered Q-022 to Q-025.** Until then, no run.
+
+1. The user writes the answers in `data/questions_for_ubs.md`.
+2. Preview them with `apply-answers`. It makes a small LLM call, so ask the user first. Then run it with `--apply`.
+3. If Q-022 changes what 1,000,000 DKK/t means, change SPEC.md#raw-material-value first, with the user's agreement: it is locked.
+4. Run the tests and ruff for both packages. The calibration and the legacy cost per unit in `test_yield_and_purchases.py` may need new numbers. Then commit and push.
+5. Show the run's estimated price: about USD 1.75 per full round, not measured yet; the round cap is USD 3.50. Start the run only after the user's yes, with `--max-usd`.
