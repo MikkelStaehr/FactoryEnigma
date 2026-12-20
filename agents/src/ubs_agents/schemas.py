@@ -222,7 +222,9 @@ class UbsQuestionDraft(BaseModel):
 class NotebookClosure(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    item: str = Field(description="The notebook item's number in the briefing, e.g. 'P3' or 'O2'")
+    item: str = Field(
+        description="The notebook item's number in the briefing, e.g. 'P3', 'O2' or 'F4'"
+    )
     reason: str = Field(description="Done, answered (with the answer), out of date, or merged")
 
 
@@ -241,6 +243,14 @@ class DecisionSubmission(Submission):
     close_questions: list[NotebookClosure] = Field(
         default=[],
         description="Notebook open questions (O1, O2, ...) that are answered or no longer relevant",
+    )
+    add_facts: list[str] = Field(
+        default=[],
+        description="Known facts the team has established, to hold from now on: one sentence "
+        "each, with its basis (e.g. what research showed does not exist)",
+    )
+    close_facts: list[NotebookClosure] = Field(
+        default=[], description="Known facts (F1, F2, ...) that no longer hold"
     )
 
 
@@ -272,6 +282,9 @@ class Notebook(Submission):
     open_questions: list[str] = []
     assumptions: list[str] = []
     decisions: list[str] = Field(default=[], description="Earlier decisions, newest last")
+    # Known facts: kept by the code (the project manager adds and closes them in the
+    # decision; the agent config's known_facts are always kept), not by the summarizer.
+    facts: list[str] = []
 
 
 class DisagreementText(BaseModel):

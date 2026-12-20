@@ -46,6 +46,7 @@ def apply_closures(notebook: Notebook, work: RoundWork) -> tuple[Notebook, list[
     for prefix, field, closures in (
         ("P", "plan", sub.close_plan),
         ("O", "open_questions", sub.close_questions),
+        ("F", "facts", sub.close_facts),
     ):
         items: list[str] = getattr(notebook, field)
         drop = set()
@@ -64,6 +65,26 @@ def cap(notebook: Notebook, max_plan: int, max_questions: int) -> Notebook:
     nb.plan = nb.plan[:max_plan]
     nb.open_questions = nb.open_questions[:max_questions]
     return nb
+
+
+def with_known_facts(notebook: Notebook, seeds: list[str], max_facts: int) -> Notebook:
+    """The notebook with the agent config's known facts first (always kept), then the
+    team's own, within the cap."""
+    nb = notebook.model_copy(deep=True)
+    own = [f for f in nb.facts if f not in seeds]
+    nb.facts = [*seeds, *own][: max(max_facts, len(seeds))]
+    return nb
+
+
+def next_facts(notebook: Notebook, work: RoundWork, seeds: list[str], max_facts: int) -> list[str]:
+    """The known facts after the round: the remaining ones plus the project manager's new
+    ones, within the cap (new ones beyond it are left out)."""
+    added = work.submission.add_facts if work.submission else []
+    facts = list(notebook.facts)
+    for fact in added:
+        if fact.strip() and fact not in facts:
+            facts.append(fact.strip())
+    return with_known_facts(Notebook(facts=facts), seeds, max_facts).facts
 
 
 def round_digest(round_: int, work: RoundWork, report: RoundReport) -> dict[str, Any]:
@@ -90,6 +111,7 @@ def round_digest(round_: int, work: RoundWork, report: RoundReport) -> dict[str,
 
 def _fallback(notebook: Notebook, digest: dict[str, Any]) -> Notebook:
     return Notebook(
+        facts=notebook.facts,
         plan=digest["plan_notes"] or notebook.plan,
         open_questions=list(dict.fromkeys(notebook.open_questions + digest["open_questions"])),
         assumptions=notebook.assumptions,
@@ -119,6 +141,15 @@ def update_notebook(
     notebook, closed = apply_closures(notebook, work)
     if closed:
         work.notes.append(f"notebook: the project manager closed {'; '.join(closed)}"[:1500])
+    facts = next_facts(notebook, work, config.known_facts, limits.notebook_max_facts)
+    added = [f for f in facts if f not in notebook.facts]
+    if added:
+        work.notes.append(f"notebook: known facts added: {'; '.join(added)}"[:1500])
+    left_out = [
+        f for f in (work.submission.add_facts if work.submission else []) if f.strip() not in facts
+    ]
+    if left_out:
+        work.notes.append(f"notebook: known facts over the cap, left out: {'; '.join(left_out)}")
     digest = round_digest(caller.round, work, report)
     digest["closed"] = closed
     words = int(limits.notebook_max_tokens * 0.7)
@@ -168,4 +199,6 @@ def update_notebook(
     # A parsed notebook can only be wrong on the caps, and capping fixes that below.
     updated = sub if sub is not None else _fallback(notebook, digest)
     updated = cap(updated, limits.notebook_max_plan, limits.notebook_max_open_questions)
-    return trim(updated, limits.notebook_max_tokens, config.estimates.chars_per_token)
+    updated = trim(updated, limits.notebook_max_tokens, config.estimates.chars_per_token)
+    updated.facts = facts  # kept by the code, never by the summarizer, and not trimmed
+    return updated

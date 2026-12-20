@@ -20,7 +20,7 @@ from ubs_agents.calls import AgentCaller
 from ubs_agents.config import AgentConfig
 from ubs_agents.estimates import free_budget_eur, open_reserves
 from ubs_agents.llm.types import AccountBlocked, LLMClient
-from ubs_agents.notebook import update_notebook
+from ubs_agents.notebook import update_notebook, with_known_facts
 from ubs_agents.price_catalog import PriceCatalog, catalog_file
 from ubs_agents.research_catalog import ResearchCatalog
 from ubs_agents.roles import active_agents
@@ -269,6 +269,8 @@ class Orchestrator:
         r = state.current_round
         started = now()
         budget.start_round()
+        limits = self.config.limits
+        notebook = with_known_facts(notebook, self.config.known_facts, limits.notebook_max_facts)
         questions_path = self.questions_path(run.id)
         questions = QuestionsFile.load(questions_path)
         shares = self.config.estimate_reserve

@@ -41,6 +41,7 @@ limits:
   notebook_max_tokens: 2500
   notebook_max_plan: 10             # plan items in the notebook; the PM closes the rest
   notebook_max_open_questions: 10
+  notebook_max_facts: 10            # known facts, the ones below included
   catalog_briefing_entries: 30      # research catalog entries shown in the briefing
   catalog_briefing_figures: 10      # figures shown per product
   # A compressor brochure of many models ran into the summarizer's 8,000 tokens (round 3).
@@ -126,6 +127,11 @@ suppliers:
   - name: Concetti (IT)
     url: https://www.concetti.com/
     offers: bagging, filling, closing and palletizing lines for seeds and cereals
+
+# Known facts every run's notebook keeps; the project manager adds more (at most
+# notebook_max_facts in all) and closes its own.
+known_facts:
+  - "Industrial pelleting lines are built by integrators; there are no public datasheets at this size (research, round 3). They are ordered on an estimate with a reserve."
 
 # `ubs-agents build-price-catalog`: one research call per equipment category (11), written
 # to data/research_catalog/prices.yaml. The team prices from it; research is technical only.

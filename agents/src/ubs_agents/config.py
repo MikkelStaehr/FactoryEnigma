@@ -96,6 +96,7 @@ class Limits(_Model):
     notebook_max_tokens: int
     notebook_max_plan: int
     notebook_max_open_questions: int
+    notebook_max_facts: int  # known facts, the agent config's known_facts included
     catalog_briefing_entries: int
     catalog_briefing_figures: int
     catalog_max_tokens: int  # output cap of one research catalog extract
@@ -199,6 +200,8 @@ class AgentConfig(_Model):
     # Share of an estimated price kept free in the capex budget until delivery.
     estimate_reserve: dict[Confidence, float]
     suppliers: list[Supplier] = []
+    # Known facts every run's notebook keeps (shown first under "Known facts").
+    known_facts: list[str] = []
     price_catalog: PriceCatalogConfig
     pricing: Pricing
 

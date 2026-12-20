@@ -17,11 +17,30 @@ from ubs_agents.research_catalog import briefing_text as catalog_text
 from ubs_agents.schemas import Notebook
 from ubs_agents.ubs_questions import QuestionsFile
 from ubs_sim import FactoryState
-from ubs_sim.calendar import campaign_of, campaign_window, year_month
+from ubs_sim.calendar import (
+    campaign_of,
+    campaign_window,
+    delivery_round,
+    ready_round,
+    year_month,
+)
 from ubs_sim.engine import RoundReport
 from ubs_sim.engine.shifts import campaign_end, legacy_rate_raw_t_per_h
-from ubs_sim.enums import YEAR_ROUND_STAGES, CostCenter, FlowStage, LotStatus
-from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, TOTAL_ROUNDS, raw_material_eur_per_t
+from ubs_sim.enums import (
+    LINE_STAGES,
+    YEAR_ROUND_STAGES,
+    CostCenter,
+    FlowStage,
+    LotStatus,
+    UtilityKind,
+)
+from ubs_sim.models import UTILITY_UNITS
+from ubs_sim.rules import (
+    LEGACY_REMOVAL_DEADLINE,
+    RULES,
+    TOTAL_ROUNDS,
+    raw_material_eur_per_t,
+)
 
 MONTHS = "January February March April May June July August September October November December"
 
@@ -250,6 +269,143 @@ def report_summary(report: RoundReport | None) -> str:
     return "\n".join(lines)
 
 
+# ---------------------------------------------------------------------- order deadlines
+
+UTILITY_LEAD_MONTHS = (3, 6, 9, 12)  # lead times shown for supply units not ordered yet
+
+
+def latest_order_round(need: int, lead_months: float, commissioning_months: float) -> int | None:
+    """The last round to order so that the item is ready by round ``need``, if installation
+    starts on delivery; None if no round from 1 is early enough."""
+    for ordered in range(need, 0, -1):
+        if ready_round(delivery_round(ordered, lead_months), commissioning_months) <= need:
+            return ordered
+    return None
+
+
+def _slack(latest: int | None, now: int) -> str:
+    if latest is None:
+        return "no order round is early enough"
+    left = latest - now
+    if left < 0:
+        return f"order by r{latest}: passed {-left} round(s) ago"
+    return f"order by r{latest} (slack {left} round(s))"
+
+
+def _step_needs(
+    state: FactoryState, stage: FlowStage, campaigns: list[int]
+) -> list[tuple[str, int]]:
+    """(what, round) the new equipment of a step must be ready by: a campaign step by
+    each coming campaign's first round; a year-round step by the round its legacy stops."""
+    if stage in YEAR_ROUND_STAGES:
+        step = next(s for s in state.process_steps if s.stage is stage)
+        stops = step.legacy.removal_round if step.legacy else None
+        stop = stops or LEGACY_REMOVAL_DEADLINE
+        return [("legacy stops", max(stop, state.current_round))]
+    return [(f"C{c} starts", campaign_window(c)[0]) for c in campaigns]
+
+
+def deadlines_text(state: FactoryState) -> str:
+    """Facts only: by when each step and each supply must be ordered, from lead time and
+    commissioning (installation on delivery), and the rounds left until then."""
+    r = state.current_round
+    campaigns = [c for c in range(2, int(RULES.campaigns.value) + 1) if campaign_window(c)[0] > r]
+    if not campaigns:
+        return ""
+    specs = {s.id: s for s in state.machine_catalog}
+    lines = [
+        "## Order deadlines (computed: lead time + commissioning, installation on delivery)",
+        f"Now: round {r}. A campaign step must be ready by the campaign's first round; a "
+        "year-round step by the round its legacy line stops. Slack: rounds left until the "
+        "last order round.",
+        "### Process steps",
+    ]
+    for stage in sorted(LINE_STAGES, key=lambda s: s.order):
+        step = next(s for s in state.process_steps if s.stage is stage)
+        needs = _step_needs(state, stage, campaigns)
+        legacy = step.legacy.removal_round if step.legacy else None
+        kind = "year-round" if stage in YEAR_ROUND_STAGES else "campaign"
+        removal = f"legacy removed r{legacy}" if legacy else "legacy removal not scheduled"
+        need_text = ", ".join(f"r{n} ({what})" for what, n in needs)
+        parts = [f"- {stage.value} ({kind} step; {removal}): needed by {need_text}."]
+        lines_by_id = {line.id for line in step.lines}
+        ordered = [
+            m for m in state.machines if m.ordered_round is not None and m.line_id in lines_by_id
+        ]
+        for m in ordered:
+            ready = m.ready_round(specs[m.spec_id])
+            first = needs[0][1]
+            margin = (
+                f"{first - ready} round(s) before r{first}"
+                if ready is not None and ready <= first
+                else f"{ready - first} round(s) after r{first}"
+                if ready is not None
+                else "not scheduled"
+            )
+            parts.append(f"  Ordered: {m.id} on {m.line_id}, ready r{ready} ({margin}).")
+        empty = sorted(lines_by_id - {m.line_id for m in ordered})
+        if empty:
+            parts.append(f"  Lines without an ordered machine: {', '.join(empty)}.")
+        stage_specs = [s for s in state.machine_catalog if s.stage is stage]
+        if not stage_specs:
+            parts.append("  No machine spec in the catalog: lead time unknown.")
+        for spec in stage_specs:
+            lead, comm = spec.lead_time_months.value, spec.commissioning_months.value
+            by_need = "; ".join(
+                f"for r{n}: {_slack(latest_order_round(n, lead, comm), r)}" for _, n in needs
+            )
+            parts.append(
+                f"  Spec {spec.id} (lead {lead:g} + commissioning {comm:g} months): {by_need}."
+            )
+        lines += parts
+
+    lines.append("### Supply (utility units)")
+    comm = RULES.commissioning_months.value
+    for kind in UtilityKind:
+        unit = UTILITY_UNITS[kind]
+        users = []
+        for m in state.machines:
+            spec = specs.get(m.spec_id)
+            ready = m.ready_round(spec) if spec is not None else None
+            if spec is not None and ready is not None and spec.utility_demand(kind) > 0:
+                users.append((ready, m.id, spec.utility_demand(kind)))
+        units = [u for u in state.utilities.units if u.kind is kind and u.ordered_round is not None]
+        have = (
+            ", ".join(
+                f"{u.id} {u.capacity.value:,.0f} {unit} "
+                f"ready r{state.utility_unit_ready_round(u.id)}"
+                for u in units
+            )
+            or "none ordered"
+        )
+        if not users:
+            lines.append(f"- {kind.value}: ordered units: {have}. No ordered machine needs it yet.")
+            continue
+        users.sort()
+        need_text = ", ".join(f"{mid} {d:,.0f} {unit} from r{rr}" for rr, mid, d in users)
+        short = [
+            rr
+            for rr, _, _ in users
+            if state.utility_capacity(kind, rr) < state.utility_demand(kind, rr)
+        ]
+        line = f"- {kind.value}: ordered machines need {need_text}; ordered units: {have}."
+        if short:
+            first = short[0]
+            gap = state.utility_demand(kind, first) - state.utility_capacity(kind, first)
+            table = ", ".join(
+                f"lead {lead} months: {_slack(latest_order_round(first, lead, comm), r)}"
+                for lead in UTILITY_LEAD_MONTHS
+            )
+            line += (
+                f" Short by {gap:,.0f} {unit} from r{first}. For a unit ready by r{first} "
+                f"(commissioning {comm:g} months): {table}."
+            )
+        else:
+            line += " Covered."
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def notebook_text(notebook: Notebook) -> str:
     """The notebook; plan items and open questions are numbered (P1, O1, ...)."""
     sections = [
@@ -265,6 +421,18 @@ def notebook_text(notebook: Notebook) -> str:
             f"- [{prefix}{i}] {item}" if prefix else f"- {item}"
             for i, item in enumerate(items, start=1)
         ] or ["- (empty)"]
+    return "\n".join(lines)
+
+
+def facts_text(notebook: Notebook, max_facts: int = 10) -> str:
+    """The known facts, numbered (F1, ...): settled, not to be researched again."""
+    lines = [
+        f"## Known facts (settled; the project manager adds and closes them, at most "
+        f"{max_facts}, numbered F1, F2, ...)",
+    ]
+    lines += [f"- [F{i}] {fact}" for i, fact in enumerate(notebook.facts, start=1)] or [
+        "- (none yet)"
+    ]
     return "\n".join(lines)
 
 
@@ -309,7 +477,10 @@ def briefing(
     config: AgentConfig | None = None,
     prices: PriceCatalog | None = None,
 ) -> str:
-    parts = [state_summary(state, reserve_shares), report_summary(report), notebook_text(notebook)]
+    parts = [state_summary(state, reserve_shares), deadlines_text(state), report_summary(report)]
+    max_facts = config.limits.notebook_max_facts if config else 10
+    parts += [facts_text(notebook, max_facts), notebook_text(notebook)]
+    parts = [p for p in parts if p]
     if questions is not None:
         parts.append(ubs_text(questions))
     if prices is not None:

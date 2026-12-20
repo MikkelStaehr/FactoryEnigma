@@ -323,7 +323,10 @@ NOTEBOOK_RULE = """Keep the notebook in the briefing current: close the open
 questions that are answered or no longer relevant and the plan items that are done or out
 of date (`close_questions`, `close_plan`, by number, with a reason). The notebook keeps at
 most {max_plan} plan items and {max_questions} open questions: close or merge the least
-important ones rather than adding past that. No plan item may wait for a supplier quote:
+important ones rather than adding past that. Known facts: add what the team has
+established and should not research or debate again (`add_facts`, one sentence with its
+basis), and close one that no longer holds (`close_facts`, by number); at most
+{max_facts} in all. No plan item may wait for a supplier quote:
 there are none in this simulation, so decide on estimates with the controller's
 reserve."""
 
@@ -1007,6 +1010,7 @@ class TeamRound:
         for prefix, what, items, closures in (
             ("P", "plan item", nb.plan, sub.close_plan),
             ("O", "open question", nb.open_questions, sub.close_questions),
+            ("F", "known fact", nb.facts, sub.close_facts),
         ):
             for closure in closures:
                 if notebook_index(closure.item, prefix, len(items)) is None:
@@ -1016,6 +1020,14 @@ class TeamRound:
                         if items
                         else f"notebook: there is no {what} to close ({closure.item!r})"
                     )
+        cap = self.config.limits.notebook_max_facts
+        closed = {notebook_index(c.item, "F", len(nb.facts)) for c in sub.close_facts} - {None}
+        total = len(nb.facts) - len(closed) + len(sub.add_facts)
+        if total > cap:
+            problems.append(
+                f"known facts: {total} after this decision, at most {cap}; close some "
+                "(`close_facts`) or add fewer"
+            )
         return problems
 
     def decide(self) -> list[DecisionItem]:
@@ -1026,7 +1038,9 @@ class TeamRound:
         questions = "\n".join(f"- {a}: {q}" for a, q in self.work.questions) or "(none)"
         limits = self.config.limits
         rule = NOTEBOOK_RULE.format(
-            max_plan=limits.notebook_max_plan, max_questions=limits.notebook_max_open_questions
+            max_plan=limits.notebook_max_plan,
+            max_questions=limits.notebook_max_open_questions,
+            max_facts=limits.notebook_max_facts,
         )
         task = (
             LIGHT_DECISION_TASK.format(
