@@ -1,0 +1,104 @@
+# FactoryEnigma (UBS Greenfield Sim)
+
+A team of AI agents (Anthropic API) designs a sugar beet seed plant from scratch inside UBS's existing building and runs it through three campaigns, one monthly round at a time. A Python simulator (`sim/`, package `ubs_sim`) plays each month. The agent team (`agents/`, package `ubs_agents`) researches, proposes, discusses and decides. Phase 4 (a 3D GUI in `web/`) is not started.
+
+Read these instead of guessing (this file does not repeat them):
+- [SPEC.md](SPEC.md): all game rules; `(locked)` marks rules that change only by agreement.
+- [RETRO.md](RETRO.md): what run 1 showed (bugs fixed, team behaviour, cost per round).
+- [agents/README.md](agents/README.md): the agent team, the month log, the catalogs, the configuration.
+- [data/questions_for_ubs.md](data/questions_for_ubs.md): questions only UBS can answer (in Danish). The user writes the answers there.
+- [README.md](README.md): repo layout and the simulator commands.
+
+## Commands
+
+Run from the repo root. `sim` and `agents` are separate uv projects.
+
+```bash
+# Tests and lint (run all four before every commit)
+uv run --project sim pytest sim
+uv run --project agents pytest agents
+uv run --project sim ruff check sim && uv run --project sim ruff format --check sim
+uv run --project agents ruff check agents && uv run --project agents ruff format --check agents
+
+# Simulator alone (no API)
+uv run --project sim ubs-sim run data/greenfield_start.yaml --rounds 14 --seed 1
+uv run --project sim ubs-sim run data/greenfield_start.yaml --rounds 14 --runs 5   # Monte Carlo
+
+# Agent team. --mock: no API calls, no cost.
+uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 3 --seed 1 --max-usd 20 --mock
+
+# These cost money (real API calls): only after the user says yes, always with --max-usd
+uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 1 --seed 1 --max-usd 3
+uv run --project agents ubs-agents resume <run_id> --rounds <new total> --max-usd <new total cap>
+uv run --project agents ubs-agents diagnose-web --model claude-haiku-5-5 --tool web_search_20250305 --uses 1 --max-usd 0.2
+uv run --project agents ubs-agents build-price-catalog --dry-run      # the worst case, no calls
+uv run --project agents ubs-agents build-price-catalog --only pelleting,lab --redo --max-usd 3
+uv run --project agents ubs-agents apply-answers                      # preview (small LLM call)
+uv run --project agents ubs-agents apply-answers --apply              # make exactly the changes shown
+
+# Steering committee: a run waits when the controller rejects an order the project
+# manager decided at slack <= 0. Ask the user, then answer for them:
+uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse "..."
+```
+
+- `run` and `resume` take `--no-escalation`: the controller's rejection then stands, and the run never waits.
+- For long runs, start them in the background:
+  - prefix the command with `PYTHONUNBUFFERED=1` and send its output to a log;
+  - watch the log for `^round `, `^run `, `STYREGRUPPEN` and errors.
+- Runs write to `runs/<run_id>/`, which is gitignored: the month logs are `log/round_XX.md` (Danish), the database rows are in `db/*.jsonl`, and the states are in `state/after_round_XX.json`.
+- `--max-usd` on `resume` is the new total cap for the run, not an addition to what it has spent.
+- The round cap is in `agents/src/ubs_agents/config.yaml` (USD 3.50).
+
+## Working rules
+
+- **Language.** Reply to the user in Danish. Code, comments, SPEC.md and other docs are in English. The month logs and `questions_for_ubs.md` are Danish by design.
+- **No API calls without the user's yes**, and always with `--max-usd`. Show the estimated price first (e.g. `build-price-catalog --dry-run`, or an estimate from earlier rounds in `runs/*/db/messages.jsonl`).
+- **Show a plan before larger changes**, and wait for the user's answer.
+- **After every change:** run the tests and ruff for both packages, then commit, then push to `main`.
+  - Before committing, check that `git ls-files .env.local` prints nothing.
+  - End commit messages with the attribution line the harness gives.
+- **Every number is a `Figure`** with either a `source` (a URL retrieved, or `SPEC.md#anchor` for a locked rule) or an `estimate` (a rationale). A known placeholder has `TODO` in its rationale, plus a question for UBS. See SPEC.md#data-provenance.
+- **Locked rules** (`(locked)` in SPEC.md) change only by agreement with the user, and in SPEC.md first.
+- **`.env.local`** holds `ANTHROPIC_API_KEY`. Never commit it and never print it. The agents load `.env.local`, then `.env`, and never override variables already set.
+- **Data assets are kept in git:**
+  - `data/research_catalog/*.yaml`: one technical extract per fetched page,
+  - `data/research_catalog/prices.yaml`: the price catalog and the whole-plant benchmarks,
+  - `data/questions_for_ubs.md`.
+  Commit what a run adds to them.
+- When the simulator changes, campaign 1 must still calibrate: `sim/tests/test_calibration.py`, 3,300 t ±10 % with legacy lines only.
+
+## Status (20 December 2026)
+
+- **Run 1** (`20261219-2121-greenfield_start-s1-2390`) is a learning run (v1), stopped after round 10 at a cost of USD 24.61. See RETRO.md. Do not resume it. A new run is planned for January.
+- **Built since run 1** (not yet tried against the API):
+  - **Lot quality:** a germination and a waste share per raw batch; machine specs may give their mass yield, sorted-out seed, waste removal and germination effect.
+  - **Optional steps:** `pre_cleaning`, `optical_sorting` and `priming`, added with `add_process_step` at a chosen place (`after`). Optical sorting can stand after grinding or after cleaning. An added step stands before the germination test of the step it follows.
+  - **The germination check at every test:** a lot below the sales minimum is stopped at the first test where it falls below. It is written off at the raw value plus the materials put into it (pelleting material, seed treatment, packaging). The report and the briefing show where in the flow lots were stopped.
+  - **Savings:**
+    - the research catalog appears only in research calls;
+    - calls without web tools are not cached;
+    - research calls may write 24,000 output tokens;
+    - small model slips are fixed by the code instead of a retry;
+    - research runs on medium effort where the catalog covers the task's step.
+    The estimate is about USD 1.75 per full round (down from 2.70). It has not been measured yet.
+- **Built during run 1:**
+  - the research catalog and the price catalog;
+  - order deadlines and known facts in the briefing;
+  - research in the project manager's priority order, with ordered equipment first;
+  - a reserve per stage;
+  - the controller's review on Sonnet, without judging sources;
+  - escalation to the steering committee;
+  - price overruns at delivery.
+- **Models:** Sonnet by default. Haiku for the summarizer, the controller's research, and the project manager's triage and research plan. See `config.yaml`.
+- **Tests at the last commit:** sim 162 passed; agents 137 passed, 1 skipped (it needs a database).
+
+## Open points
+
+- **Material costs for sold lots.** Pelleting material, seed treatment and packaging (`materials_eur_per_raw_t`) should be booked for sold lots too and enter cost per unit. Today only stopped lots carry them.
+- **UBS questions that matter most** (unanswered):
+  - **The raw material value.** Q-001 gives 1,000,000 DKK/t, but not whether that is the cost price or the sales value. This is not yet a question in the file. It drives every write-off: one stopped lot is worth about EUR 3 million.
+  - **Q-018:** the germination of raw seed at intake.
+  - **Q-019:** the sales minimum for germination (80 % is an estimate).
+  - **Q-021:** the material costs per raw ton.
+  With the current estimates, about 0.6 % of the raw seed falls below the minimum on average, so these answers dominate cost per unit.
+- **Phase 4** (the 3D GUI in `web/`) is not started.
