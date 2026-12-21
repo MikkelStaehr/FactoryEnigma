@@ -81,8 +81,9 @@ def _write_run(runs_dir: Path, populated_data: dict[str, Any]) -> list[RoundRepo
 def exported(tmp_path: Path, populated_data: dict[str, Any]) -> Path:
     _write_run(tmp_path / "runs", populated_data)
     out = tmp_path / "web"
-    code = main(["export-web", RUN_ID, "--runs-dir", str(tmp_path / "runs"), "--out", str(out)])
-    assert code == 0
+    args = ["--runs-dir", str(tmp_path / "runs"), "--out", str(out)]
+    shared = ["--catalog", str(tmp_path / "none"), "--questions", str(tmp_path / "none.md")]
+    assert main(["export-web", RUN_ID, *args, *shared]) == 0
     return out
 
 
@@ -96,7 +97,8 @@ def _machine(data: dict[str, Any], machine_id: str) -> dict[str, Any]:
 
 def test_every_round_gets_its_state_report_and_log(exported: Path) -> None:
     files = sorted(p.name for p in (exported / RUN_ID).iterdir())
-    assert files == ["manifest.json"] + [f"round_{r:02d}.json" for r in range(1, ROUNDS + 1)]
+    rounds = [f"round_{r:02d}.json" for r in range(1, ROUNDS + 1)]
+    assert files == ["manifest.json", "registers.json", *rounds]
     r4 = _round(exported, 4)
     assert (r4["round"], r4["year"], r4["month"], r4["campaign"]) == (4, 1, 4, None)
     assert r4["log_md"] == "# Månedslog: runde 4\n"

@@ -405,3 +405,23 @@ def test_spec_rows_go_under_the_answers_table():
     spec = "# S\n\n## Answers from UBS\n\nText.\n\n| A | B |\n|---|---|\n\n## Next\n"
     out = add_spec_rows(spec, ["| 1 | 2 |"])
     assert "|---|---|\n| 1 | 2 |\n\n## Next" in out
+
+
+def test_the_web_export_and_the_briefing_agree_on_ubs_price_answers(tmp_path: Path) -> None:
+    """ubs-sim export-web marks the price catalog with the UBS answers on prices by its
+    own copy of the briefing's rule (the simulator cannot import the agents)."""
+    from ubs_agents.price_catalog import ubs_price_answers
+    from ubs_sim.export_registers import ubs_price_answers as exported
+
+    extra = tmp_path / "questions.md"
+    shutil.copy(REPO_ROOT / "data" / "questions_for_ubs.md", extra)
+    questions = QuestionsFile.load(extra)
+    questions.add("Hvad kostede jeres pilleringslinje?", "3,5 mio. EUR", "", "run", 1)
+    questions.add("Hvor mange skift kører I?", "3", "", "run", 1)
+    for q in questions.open[-2:]:
+        q.answer = "Svar fra Mikkel"
+    questions.save()
+    for path in (REPO_ROOT / "data" / "questions_for_ubs.md", extra):
+        briefing_ids = [q.id for q in ubs_price_answers(QuestionsFile.load(path))]
+        assert sorted(q["id"] for q in exported(path)) == sorted(briefing_ids), path
+    assert len(exported(extra)) == len(exported(REPO_ROOT / "data" / "questions_for_ubs.md")) + 1

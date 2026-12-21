@@ -22,7 +22,11 @@ The export writes to ``<out>/<run_id>/``:
   and what the simulator's rules derive for the round (status of each machine, legacy
   line, building, buffer and utility unit; the flow order);
 * ``decisions.json`` - the decision log of the exported rounds, oldest first (only when
-  the run has one).
+  the run has one);
+* ``registers.json`` - the orders, the staff and the research catalog as of the last
+  exported round (``ubs_sim.export_registers``). The catalog is the run's own
+  (``research_catalog/`` and ``questions_for_ubs.md`` in the run directory, as mock runs
+  keep them) or else the shared one in ``data/``.
 
 ``<out>/index.json`` lists the exported runs. Nothing here changes a state or a report.
 """
@@ -36,6 +40,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+from ubs_sim import export_registers
 from ubs_sim.calendar import campaign_of, campaign_window, delivery_round, year_month
 from ubs_sim.engine.report import RoundReport
 from ubs_sim.enums import FlowStage, MachineStatus
@@ -43,6 +48,8 @@ from ubs_sim.models import FactoryState
 from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, RULES, TOTAL_ROUNDS
 
 FORMAT_VERSION = 1
+CATALOG_DIR = Path("data/research_catalog")  # the shared research catalog (repo root)
+QUESTIONS_FILE = Path("data/questions_for_ubs.md")
 _STATE_FILE = re.compile(r"^after_round_(\d+)\.json$")
 # Stages without machine lines, at their fixed place in the flow (SPEC.md#process-flow).
 _BUFFER_STAGES = (FlowStage.RAW_RECEIPT, FlowStage.STORAGE, FlowStage.SHIPPING)
@@ -56,6 +63,7 @@ class ExportSummary:
     skipped: dict[int, str] = field(default_factory=dict)  # round -> why it was left out
     bytes_written: int = 0
     decision_log_rounds: list[int] = field(default_factory=list)
+    registers: dict[str, int] = field(default_factory=dict)  # what registers.json holds
 
 
 # ---------------------------------------------------------------------- reading
@@ -345,6 +353,39 @@ def _elements(state: FactoryState, r: int, found: dict[str, dict[str, Any]]) -> 
         )
 
 
+# ---------------------------------------------------------------------- registers
+
+
+def _registers(
+    run_id: str,
+    run_dir: Path,
+    loaded: dict[int, tuple[FactoryState, RoundReport]],
+    rounds: list[int],
+    catalog_dir: Path,
+    questions: Path,
+) -> dict[str, Any]:
+    last = rounds[-1]
+    state, report = loaded[last]
+    own = run_dir / "research_catalog"
+    pages = own if own.is_dir() else catalog_dir
+    prices = pages / export_registers.PRICES_FILE
+    if not prices.exists():
+        prices = catalog_dir / export_registers.PRICES_FILE
+    own_questions = run_dir / "questions_for_ubs.md"
+    return {
+        "format_version": FORMAT_VERSION,
+        "run_id": run_id,
+        "round": last,
+        "capex_budget_eur": state.ledger.capex_budget.budget_eur.value,
+        "orders": export_registers.orders(state, derive(state, report, last), last),
+        "staff": export_registers.staff(state, last),
+        "operators": export_registers.operators(state, rounds),
+        "catalog": export_registers.catalog(
+            pages, prices, own_questions if own_questions.exists() else questions
+        ),
+    }
+
+
 # ---------------------------------------------------------------------- writing
 
 
@@ -366,8 +407,16 @@ def _update_index(out_root: Path, entry: dict[str, Any]) -> int:
     return _write(path, {"format_version": FORMAT_VERSION, "runs": runs}, indent=2)
 
 
-def export_run(run_dir: Path, out_root: Path) -> ExportSummary:
-    """Export ``run_dir`` to ``out_root/<run_id>/``. Raises if the run has no round."""
+def export_run(
+    run_dir: Path,
+    out_root: Path,
+    catalog_dir: Path = CATALOG_DIR,
+    questions: Path = QUESTIONS_FILE,
+) -> ExportSummary:
+    """Export ``run_dir`` to ``out_root/<run_id>/``. Raises if the run has no round.
+
+    ``catalog_dir`` and ``questions`` are the shared research catalog and questions file,
+    used when the run directory has none of its own."""
     run_dir = Path(run_dir)
     run_id = run_dir.name
     if not run_dir.is_dir():
@@ -393,7 +442,8 @@ def export_run(run_dir: Path, out_root: Path) -> ExportSummary:
         raise ValueError(f"run {run_id} has no round with both a state and a report")
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    for old in [*out_dir.glob("round_*.json"), out_dir / "decisions.json"]:  # an earlier export
+    earlier = [out_dir / "decisions.json", out_dir / "registers.json"]
+    for old in [*out_dir.glob("round_*.json"), *earlier]:  # an earlier export
         old.unlink(missing_ok=True)
 
     elements: dict[str, dict[str, Any]] = {}
@@ -433,6 +483,15 @@ def export_run(run_dir: Path, out_root: Path) -> ExportSummary:
             {"format_version": FORMAT_VERSION, "run_id": run_id, "rounds": log_rounds},
         )
         summary.decision_log_rounds = [d["round"] for d in log_rounds]
+
+    reg = _registers(run_id, run_dir, loaded, summary.rounds, Path(catalog_dir), Path(questions))
+    summary.bytes_written += _write(out_dir / "registers.json", reg)
+    summary.registers = {
+        "orders": len(reg["orders"]),
+        "staff": len(reg["staff"]),
+        "catalog pages": len(reg["catalog"]["pages"]),
+        "price categories": len(reg["catalog"]["price_categories"]),
+    }
 
     first_state = loaded[summary.rounds[0]][0]
     manifest = {

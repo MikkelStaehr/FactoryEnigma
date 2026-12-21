@@ -17,7 +17,7 @@ from pydantic import TypeAdapter
 from ubs_sim.engine import campaign_results, run, run_many
 from ubs_sim.engine.report import CampaignResult, MonteCarloSummary, RoundReport
 from ubs_sim.engine.runner import Plan
-from ubs_sim.export_web import export_run
+from ubs_sim.export_web import CATALOG_DIR, QUESTIONS_FILE, export_run
 from ubs_sim.models import FactoryState
 
 _MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -100,9 +100,9 @@ def format_summary(summary: MonteCarloSummary) -> str:
     return "\n".join(lines)
 
 
-def export_web(run_dir: Path, out: Path) -> int:
+def export_web(run_dir: Path, out: Path, catalog: Path, questions: Path) -> int:
     try:
-        summary = export_run(run_dir, out)
+        summary = export_run(run_dir, out, catalog, questions)
     except (FileNotFoundError, ValueError) as exc:
         print(f"export-web: {exc}", file=sys.stderr)
         return 1
@@ -113,6 +113,7 @@ def export_web(run_dir: Path, out: Path) -> int:
     )
     for round_, why in sorted(summary.skipped.items()):
         print(f"round {round_} skipped: {why}")
+    print("registers: " + ", ".join(f"{n} {what}" for what, n in summary.registers.items()))
     if summary.decision_log_rounds:
         print(f"decision log: {len(summary.decision_log_rounds)} rounds -> decisions.json")
     else:
@@ -141,10 +142,22 @@ def main(argv: list[str] | None = None) -> int:
     web_cmd.add_argument(
         "--out", type=Path, default=Path("web/public/runs"), help="default: web/public/runs"
     )
+    web_cmd.add_argument(
+        "--catalog",
+        type=Path,
+        default=CATALOG_DIR,
+        help=f"the shared research catalog, if the run has none (default: {CATALOG_DIR})",
+    )
+    web_cmd.add_argument(
+        "--questions",
+        type=Path,
+        default=QUESTIONS_FILE,
+        help=f"the shared UBS questions, if the run has none (default: {QUESTIONS_FILE})",
+    )
     args = parser.parse_args(argv)
 
     if args.command == "export-web":
-        return export_web(args.runs_dir / args.run_id, args.out)
+        return export_web(args.runs_dir / args.run_id, args.out, args.catalog, args.questions)
 
     state = FactoryState.load(args.scenario)
     plan = load_plan(args.decisions) if args.decisions else {}
