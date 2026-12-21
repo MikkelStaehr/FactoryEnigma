@@ -886,11 +886,14 @@ def _rebuild(
                 "est_cost_eur": p.get("est_cost_eur"),
             }
         item = None if by == "project_manager" else items.take(row.payload)
+        action = row.action
+        if not action and proposal:  # as the round names it once it finds the proposal
+            action = ",".join(str(d.get("action")) for d in proposal["decisions"]) or None
         material["rejections"].append(
             {
                 "index": len(material["rejections"]),
                 "by": by,
-                "action": row.action or "-",
+                "action": action or "-",
                 "reason": row.reason,
                 "seq": row.seq,
                 "payload": {**row.payload, "proposal_ref": ref} if found else row.payload,

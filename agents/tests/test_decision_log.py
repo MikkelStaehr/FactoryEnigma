@@ -217,13 +217,18 @@ def test_backfill_looks_up_refs_saved_with_extra_text(tmp_path, config) -> None:
     text = rows.read_text(encoding="utf-8")
     assert '"S-PE/P1"' in text and '"S-OT/P1"' in text
     text = text.replace('"S-PE/P1"', '"S-PE/P1 (orders M-CLEAN-1)"')
-    rows.write_text(text.replace('"S-OT/P1"', '"S-OT/P1 (U-PWR-1)"'), encoding="utf-8")
+    text = text.replace('"S-OT/P1"', '"S-OT/P1 (U-PWR-1)"')
+    # The round did not find the proposal either, so it saved no action
+    saved = '"action":"order_utility_unit","payload":{"proposal_ref"'
+    assert saved in text
+    rows.write_text(text.replace(saved, '"action":null,"payload":{"proposal_ref"'))
     rebuilt = {log.round: log for log in backfill(store, "old", tmp_path / "runs")}
     order = next(d for d in rebuilt[2].decisions if d.action == "order_machine")
     assert order.proposed_by == ["S-PE/P1"]
     rejected = next(r for r in rebuilt[2].rejections if r.by == "project_manager")
     assert rejected.proposed_by == ["S-OT/P1"] and rejected.payload["proposal_ref"] == "S-OT/P1"
     assert rejected.proposal is not None and rejected.proposal.title
+    assert rejected.action == "order_utility_unit"
 
 
 # ---------------------------------------------------------------------- reserves
