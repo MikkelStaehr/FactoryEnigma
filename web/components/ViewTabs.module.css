@@ -1,0 +1,29 @@
+.tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  backdrop-filter: blur(14px);
+  pointer-events: auto;
+  justify-self: start;
+}
+
+.tabs a {
+  font-size: 12px;
+  color: var(--text-faint);
+  text-decoration: none;
+  padding: 4px 12px;
+  border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.tabs a:hover {
+  color: var(--text);
+}
+
+.tabs a[aria-current="page"] {
+  color: var(--text);
+  background: rgba(236, 229, 216, 0.07);
+}

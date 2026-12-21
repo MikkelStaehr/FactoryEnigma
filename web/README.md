@@ -1,6 +1,6 @@
 # web
 
-Phase 4: the plant in 3D, round by round. Next.js (App Router, TypeScript), React Three Fiber and drei, with postprocessing (ambient occlusion, a light tilt-shift). The GUI reads only the JSON files that `ubs-sim export-web` writes; there is no database.
+Phase 4: the plant in 3D, round by round, and the team's decision log. Next.js (App Router, TypeScript), React Three Fiber and drei, with postprocessing (ambient occlusion, a light tilt-shift). The GUI reads only the JSON files that `ubs-sim export-web` writes; there is no database.
 
 ## Run it
 
@@ -16,6 +16,7 @@ pnpm --dir web dev                                 # http://localhost:3000
 - Open it on `localhost` or `127.0.0.1`. Next 16 serves its dev resources only to allowed hosts; from any other host the page never hydrates (it stays on the server's first render), and the HMR socket retries every second. To open it from another device, add this machine's address: `UBS_WEB_DEV_ORIGINS=192.168.1.20 pnpm --dir web dev`.
 - Export a run again after it has played more rounds.
 - `/run/<run_id>?round=4&select=M-PEL-1&view=plot` opens a round with a machine selected, framing the whole plot (leave out `view` for the hall). The address follows the round, the selection and the view.
+- `/run/<run_id>/log` is the decision log (see [The decision log](#the-decision-log)). The tabs "3D | Log" at the top left switch between the two views.
 - The keys and the mouse:
   - ← and → step between rounds;
   - space plays the rounds;
@@ -29,7 +30,7 @@ Run these before every commit that touches `web/`:
 ```bash
 pnpm --dir web lint
 pnpm --dir web typecheck
-pnpm --dir web test        # vitest: layout, flow, camera, events, timeline, labels
+pnpm --dir web test        # vitest: layout, flow, camera, events, decision log, timeline, labels
 pnpm --dir web build
 ```
 
@@ -38,11 +39,12 @@ Screenshots of rounds need the installed Chrome and `pnpm dev` running:
 ```bash
 BASE_URL=http://localhost:3000 pnpm --dir web screenshots <run_id> 1,4,10 <out_dir>
 BASE_URL=http://localhost:3000 VIEW=plot pnpm --dir web screenshots <run_id> 10 <out_dir>   # the whole plot
+BASE_URL=http://localhost:3000 PAGE=log pnpm --dir web screenshots <run_id> 4,10 <out_dir>   # the decision log at a round
 ```
 
 ## The files it reads
 
-`ubs-sim export-web` (`sim/src/ubs_sim/export_web.py`) writes three kinds of file.
+`ubs-sim export-web` (`sim/src/ubs_sim/export_web.py`) writes four kinds of file.
 
 `index.json` lists the exported runs.
 
@@ -65,7 +67,33 @@ BASE_URL=http://localhost:3000 VIEW=plot pnpm --dir web screenshots <run_id> 10 
   - each building's, buffer's and utility unit's status;
   - the flow order.
 
+`<run_id>/decisions.json` holds the decision log, one entry per round, oldest first: the agents' `db/decision_log.jsonl` as it is (`agents/src/ubs_agents/decision_log.py` defines it). It is written only when the run has one; the manifest's `decision_log_rounds` lists its rounds. A run saved before the log existed gets it with `uv run --project agents ubs-agents backfill-decision-log <run_id>` (no API calls), then a new export.
+
 The GUI does not compute statuses or rules itself. If a rule is missing from the export, add it to `export_web.py`.
+
+## The decision log
+
+`/run/<run_id>/log` (`components/log/`, `lib/decisions.ts`) shows the team's decisions as a feed over all rounds, grouped by round, newest first or chronological. The round's heading has its month, mode and cost, and the month log's short summary.
+
+Every agent text in the log is kept as the agent wrote it (English) with the month log's translation (Danish) where there is one. The GUI shows the translation; an untranslated English text is marked `EN`.
+
+The cards, in each round:
+- **Look back**, first: the project manager's four points on last round's decisions (expected, happened, the key assumptions confirmed or refuted, the adjustment). From round 2.
+- **Campaign retro**, a wider card: what went well, what the team would do differently, what it learned about the plant. After rounds 19, 31 and 38.
+- **Decisions:** the type, what it does (in Danish, from the decision's own fields: `whatText`), the price (an estimate or sourced), who proposed it, the step and the machines it is about, and the rationale.
+  - Folded: "Alternativer og antagelse" (the options not taken and the key assumption, when the decision has them) and "Detaljer" (the controller's assessment, the steering committee's answer, every number in the decision with its source or estimate, and the simulator's own text).
+  - A rejected decision is the same card, quieter (dashed, muted), with who rejected it and why. No red.
+- **Disagreements** as a small debate: each party's argument on one line (click to read it all), the winner marked "vandt", the outcome and why.
+- **Steering committee:** the order, both reasons, the answer.
+- **Research and sources**, folded per round: the research tasks (status, result, queries, sources), the numbers (an estimate with its confidence, or a source link), the sources and the questions for UBS. Long lists show the first 8.
+
+What an item is about: a decision is about the element it names (an order, the machine it orders; a spec or a line, the machines built from it; a removal, the legacy line). A disagreement has no structured references, so it is about the elements its text names.
+
+Filters (kept in the address): type (a kind of card or a decision type), agent, process step and free text (words in any order, in the Danish and the English texts and the ids). `?focus=r04-d5` scrolls to a card and marks it in orange (the only orange in the log); `?round=4` scrolls to a round.
+
+From the log to 3D: a card's title opens the round in 3D with its machine selected; the id chips open that element.
+
+From 3D to the log: the machine card (and the cards of legacy lines, utility units and buffers) has a "Historik" section with every decision, rejection and disagreement about it, oldest first. A row moves the 3D view to its round; "log →" opens the card in the log.
 
 ## What is drawn, and how
 

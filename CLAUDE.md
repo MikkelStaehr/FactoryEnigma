@@ -42,18 +42,20 @@ uv run --project agents ubs-agents apply-answers --apply              # make exa
 uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse "..."
 
 # Web GUI (phase 4): export a run, then open http://localhost:3000
+uv run --project agents ubs-agents backfill-decision-log <run_id>   # only for runs saved before 21-12-2026; no API calls
 uv run --project sim ubs-sim export-web <run_id>          # -> web/public/runs/<run_id>/ (gitignored)
 pnpm --dir web install && pnpm --dir web dev           # open on localhost (other hosts: see web/README.md)
 # Web checks (before every commit that touches web/)
 pnpm --dir web lint && pnpm --dir web typecheck && pnpm --dir web test && pnpm --dir web build
 BASE_URL=http://localhost:3000 pnpm --dir web screenshots <run_id> 1,4,10 <out_dir>   # needs pnpm dev
+BASE_URL=http://localhost:3000 PAGE=log pnpm --dir web screenshots <run_id> 4,10 <out_dir>   # the decision log
 ```
 
 - `run` and `resume` take `--no-escalation`: the controller's rejection then stands, and the run never waits.
 - For long runs, start them in the background:
   - prefix the command with `PYTHONUNBUFFERED=1` and send its output to a log;
   - watch the log for `^round `, `^run `, `STYREGRUPPEN` and errors.
-- Runs write to `runs/<run_id>/`, which is gitignored: the month logs are `log/round_XX.md` (Danish), the database rows are in `db/*.jsonl`, and the states are in `state/after_round_XX.json`.
+- Runs write to `runs/<run_id>/`, which is gitignored: the month logs are `log/round_XX.md` (Danish), the campaign retros `log/retro_campaign_X.md`, the database rows are in `db/*.jsonl` (the structured decision log in `db/decision_log.jsonl`), and the states are in `state/after_round_XX.json`.
 - `--max-usd` on `resume` is the new total cap for the run, not an addition to what it has spent.
 - The round cap is in `agents/src/ubs_agents/config.yaml` (USD 3.50).
 
@@ -75,9 +77,15 @@ BASE_URL=http://localhost:3000 pnpm --dir web screenshots <run_id> 1,4,10 <out_d
   Commit what a run adds to them.
 - When the simulator changes, campaign 1 must still calibrate: `sim/tests/test_calibration.py`, 3,300 harvested t ±10 % with legacy lines only, and about 20 % of the harvested mass to pelleting.
 
-## Status (20 December 2026)
+## Status (21 December 2026)
 
-- **Run 1** (`20261219-2121-greenfield_start-s1-2390`) is a learning run (v1), stopped after round 10 at a cost of USD 24.61. See RETRO.md. Do not resume it. The next run: see [Next step](#next-step).
+- **Run 1** (`20261219-2121-greenfield_start-s1-2390`) is a learning run (v1), stopped after round 10 at a cost of USD 24.61. See RETRO.md. Do not resume it. The next run: see [Next step](#next-step). Its decision log was backfilled on 21 December (`db/decision_log.jsonl`, no API calls); it has no alternatives, key assumptions, look backs or retros, and its disagreements and the controller's approvals are in English.
+- **Built 21 December** (agents, not yet tried against the API; see agents/README.md):
+  - **Decision log:** a structured row per round (`decision_log` table, `decision_log.py`) with every agent text as written and its Danish translation; `backfill-decision-log` builds it for older runs; `export-web` writes it to `decisions.json`.
+  - **Alternatives and key assumption** on each of the project manager's decisions, and from round 2 a **look back** on last round's decisions (four points, top of the month log), both in the existing decision call.
+  - **Campaign retro** after rounds 19, 31 and 38 (one extra project-manager call; at most 10 points; `log/retro_campaign_X.md`). Its "learned" and "do differently" points become the notebook's **lessons** (at most 10, older ones compressed; not counted against the plan items).
+  - The summarizer now also translates each disagreement per party and the controller's assessments. The month log's output cap is 16,000 tokens (it was cut off at 8,000 in rounds 6 and 9 of run 1).
+  - **Estimated extra cost:** USD 0.01–0.02 per round (Sonnet output in the decision call; the translations on Haiku cost under USD 0.001), plus USD 0.05–0.10 in each retro round; about USD 0.6–1.0 over a 38-round game. Not measured yet.
 - **Built since run 1** (not yet tried against the API):
   - **Lot quality:** a germination and a waste share per raw batch; machine specs may give their mass yield, sorted-out seed, waste removal and germination effect.
   - **Optional steps:** `pre_cleaning`, `optical_sorting` and `priming`, added with `add_process_step` at a chosen place (`after`). Optical sorting can stand after grinding or after cleaning. An added step stands before the germination test of the step it follows.
@@ -121,7 +129,8 @@ BASE_URL=http://localhost:3000 pnpm --dir web screenshots <run_id> 1,4,10 <out_d
     - the simulator's events in Danish (translated in `web/lib/events.ts` by kind; an unknown kind or sentence stays as it is);
     - a camera that opens on the hall (about 70 % of the free screen), a switch to the whole plot, and a double-click zoom into a zone (Esc goes back).
   - The agents now save the controller's reserve and the free budget after it in each round record (`reserve_eur`, `free_after_reserve_eur`); export-web reads them from there. Run 1 has none, so the GUI shows "–".
-- **Tests at the last commit:** sim 182 passed; agents 137 passed, 1 skipped (it needs a database); web 42 passed.
+  - **The decision log** (`/run/<run_id>/log`, tabs "3D | Log"): a feed of cards per round (newest first or chronological) with the look back, the campaign retro, decisions (alternatives and assumption folded), rejected decisions (dimmed), disagreements as a small debate, the steering committee, and research and sources folded per round; filters for type, agent, process step and free text. The machine card in 3D has a "Historik" section; a card in the log opens its round in 3D with the machine selected.
+- **Tests at the last commit:** sim 184 passed; agents 150 passed, 1 skipped (it needs a database); web 52 passed.
 
 ## Open points
 
@@ -158,4 +167,4 @@ A **new run in January, once UBS has answered Q-022 to Q-025, Q-029 and Q-030.**
 2. Preview them with `apply-answers`. It makes a small LLM call, so ask the user first. Then run it with `--apply`.
 3. If Q-022 changes what 1,000,000 DKK/t means, change SPEC.md#raw-material-value first, with the user's agreement: it is locked.
 4. Run the tests and ruff for both packages. The calibration and the legacy cost per unit in `test_yield_and_purchases.py` may need new numbers, also to match the sales figure (Q-028). Then commit and push.
-5. Show the run's estimated price: about USD 1.75 per full round, not measured yet; the round cap is USD 3.50. Start the run only after the user's yes, with `--max-usd`.
+5. Show the run's estimated price: about USD 1.77 per full round (1.75 plus the decision log's fields), and USD 0.05–0.10 more in rounds 19, 31 and 38 for the retro; not measured yet; the round cap is USD 3.50. Start the run only after the user's yes, with `--max-usd`.

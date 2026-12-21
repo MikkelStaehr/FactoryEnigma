@@ -507,3 +507,10 @@
 .line :global(.mono) {
   font-size: 11px;
 }
+
+/* The element card's history (from the decision log) */
+.historyBlock {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+}

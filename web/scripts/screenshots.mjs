@@ -4,7 +4,8 @@
 //   pnpm screenshots <run_id> [rounds] [out]   # rounds: 1,4,10 (default); out: screenshots/
 //
 // Env: BASE_URL (default http://localhost:3000), CHROME_PATH, WIDTH, HEIGHT, SELECT (an
-// element id to select in every shot), VIEW (plot: the whole plot instead of the hall).
+// element id to select in every shot), VIEW (plot: the whole plot instead of the hall),
+// PAGE (log: the decision log scrolled to each round, instead of the 3D view).
 
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -23,6 +24,7 @@ const width = Number(process.env.WIDTH ?? 1600);
 const height = Number(process.env.HEIGHT ?? 1000);
 const select = process.env.SELECT;
 const view = process.env.VIEW === "plot" ? "plot" : null;
+const log = process.env.PAGE === "log";
 
 await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch({
@@ -37,6 +39,16 @@ page.on("console", (msg) => {
 page.on("pageerror", (err) => console.log(`[pageerror] ${err.message}`));
 
 for (const round of roundsArg.split(",").map(Number)) {
+  if (log) {
+    const url = `${base}/run/${encodeURIComponent(runId)}/log?round=${round}`;
+    await page.goto(url, { waitUntil: "networkidle" });
+    await page.waitForFunction(() => window.__ubsLogReady === true, null, { timeout: 60_000 });
+    await page.waitForTimeout(400);
+    const file = path.join(outDir, `${runId}-log-round-${String(round).padStart(2, "0")}.png`);
+    await page.screenshot({ path: file });
+    console.log(file);
+    continue;
+  }
   const query = new URLSearchParams({ round: String(round) });
   if (select) query.set("select", select);
   if (view) query.set("view", view);

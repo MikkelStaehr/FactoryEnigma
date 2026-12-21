@@ -17,6 +17,7 @@ import { visualStatus } from "@/lib/status";
 import type { Manifest, PlacedElement, RoundFile, ZoneElement } from "@/lib/types";
 
 import FigureRow from "./FigureRow";
+import History from "./History";
 import styles from "./panel.module.css";
 
 function Milestones({ items }: { items: [string, number | null | undefined][] }) {
@@ -94,6 +95,7 @@ export default function ElementCard({
         <div className={styles.card}>
           <Header kicker={id} title={id} status={status} onBack={onBack} />
           <p className="muted">Maskinen findes ikke i denne runde.</p>
+          <History manifest={manifest} elementId={id} />
         </div>
       );
     }
@@ -151,6 +153,7 @@ export default function ElementCard({
             {id} · {spec.id}
           </dd>
         </dl>
+        <History manifest={manifest} elementId={id} />
       </div>
     );
   }
@@ -184,6 +187,7 @@ export default function ElementCard({
         <p className={styles.note}>
           Modellen har ingen mål for de eksisterende linjer; størrelsen i 3D er skematisk.
         </p>
+        <History manifest={manifest} elementId={id} />
       </div>
     );
   }
@@ -215,6 +219,7 @@ export default function ElementCard({
           <FigureRow label="Levetid" figure={unit?.useful_life_years} unit="år" />
         </div>
         <p className={styles.note}>Forsyningsenheder har ingen mål i modellen; størrelsen er skematisk.</p>
+        <History manifest={manifest} elementId={id} />
       </div>
     );
   }
@@ -238,6 +243,7 @@ export default function ElementCard({
         <FigureRow label="Pris" figure={buf?.price_eur} unit="EUR" format={eur} />
         <FigureRow label="Leveringstid" figure={buf?.lead_time_months} unit="mdr." digits={1} />
       </div>
+      <History manifest={manifest} elementId={id} />
     </div>
   );
 }

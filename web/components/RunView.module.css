@@ -19,6 +19,15 @@
   gap: 2px;
 }
 
+.runId {
+  margin-top: 8px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
 .title h1 {
   margin: 0;
   font-size: 26px;

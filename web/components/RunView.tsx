@@ -22,6 +22,7 @@ import Panel from "./panel/Panel";
 import styles from "./RunView.module.css";
 import { LabelLayer } from "./scene/Labels";
 import Timeline from "./timeline/Timeline";
+import ViewTabs from "./ViewTabs";
 
 const Scene = dynamic(() => import("./scene/Scene"), { ssr: false });
 
@@ -125,7 +126,8 @@ function RunViewInner({ manifest, store }: { manifest: Manifest; store: ViewStor
         <LabelLayer manifest={manifest} layout={layout} />
       </div>
       <header className={styles.title}>
-        <span className="label">{manifest.run_id}</span>
+        <ViewTabs runId={manifest.run_id} current="3d" round={round} />
+        <span className={styles.runId}>{manifest.run_id}</span>
         <h1>
           {cal ? `${capital(MONTHS[cal.month - 1] ?? "")} år ${cal.year}` : `Runde ${round}`}
         </h1>

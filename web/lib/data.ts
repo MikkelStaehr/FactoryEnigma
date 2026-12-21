@@ -1,5 +1,6 @@
 /** Reading the exported files (web/public/runs, written by `ubs-sim export-web`). */
 
+import type { DecisionLogFile } from "./decisions";
 import type { RoundFile } from "./types";
 
 const cache = new Map<string, Promise<RoundFile>>();
@@ -37,4 +38,24 @@ export async function loadRounds(
     }
   });
   await Promise.all(workers);
+}
+
+// ------------------------------------------------------------------ the decision log
+
+const logs = new Map<string, Promise<DecisionLogFile | null>>();
+
+/** decisions.json; null when the run was exported without a decision log. */
+export function fetchDecisions(runId: string): Promise<DecisionLogFile | null> {
+  let pending = logs.get(runId);
+  if (!pending) {
+    const url = `/runs/${encodeURIComponent(runId)}/decisions.json`;
+    pending = fetch(url).then((res) => {
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`${url}: ${res.status}`);
+      return res.json() as Promise<DecisionLogFile>;
+    });
+    pending.catch(() => logs.delete(runId));
+    logs.set(runId, pending);
+  }
+  return pending;
 }

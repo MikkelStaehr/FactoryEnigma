@@ -146,6 +146,8 @@ export interface Manifest {
   plot: { width_m: number; depth_m: number };
   elements: Element[];
   exported_at: string;
+  /** Rounds with a decision log (decisions.json); empty when the run has none. */
+  decision_log_rounds?: number[];
 }
 
 // ------------------------------------------------------------------ round file
