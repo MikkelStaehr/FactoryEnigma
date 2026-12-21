@@ -9,13 +9,14 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from ubs_sim.engine.flow import MonthResult
-from ubs_sim.engine.report import EconomicsReport
+from ubs_sim.engine.report import EconomicsReport, I45EffectReport
 from ubs_sim.engine.shifts import crews
 from ubs_sim.enums import (
     LOCKED_STAGES,
     CapexCategory,
     CostCenter,
     FlowStage,
+    I45Requirement,
     MachineStatus,
     OpexCategory,
     StaffRole,
@@ -33,6 +34,9 @@ class EnergyResult:
     electricity_kwh: float = 0.0
     heat_kwh: float = 0.0
     by_stage: dict[FlowStage, float] = field(default_factory=lambda: defaultdict(float))
+    # Saved by metering energy per step (SPEC.md#industry-45-effects)
+    saved_electricity_kwh: float = 0.0
+    saved_heat_kwh: float = 0.0
 
     @property
     def total_kwh(self) -> float:
@@ -57,6 +61,8 @@ def round_energy(state: FactoryState, month: MonthResult) -> EnergyResult:
                 result.by_stage[stage] += kwh
                 continue
             hours = runner.busy_h
+            metered = month.coverage.covers(stage, I45Requirement.ENERGY_PER_TON)
+            keep = 1 - p.industry45_effects.energy_cut.value if metered else 1.0
             for _, spec in runner.machines:
                 electricity = hours * (
                     spec.power_kw.value
@@ -67,6 +73,9 @@ def round_energy(state: FactoryState, month: MonthResult) -> EnergyResult:
                     * p.extraction_kwh_per_1000_m3.value
                 )
                 heat = hours * spec.utility_demand(UtilityKind.HEAT)
+                result.saved_electricity_kwh += electricity * (1 - keep)
+                result.saved_heat_kwh += heat * (1 - keep)
+                electricity, heat = electricity * keep, heat * keep
                 result.electricity_kwh += electricity
                 result.heat_kwh += heat
                 result.by_stage[stage] += electricity + heat
@@ -77,12 +86,28 @@ def round_energy(state: FactoryState, month: MonthResult) -> EnergyResult:
     return result
 
 
+_STAFF_CUTS = {
+    I45Requirement.NO_MANUAL_ENTRY: "no_manual_entry_staff_cut",
+    I45Requirement.LOT_TRACEABILITY: "lot_traceability_staff_cut",
+}
+
+
 def _operations_staff_eur(state: FactoryState, month: MonthResult) -> float:
-    """Shift crews on running steps plus hired operations roles."""
+    return _operations_staff(state, month)[0]
+
+
+def _operations_staff(
+    state: FactoryState, month: MonthResult
+) -> tuple[float, dict[I45Requirement, float]]:
+    """Shift crews on running steps plus hired operations roles, and what Industry 4.5
+    saved of the crews' cost: a step covered by no manual entry or lot traceability
+    needs less operator time (SPEC.md#industry-45-effects)."""
     r = state.current_round
     p = state.sim_params
+    fx = p.industry45_effects
     per_operator = hourly_rate_eur(WageClass.BLUE_COLLAR) * monthly_hours()
     total = 0.0
+    saved: dict[I45Requirement, float] = defaultdict(float)
     for step in state.process_steps:
         n_crews = crews(step.stage, r, p)
         equipment = month.equipment[step.stage]
@@ -93,18 +118,35 @@ def _operations_staff_eur(state: FactoryState, month: MonthResult) -> float:
         else:
             runners = month.lines[step.stage]
             per_shift = sum(r_.operators for r_ in runners) + p.relief_operators_per_step.value
-        total += per_shift * n_crews * per_operator
-    return total + state.staff_cost_eur(r, CostCenter.OPERATIONS)
+        cost = per_shift * n_crews * per_operator
+        for requirement, name in _STAFF_CUTS.items():
+            if equipment == "new" and month.coverage.covers(step.stage, requirement):
+                cut = cost * getattr(fx, name).value
+                saved[requirement] += cut
+                total -= cut
+        total += cost
+    return total + state.staff_cost_eur(r, CostCenter.OPERATIONS), dict(saved)
 
 
 def _maintenance_eur(state: FactoryState, month: MonthResult) -> float:
+    return _maintenance(state, month)[0]
+
+
+def _maintenance(state: FactoryState, month: MonthResult) -> tuple[float, float]:
+    """Maintenance of operational machines and ready utility units, and what predictive
+    maintenance saved on the machines it covers (SPEC.md#industry-45-effects)."""
     r = state.current_round
     specs = {s.id: s for s in state.machine_catalog}
-    total = sum(
-        specs[m.spec_id].maintenance_eur_per_year.value / 12
-        for m in state.machines
-        if state.machine_status(m) is MachineStatus.OPERATIONAL
-    )
+    cut = state.sim_params.industry45_effects.predictive_maintenance_cut.value
+    total = saved = 0.0
+    for m in state.machines:
+        if state.machine_status(m) is not MachineStatus.OPERATIONAL:
+            continue
+        monthly = specs[m.spec_id].maintenance_eur_per_year.value / 12
+        if m.id in month.coverage.monitored:
+            saved += monthly * cut
+            monthly *= 1 - cut
+        total += monthly
     for unit in state.utilities.units:
         ready = state.utility_unit_ready_round(unit.id)
         if unit.maintenance_eur_per_year is not None and ready is not None and ready <= r:
@@ -112,7 +154,95 @@ def _maintenance_eur(state: FactoryState, month: MonthResult) -> float:
     legacy_per_t = state.sim_params.legacy_maintenance_eur_per_t.value / _N_STEPS
     for runners in month.lines.values():
         total += sum(legacy_per_t * runner.raw_out for runner in runners if runner.legacy)
-    return total
+    return total, saved
+
+
+def i45_effects(
+    state: FactoryState, month: MonthResult, energy: EnergyResult
+) -> list[I45EffectReport]:
+    """The Industry 4.5 effects applied in the round, where, and what they saved
+    (SPEC.md#industry-45-effects)."""
+    p = state.sim_params
+    fx = p.industry45_effects
+    cov = month.coverage
+    _, staff_saved = _operations_staff(state, month)
+    _, maintenance_saved = _maintenance(state, month)
+    effects: list[I45EffectReport] = []
+
+    def steps_with(requirement: I45Requirement) -> list[str]:
+        return [
+            s.value for s in sorted(cov.steps, key=lambda s: s.order) if cov.covers(s, requirement)
+        ]
+
+    for requirement, name in _STAFF_CUTS.items():
+        where = steps_with(requirement)
+        if where:
+            effects.append(
+                I45EffectReport(
+                    effect=requirement.value,
+                    where=where,
+                    detail=f"operator cost -{getattr(fx, name).value:.0%}",
+                    saved_eur=round(staff_saved.get(requirement, 0.0), 2),
+                )
+            )
+    where = steps_with(I45Requirement.INLINE_QUALITY)
+    if where:
+        kept_t = sum(t for t, _ in month.seed_kept.values())
+        kept_eur = sum(eur for _, eur in month.seed_kept.values())
+        effects.append(
+            I45EffectReport(
+                effect=I45Requirement.INLINE_QUALITY.value,
+                where=where,
+                detail=f"process loss -{fx.inline_quality_loss_cut.value:.0%}: {kept_t:,.1f} t "
+                f"good seed kept (raw price {kept_eur:,.0f} EUR)",
+            )
+        )
+    if cov.monitored:
+        effects.append(
+            I45EffectReport(
+                effect=I45Requirement.PREDICTIVE_MAINTENANCE.value,
+                where=sorted(cov.monitored),
+                detail=f"MTBF x{fx.predictive_mtbf_factor.value:g}, MTTR "
+                f"x{fx.predictive_mttr_factor.value:g}, maintenance "
+                f"-{fx.predictive_maintenance_cut.value:.0%}",
+                saved_eur=round(maintenance_saved, 2),
+            )
+        )
+    if cov.erp:
+        new = [s.value for s, eq in month.equipment.items() if eq == "new"]
+        if new:
+            effects.append(
+                I45EffectReport(
+                    effect=I45Requirement.ERP_TO_LINE.value,
+                    where=sorted(new, key=lambda v: FlowStage(v).order),
+                    detail=f"changeovers and cleanouts -{fx.erp_changeover_cut.value:.0%}",
+                )
+            )
+    where = steps_with(I45Requirement.ENERGY_PER_TON)
+    if where:
+        saved = (
+            energy.saved_electricity_kwh * p.electricity_eur_per_kwh.value
+            + energy.saved_heat_kwh * p.heat_eur_per_kwh.value
+        )
+        effects.append(
+            I45EffectReport(
+                effect=I45Requirement.ENERGY_PER_TON.value,
+                where=where,
+                detail=f"energy -{fx.energy_cut.value:.0%}",
+                saved_eur=round(saved, 2),
+            )
+        )
+    if cov.rapid_steps:
+        released = sum(month.early_releases.values())
+        effects.append(
+            I45EffectReport(
+                effect="rapid_tests",
+                where=[s.value for s in sorted(cov.rapid_steps, key=lambda s: s.order)],
+                detail=f"germination hold -{fx.rapid_test_hold_cut_days.value:g} days: "
+                f"{released} lot(s) released early",
+            )
+        )
+    return effects
 
 
 def _storage_eur(state: FactoryState, month: MonthResult) -> float:

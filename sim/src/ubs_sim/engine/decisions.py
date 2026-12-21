@@ -141,6 +141,10 @@ class OrderMachine(_Decision):
     zone_id: Id
     line_id: Id | None = None
     install_start_round: Round | None = None
+    monitors: Id | None = Field(
+        default=None,
+        description="Only for a condition-monitoring kit: the process machine it monitors",
+    )
 
     def apply(self, data: dict[str, Any], state: FactoryState) -> str:
         spec = next((s for s in state.machine_catalog if s.id == self.spec_id), None)
@@ -155,6 +159,7 @@ class OrderMachine(_Decision):
                 "line_id": self.line_id,
                 "ordered_round": r,
                 "install_start_round": self.install_start_round,
+                "monitors": self.monitors,
             }
         )
         _capex(

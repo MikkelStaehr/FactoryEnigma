@@ -16,6 +16,7 @@ from typing import Any
 import simpy
 
 from ubs_sim.calendar import campaign_of, year_month
+from ubs_sim.engine.coverage import I45Coverage, coverage
 from ubs_sim.engine.report import SimEvent
 from ubs_sim.engine.shifts import (
     EPS,
@@ -29,6 +30,7 @@ from ubs_sim.enums import (
     LINE_STAGES,
     LOCKED_STAGES,
     FlowStage,
+    I45Requirement,
     LotStatus,
     MachineCategory,
     MachineStatus,
@@ -124,20 +126,27 @@ def mtbf_h(spec: MachineSpec, stage: FlowStage, params: SimParams) -> float:
     return spec.mtbf_h.value if spec.mtbf_h is not None else params.default_mtbf(stage)
 
 
-def rest_availability(spec: MachineSpec, stage: FlowStage, params: SimParams) -> float:
+def rest_availability(
+    spec: MachineSpec, stage: FlowStage, params: SimParams, erp: bool = False
+) -> float:
     """The part of a machine's OEE availability that breakdowns do not take (changeovers,
-    cleanouts): a fixed factor on its rate, at most 1 (SPEC.md#machines)."""
+    cleanouts): a fixed factor on its rate, at most 1 (SPEC.md#machines). With ERP to the
+    lines, changeovers lose less (SPEC.md#industry-45-effects). Breakdowns count without
+    predictive maintenance: a monitored machine gains what they no longer take."""
     whole = spec.oee.availability.value if spec.oee else params.default_availability.value
     mtbf = mtbf_h(spec, stage, params)
     breakdowns = mtbf / (mtbf + mttr_h(spec, params))
-    return min(1.0, whole / breakdowns)
+    rest = min(1.0, whole / breakdowns)
+    if erp:
+        rest = 1 - (1 - rest) * (1 - params.industry45_effects.erp_changeover_cut.value)
+    return rest
 
 
-def line_rate(spec: MachineSpec, stage: FlowStage, params: SimParams) -> float:
+def line_rate(spec: MachineSpec, stage: FlowStage, params: SimParams, erp: bool = False) -> float:
     """A process machine's rate in t/h of input mass: nominal capacity x OEE performance
     x quality x the rest of its availability (SPEC.md#machines)."""
     factor = spec.oee.performance.value * spec.oee.quality.value if spec.oee else 1.0
-    return spec.capacity_t_per_h.value * factor * rest_availability(spec, stage, params)
+    return spec.capacity_t_per_h.value * factor * rest_availability(spec, stage, params, erp)
 
 
 @dataclass(eq=False)
@@ -223,6 +232,7 @@ class LineRunner:
     seed_reject: float = 0.0
     waste_removal: float = 0.0
     germination_pts: float = 0.0
+    loss_cut: float = 0.0  # share of the process loss inline quality saves
     current: Lot | None = None
     down_until_h: float = 0.0
     busy_h: float = 0.0
@@ -262,6 +272,11 @@ class MonthResult:
     # (process loss, in harvested-ton equivalents, and what it was bought for)
     sorted_out: dict[tuple[int | None, FlowStage], list[float]] = field(default_factory=dict)
     below_minimum: list[Lot] = field(default_factory=list)  # written off, not sold
+    # Industry 4.5 (SPEC.md#industry-45-effects): where it was covered, the good seed
+    # inline quality kept per step [t, its raw price EUR], lots released early per step
+    coverage: I45Coverage = field(default_factory=I45Coverage)
+    seed_kept: dict[FlowStage, list[float]] = field(default_factory=dict)
+    early_releases: dict[FlowStage, int] = field(default_factory=dict)
 
 
 class MonthSim:
@@ -301,6 +316,9 @@ class MonthSim:
         self._warned: set[FlowStage] = set()
         self.orphans: dict[FlowStage, list[Lot]] = defaultdict(list)
         self._node_of: dict[str, BufferNode] = {}  # lot id -> node it waits in
+        self.coverage = coverage(state, self.round)
+        self.seed_kept: dict[FlowStage, list[float]] = defaultdict(lambda: [0.0, 0.0])
+        self.early_releases: dict[FlowStage, int] = defaultdict(int)
         self._build_lines()
         self.positions = positions_of(state)
         self.route = active_route(state, self.equipment)
@@ -324,11 +342,17 @@ class MonthSim:
     def _rng(self, name: str) -> random.Random:
         return random.Random(f"{self.seed}:{self.round}:{name}")
 
-    def _mttr(self, spec: MachineSpec) -> float:
-        return mttr_h(spec, self.params)
+    def _mttr(self, machine: Machine, spec: MachineSpec) -> float:
+        hours = mttr_h(spec, self.params)
+        if machine.id in self.coverage.monitored:
+            hours *= self.params.industry45_effects.predictive_mttr_factor.value
+        return hours
 
-    def _mtbf(self, spec: MachineSpec, stage: FlowStage) -> float:
-        return mtbf_h(spec, stage, self.params)
+    def _mtbf(self, machine: Machine, spec: MachineSpec, stage: FlowStage) -> float:
+        hours = mtbf_h(spec, stage, self.params)
+        if machine.id in self.coverage.monitored:
+            hours *= self.params.industry45_effects.predictive_mtbf_factor.value
+        return hours
 
     def _build_lines(self) -> None:
         state, r = self.state, self.round
@@ -361,6 +385,9 @@ class MonthSim:
                 ]
                 continue
             runners: list[LineRunner] = []
+            fx = self.params.industry45_effects
+            covered = self.coverage.covers(stage, I45Requirement.INLINE_QUALITY)
+            cut = fx.inline_quality_loss_cut.value if covered else 0.0
             for line in step.lines:
                 on_line = [m for m in state.machines if m.line_id == line.id]
                 process = [
@@ -370,7 +397,8 @@ class MonthSim:
                     state.machine_status(m, r) is not MachineStatus.OPERATIONAL for m in process
                 ):
                     continue
-                rates = [line_rate(specs[m.spec_id], stage, self.params) for m in process]
+                erp = self.coverage.erp
+                rates = [line_rate(specs[m.spec_id], stage, self.params, erp) for m in process]
                 operators = line.operators_per_shift or self.params.operators_per_line_per_shift
                 runner = LineRunner(
                     key=line.id,
@@ -388,6 +416,7 @@ class MonthSim:
                     rng=self._rng(f"line:{line.id}"),
                     operators=round(operators.value),
                     **self._line_effects(stage, [specs[m.spec_id] for m in process]),
+                    loss_cut=cut,
                 )
                 downs = [
                     (m.down_until - self.t0).total_seconds() / 3600
@@ -395,11 +424,20 @@ class MonthSim:
                     if m.down_until is not None
                 ]
                 runner.down_until_h = max([0.0, *downs])
+                if cut:  # inline quality: the line loses less good seed
+                    self._cut_loss(runner, cut)
                 runners.append(runner)
             self.equipment[stage] = "new" if runners else "none"
             self.lines[stage] = runners
             if runners:
                 self._apply_sickness(stage, runners, base)
+
+    def _cut_loss(self, runner: LineRunner, cut: float) -> None:
+        """Inline quality: the line's process loss falls by ``cut``; where the raw material
+        sets an inherent yield, the mass it keeps rises with the seed it keeps."""
+        runner.seed_reject *= 1 - cut
+        if self.params.inherent_yield(runner.stage) is not None:
+            runner.mass_yield = self.params.line_yield(runner.stage, runner.seed_reject)
 
     def _line_effects(self, stage: FlowStage, specs: list[MachineSpec]) -> dict[str, float]:
         """What a line's process machines do to a lot. Yields multiply and effects add up
@@ -633,6 +671,10 @@ class MonthSim:
         hold = self._hold_after(lot, src)
         if hold is not None:
             hold_h = hold.hold_days.value * 24
+            if hold.after_stage in self.coverage.rapid_steps:  # the lab screens it fast
+                cut_h = self.params.industry45_effects.rapid_test_hold_cut_days.value * 24
+                hold_h = max(0.0, hold_h - cut_h)
+                self.early_releases[hold.after_stage] += 1
             lot.status = LotStatus.GERMINATION_HOLD
             lot.available_at = self.t0 + timedelta(hours=now + hold_h)
             started = (self.t0 + timedelta(hours=now)).date()
@@ -780,13 +822,13 @@ class MonthSim:
         """Running hours until the line's next breakdown."""
         if runner.legacy or not runner.process_machines:
             return INF
-        rate = sum(1 / self._mtbf(spec, runner.stage) for _, spec in runner.process_machines)
+        rate = sum(1 / self._mtbf(m, spec, runner.stage) for m, spec in runner.process_machines)
         return INF if rate <= 0 else runner.rng.expovariate(rate)
 
     def _repair(self, runner: LineRunner) -> Generator[Any, Any, None]:
-        weights = [1 / self._mtbf(spec, runner.stage) for _, spec in runner.process_machines]
+        weights = [1 / self._mtbf(m, spec, runner.stage) for m, spec in runner.process_machines]
         machine, spec = runner.rng.choices(runner.process_machines, weights=weights)[0]
-        hours = runner.rng.expovariate(1 / self._mttr(spec))
+        hours = runner.rng.expovariate(1 / self._mttr(machine, spec))
         start = self.env.now
         machine.down_until = self.t0 + timedelta(hours=start + hours)
         runner.down_since = start
@@ -866,6 +908,10 @@ class MonthSim:
         runner.lots_done += 1
         runner.tons_in += mass_in
         waste_t = lot.tons * lot.waste_share * (1 - runner.waste_removal)
+        if runner.loss_cut > 0:  # inline quality: the good seed the cut kept
+            kept = lot.raw_t * runner.seed_reject * runner.loss_cut / (1 - runner.loss_cut)
+            self.seed_kept[stage][0] += kept
+            self.seed_kept[stage][1] += kept * self.params.raw_price(lot.genetic_line)
         if runner.seed_reject > 0:  # process loss: good seed lost, gives no units
             lost = lot.raw_t * runner.seed_reject
             lot.raw_t -= lost
@@ -940,4 +986,7 @@ class MonthSim:
             pelleting_intake_t=self.pelleting_intake_t,
             sorted_out=dict(self.sorted_out),
             below_minimum=self.below_minimum,
+            coverage=self.coverage,
+            seed_kept=dict(self.seed_kept),
+            early_releases=dict(self.early_releases),
         )

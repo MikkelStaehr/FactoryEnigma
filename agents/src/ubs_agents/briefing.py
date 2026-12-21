@@ -20,6 +20,7 @@ from ubs_agents.ubs_questions import QuestionsFile
 from ubs_sim import FactoryState
 from ubs_sim.calendar import campaign_of, campaign_window, year_month
 from ubs_sim.engine import RoundReport
+from ubs_sim.engine.coverage import coverage
 from ubs_sim.engine.shifts import campaign_end, legacy_rate_raw_t_per_h
 from ubs_sim.enums import (
     ADDABLE_PLACES,
@@ -27,6 +28,7 @@ from ubs_sim.enums import (
     YEAR_ROUND_STAGES,
     CostCenter,
     FlowStage,
+    I45Requirement,
     LotStatus,
     MachineStatus,
     OpexCategory,
@@ -108,7 +110,7 @@ def state_summary(state: FactoryState, reserve_shares: dict[str, float] | None =
         lines.append(f"- {s.id}: {s.role.value} ({center}{extra})")
 
     specs = {s.id: s for s in state.machine_catalog}
-    lines += ["", *flow_text(state), "", *yield_text(state)]
+    lines += ["", *flow_text(state), "", *yield_text(state), "", *industry45_text(state)]
     lines += [
         "",
         "### Process steps",
@@ -343,6 +345,49 @@ def yield_text(state: FactoryState) -> list[str]:
     ]
 
 
+def industry45_text(state: FactoryState) -> list[str]:
+    """What Industry 4.5 does to the running plant, where it is covered, with this state's
+    estimates (SPEC.md#industry-45-effects), and where it is covered now."""
+    fx = state.sim_params.industry45_effects
+    cov = coverage(state)
+
+    def steps(requirement: I45Requirement) -> str:
+        names = [
+            s.value for s in sorted(cov.steps, key=lambda s: s.order) if cov.covers(s, requirement)
+        ]
+        return ", ".join(names) or "none"
+
+    return [
+        "### Industry 4.5 effects (estimates; they apply where the requirement is covered)",
+        "- A step is covered when an operational machine on one of its running lines "
+        "contributes the requirement (legacy lines never are). A partial investment pays in part.",
+        f"- inline_quality (per step): process loss -{fx.inline_quality_loss_cut.value:.0%} "
+        f"(interval {fx.inline_quality_loss_cut.interval}), at cleaning and grinding. THE MOST "
+        "UNCERTAIN AND THE MOST VALUABLE EFFECT: raw seed is about three quarters of cost per "
+        "unit, so a little yield outweighs all the other effects together; low confidence, "
+        "Q-023/Q-024. Covered now: " + steps(I45Requirement.INLINE_QUALITY) + ".",
+        f"- no_manual_entry / lot_traceability (per step): operator cost "
+        f"-{fx.no_manual_entry_staff_cut.value:.0%} / -{fx.lot_traceability_staff_cut.value:.0%}.",
+        f"- predictive_maintenance (per process machine: its spec, or a condition-monitoring "
+        f"kit ordered with order_machine and monitors=<machine id>): MTBF "
+        f"x{fx.predictive_mtbf_factor.value:g}, MTTR x{fx.predictive_mttr_factor.value:g}, "
+        f"maintenance -{fx.predictive_maintenance_cut.value:.0%}; it also meets requirement 5 "
+        "for machines bought without it. Monitored now: "
+        + (", ".join(sorted(cov.monitored)) or "none")
+        + ".",
+        f"- erp_to_line (all new lines while an MES or similar runs): changeovers and "
+        f"cleanouts -{fx.erp_changeover_cut.value:.0%}. Now: {'yes' if cov.erp else 'no'}.",
+        f"- energy_per_ton (per step): energy -{fx.energy_cut.value:.0%}.",
+        f"- The laboratory's rapid tests (a lab instrument's rapid_test_steps: X-ray, "
+        f"multispectral): the germination hold after those steps "
+        f"-{fx.rapid_test_hold_cut_days.value:g} days. Now: "
+        + (", ".join(s.value for s in sorted(cov.rapid_steps, key=lambda s: s.order)) or "none")
+        + ".",
+        "- Time saved (fewer stops, shorter changeovers) is worth money only where capacity "
+        "is tight; with spare capacity it buys nothing.",
+    ]
+
+
 def _pct(value: float | None) -> str:
     return "-" if value is None else f"{value:.1f} %"
 
@@ -385,7 +430,19 @@ def report_summary(report: RoundReport | None) -> str:
         f"- Bottleneck: {report.bottleneck.value if report.bottleneck else 'none'}; "
         f"lots in germination hold: {report.lots_in_hold}; blocked hours: "
         f"{report.blocking_hours:,.0f}.",
-        f"- Industry 4.5 met: {report.industry45_met}/7.",
+        f"- Industry 4.5 met: {report.industry45_met}/7."
+        + (
+            " Effects: "
+            + "; ".join(
+                f"{e.effect} ({e.detail}"
+                + (f", saved {_eur(e.saved_eur)}" if e.saved_eur else "")
+                + ")"
+                for e in report.industry45_effects
+            )
+            + "."
+            if report.industry45_effects
+            else ""
+        ),
     ]
     q = report.quality
     sorted_out = ", ".join(f"{s.value} {t:,.1f} t" for s, t in q.sorted_out_raw_t.items())

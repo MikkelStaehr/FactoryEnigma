@@ -14,6 +14,7 @@ from ubs_sim.enums import (
     LOCKED_STAGES,
     CostCenter,
     FlowStage,
+    I45Requirement,
     MachineCategory,
     MachineStatus,
     UtilityKind,
@@ -142,6 +143,28 @@ class FactoryState(SimModel):
         problems += [f"more than one germination hold after {d!r}" for d in duplicates(hold_stages)]
         return problems
 
+    def _check_kit(
+        self, kit: Machine, spec: MachineSpec, specs: dict[str, MachineSpec]
+    ) -> list[str]:
+        """A condition-monitoring kit monitors one process machine (SPEC.md#industry-45)."""
+        target = next((m for m in self.machines if m.id == kit.monitors), None)
+        if target is None:
+            return [f"machine {kit.id!r} monitors unknown machine {kit.monitors!r}"]
+        problems = []
+        target_spec = specs.get(target.spec_id)
+        if target.id == kit.id or (
+            target_spec is not None and target_spec.category is not MachineCategory.PROCESS
+        ):
+            problems.append(f"machine {kit.id!r} can only monitor another process machine")
+        if spec.category is MachineCategory.PROCESS:
+            problems.append(f"process machine {kit.id!r} cannot be a condition-monitoring kit")
+        if I45Requirement.PREDICTIVE_MAINTENANCE not in spec.industry45:
+            problems.append(
+                f"machine {kit.id!r} monitors {target.id!r}, but its spec does not list "
+                "predictive_maintenance"
+            )
+        return problems
+
     def _check_machines(self) -> list[str]:
         problems: list[str] = []
         specs = self._specs()
@@ -174,6 +197,8 @@ class FactoryState(SimModel):
 
             if spec.category is MachineCategory.PROCESS and m.line_id is None:
                 problems.append(f"process machine {m.id!r} must be placed on a line")
+            if m.monitors is not None:
+                problems += self._check_kit(m, spec, specs)
             line_stage = line_stages.get(m.line_id) if m.line_id is not None else None
             if spec.stage is not None and line_stage is not None and spec.stage is not line_stage:
                 problems.append(

@@ -91,11 +91,8 @@ def evaluate(
             for m, spec in r.machines
             if spec.category is MachineCategory.PROCESS
         ]
-        lacking = sorted(
-            m.id
-            for m, spec in machines
-            if I45Requirement.PREDICTIVE_MAINTENANCE not in spec.industry45
-        )
+        # By its spec, or a condition-monitoring kit that monitors it
+        lacking = sorted(m.id for m, _ in machines if m.id not in month.coverage.monitored)
         reason = (
             f"bottleneck machines without it: {', '.join(lacking)}"
             if lacking

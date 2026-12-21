@@ -9,7 +9,7 @@ from typing import Any, Literal, NamedTuple
 
 from ubs_sim.calendar import campaign_of, campaign_window, year_month
 from ubs_sim.engine.decisions import apply_decisions
-from ubs_sim.engine.economics import book_round, round_energy
+from ubs_sim.engine.economics import book_round, i45_effects, round_energy
 from ubs_sim.engine.flow import DONE, MonthResult, MonthSim
 from ubs_sim.engine.i45 import evaluate
 from ubs_sim.engine.report import (
@@ -553,6 +553,7 @@ def simulate_round(
     steps = _step_reports(month, dict(energy.by_stage))
     bottleneck = _bottleneck(steps)
     i45 = evaluate(work, month, bottleneck)
+    effects = i45_effects(work, month, energy)
     buffers = _buffer_reports(month)
 
     data = work.model_dump()
@@ -600,6 +601,7 @@ def simulate_round(
         rejected_decisions=rejected,
         industry45=i45,
         industry45_met=sum(s.met for s in i45),
+        industry45_effects=effects,
         game_over=new_state.game_over,
     )
     return new_state, report

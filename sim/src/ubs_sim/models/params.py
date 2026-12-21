@@ -217,6 +217,102 @@ def _default_mtbf() -> dict[FlowStage, Figure]:
     }
 
 
+def _effect(value: float, low: float, high: float, why: str) -> Figure:
+    return Figure(
+        value=value,
+        estimate=f"TODO (confirm with UBS and suppliers): {why}",
+        confidence="low",
+        interval=[low, high],
+    )
+
+
+class I45Effects(SimModel):
+    """What Industry 4.5 does to the running plant, where its requirement is covered
+    (SPEC.md#industry-45-effects). All estimates; a default, so older states load."""
+
+    no_manual_entry_staff_cut: ShareFigure = Field(
+        default_factory=lambda: _effect(
+            0.03,
+            0.01,
+            0.06,
+            "share of a step's operator cost saved when nothing is registered by hand "
+            "(lot labels, weights, batch records).",
+        )
+    )
+    lot_traceability_staff_cut: ShareFigure = Field(
+        default_factory=lambda: _effect(
+            0.01,
+            0.0,
+            0.03,
+            "share of a step's operator cost saved when lots and their papers need no searching.",
+        )
+    )
+    inline_quality_loss_cut: ShareFigure = Field(
+        default_factory=lambda: _effect(
+            0.10,
+            0.0,
+            0.20,
+            "share of a step's process loss saved when the line is tuned on inline "
+            "measurements of size, purity and moisture (Q-023, Q-024). The most uncertain "
+            "and the most valuable effect.",
+        )
+    )
+    predictive_mtbf_factor: PositiveFigure = Field(
+        default_factory=lambda: _effect(
+            1.5,
+            1.2,
+            2.0,
+            "MTBF of a machine under condition monitoring and a predictive model, relative "
+            "to without: failures are caught and fixed as planned stops.",
+        )
+    )
+    predictive_mttr_factor: PositiveFigure = Field(
+        default_factory=lambda: _effect(
+            0.75,
+            0.5,
+            1.0,
+            "MTTR of a monitored machine, relative to without: the fault and the parts are "
+            "known before the stop.",
+        )
+    )
+    predictive_maintenance_cut: ShareFigure = Field(
+        default_factory=lambda: _effect(
+            0.10,
+            0.0,
+            0.25,
+            "share of a monitored machine's maintenance cost saved: parts are changed when "
+            "worn, not by the calendar.",
+        )
+    )
+    erp_changeover_cut: ShareFigure = Field(
+        default_factory=lambda: _effect(
+            0.25,
+            0.10,
+            0.40,
+            "share of the changeover and cleanout time between lots saved when orders, "
+            "recipes and settings reach the line from ERP.",
+        )
+    )
+    energy_cut: ShareFigure = Field(
+        default_factory=lambda: _effect(
+            0.03,
+            0.01,
+            0.06,
+            "share of a step's energy saved when it is metered per step and managed.",
+        )
+    )
+    rapid_test_hold_cut_days: NonNegativeFigure = Field(
+        default_factory=lambda: _effect(
+            2,
+            0,
+            4,
+            "days a germination hold is shortened when the laboratory screens the step's "
+            "samples fast (X-ray: empty and damaged seed; multispectral imaging: viability), "
+            "so a lot that screens clean is released before the 14-day test ends.",
+        )
+    )
+
+
 def _campaign_months() -> set[int]:
     start = int(RULES.campaign_start_month.value)
     end = int(RULES.campaign_end_month.value)
@@ -265,6 +361,7 @@ class SimParams(SimModel):
     default_mttr_h: PositiveFigure
     default_availability: FractionFigure  # whole availability when a spec has no OEE
     default_mtbf_h_by_stage: dict[FlowStage, PositiveFigure] = Field(default_factory=_default_mtbf)
+    industry45_effects: I45Effects = Field(default_factory=I45Effects)
     delivery_delay_probability: ShareFigure
     delivery_delay_max_months: PositiveFigure
     # Price overruns at delivery, by the confidence of the estimated price

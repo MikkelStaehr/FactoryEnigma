@@ -87,6 +87,15 @@ class DecisionOutcome(ReportModel):
     detail: str  # summary when accepted, reason when rejected
 
 
+class I45EffectReport(ReportModel):
+    """An Industry 4.5 effect applied in the round (SPEC.md#industry-45-effects)."""
+
+    effect: str  # an I45Requirement value, or "rapid_tests" (the laboratory)
+    where: list[str]  # steps, or machines for predictive maintenance
+    detail: str
+    saved_eur: float | None = None  # opex saved this round; None for effects on the flow
+
+
 class I45Status(ReportModel):
     requirement: I45Requirement
     met: bool
@@ -165,6 +174,7 @@ class RoundReport(ReportModel):
     rejected_decisions: list[DecisionOutcome]
     industry45: list[I45Status]
     industry45_met: int
+    industry45_effects: list[I45EffectReport] = []
     game_over: bool
 
     def step(self, stage: FlowStage) -> StepReport:

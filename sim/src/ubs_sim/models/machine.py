@@ -76,6 +76,9 @@ class MachineSpec(SimModel):
 
     critical: bool = False  # counts towards Industry 4.5 requirement 1
     industry45: list[I45Requirement] = []
+    # Lab instruments: the tested steps whose samples they screen fast, which shortens
+    # those steps' germination holds (SPEC.md#industry-45-effects)
+    rapid_test_steps: list[FlowStage] = []
 
     @model_validator(mode="after")
     def _check_spec(self) -> Self:
@@ -92,6 +95,8 @@ class MachineSpec(SimModel):
         dupes = duplicates([r.value for r in self.industry45])
         if dupes:
             raise ValueError(f"machine {self.id!r}: duplicate industry45 entries {dupes}")
+        if self.rapid_test_steps and self.category is not MachineCategory.LAB_INSTRUMENT:
+            raise ValueError(f"machine {self.id!r}: only lab instruments have rapid_test_steps")
         return self
 
     @property
@@ -128,6 +133,8 @@ class Machine(SimModel):
     install_start_round: Round | None = None
     delay_rounds: int = Field(default=0, ge=0)
     down_until: datetime | None = None  # repair in progress (simulation state)
+    # A condition-monitoring kit: the process machine it monitors (SPEC.md#industry-45)
+    monitors: Id | None = None
 
     @model_validator(mode="after")
     def _install_needs_order(self) -> Self:

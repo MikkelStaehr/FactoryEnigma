@@ -282,3 +282,8 @@ def test_briefing_states_campaigns_cutoffs_and_raw_seed() -> None:
     assert "so 19.9% reaches pelleting (UBS: about 20 %)" in text
     assert "Units per harvested t: 149 / 186 / 202." in text
     assert "GL-06 4,470 (30.0 / 22.1)" in text
+    # Industry 4.5 effects: the yield effect is flagged as the most uncertain and valuable.
+    assert "### Industry 4.5 effects" in text
+    assert "process loss -10% (interval [0.0, 0.2])" in text
+    assert "THE MOST UNCERTAIN AND THE MOST VALUABLE EFFECT" in text
+    assert "Monitored now: none." in text and "Now: no." in text

@@ -207,6 +207,7 @@ How the simulator runs the black box:
   - optional MTBF and MTTR
   - whether it is a critical machine
   - which Industry 4.5 requirements it contributes to
+  - for a lab instrument, optionally the tested steps whose samples it screens fast (`rapid_test_steps`, see [Industry 4.5 effects](#industry-45-effects))
   - optionally what it does to a lot: mass yield, sorted-out seed, waste removed and the effect on germination (see [Lot quality](#lot-quality))
 
   Each number carries its own provenance.
@@ -253,8 +254,28 @@ The simulator evaluates the requirements every round from what operational machi
 |---|---|
 | 2, 3, 4, 7 | No running step uses legacy equipment, and every running step has at least one operational machine on its lines that contributes. |
 | 1 | No running step uses legacy equipment, there is at least one operational critical machine, and all of them contribute. |
-| 5 | The round's bottleneck runs on new equipment, and all its process machines contribute. |
+| 5 | The round's bottleneck runs on new equipment, and all its process machines contribute: by their spec, or by an operational condition-monitoring kit that monitors them (see below). |
 | 6 | No running step uses legacy equipment, and at least one operational machine or system contributes (for example an MES modelled as a machine of category `other`). |
+
+**Condition-monitoring kit (retrofit).** A process machine bought without predictive maintenance can get it later. The kit is a machine like any other (vibration and temperature sensors on drives and bearings, edge analytics, a predictive model): it is ordered with `order_machine` and `monitors` set to the process machine's id, its spec lists `predictive_maintenance`, and it has a price, lead time and commissioning as other equipment. Once operational, it covers the machine it monitors.
+
+### Industry 4.5 effects
+
+Industry 4.5 changes how the plant runs, not only its score. Each effect applies where its requirement is covered in the round, so a partial investment pays in part. A step is covered when an operational machine on one of its running lines contributes, as in the evaluation; legacy lines are never covered. All numbers are estimates in `sim_params.industry45_effects`.
+
+| Requirement | Where | Effect (estimate) |
+|---|---|---|
+| 1 `machine_data` | - | No effect of its own: the others build on it. |
+| 2 `no_manual_entry` | per step | The step's operator cost falls 3 % [1-6 %]: no lot labels, weights or batch records written by hand. |
+| 3 `lot_traceability` | per step | The step's operator cost falls 1 % [0-3 %]: no searching for lots and papers. |
+| 4 `inline_quality` | per step | The step's process loss falls 10 % [0-20 %; low confidence; Q-023, Q-024]: the line is tuned on measured size, purity and moisture. It matters at cleaning and grinding, where the process loss is. **The most uncertain and the most valuable effect:** raw seed is about three quarters of cost per unit, so each tenth of a percentage point of yield counts. |
+| 5 `predictive_maintenance` | per process machine: its spec, or a kit that monitors it | MTBF × 1.5 [1.2-2], MTTR × 0.75 [0.5-1], maintenance cost −10 % [0-25 %]. Changeovers are unchanged, so the machine's availability rises by what breakdowns no longer take. |
+| 6 `erp_to_line` | all new lines, while an operational machine or system contributes | Changeovers and cleanouts between lots (the rest of the availability, see [Machines](#machines)) take 25 % less time [10-40 %]: orders, recipes and settings reach the line without manual entry. |
+| 7 `energy_per_ton` | per step | The step's energy falls 3 % [1-6 %]: metered energy is managed. |
+
+**The laboratory's rapid tests** (not one of the seven requirements). A germination hold after a step lasts 2 days less [0-4] when an operational lab instrument lists the step in its spec's `rapid_test_steps`. X-ray (empty and damaged seed) and multispectral imaging (viability) screen a lot's sample within hours, so a lot that screens clean is released before the 14-day test ends. The list is the instrument's capacity: the steps whose samples it can screen. The test still runs, and a lot below the sales minimum is still stopped at its release.
+
+The round report lists each effect applied, where, and what it saved: operator cost, energy and maintenance in EUR, good seed kept in t (with its raw price), and the lots released early.
 
 ## Time
 

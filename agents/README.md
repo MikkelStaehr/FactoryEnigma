@@ -67,6 +67,10 @@ Each round also saves a structured row in the `decision_log` table (`decision_lo
 
 A proposal is named by its agent and number, `S-OT/P2` (a second proposal with the same number gets a `'`). The project manager's prompt, the decision task and the schemas ask for the ref exactly so, with nothing after it. Models still add a note now and then (`S-OT/P2 (U-EXT-2)`), so `resolve_ref` (`stages.py`) matches a ref on its agent and P-number, and the decision, the rejection and the discussion save the proposal's own key. The month log and `backfill-decision-log` look refs up the same way (run 1 saved five rejections with a note after the ref).
 
+### Industry 4.5 in the briefing
+
+The state summary has a section "Industry 4.5 effects" (`industry45_text` in `briefing.py`): what each requirement does to the plant where it is covered (SPEC.md#industry-45-effects), with the scenario's estimates, and where it is covered now (steps, monitored machines, ERP, the lab's rapid-test steps). It says in capitals that the inline-quality yield effect is the most uncertain and the most valuable one. The month report adds what each effect saved last round. The automation/OT engineer's prompt points at the condition-monitoring kit (`order_machine` with `monitors`) and at `rapid_test_steps`.
+
 ### The campaign retro and the lessons
 
 After the round in which a campaign's result is final (19, 31 and 38: the round before the next campaign's raw seed arrives, and the game's last round), the project manager writes the retro in one extra call (`retro.py`). It gets each round's key figures since the previous retro, the decisions and their key assumptions, the disagreements and the notebook, not the full briefing. The code keeps at most 10 points (taking the three lists in turn). "Learned" and "do differently" go into the notebook's lessons, a fixed section the briefing shows to every agent: at most 10 lessons, not counted against the plan items; when a retro adds new ones past the cap, the summarizer compresses the older ones in the notebook call (else the oldest drop). In retro rounds every stage leaves `retro_reserve_usd` (0.15) more of the round's budget.

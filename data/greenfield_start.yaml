@@ -360,6 +360,34 @@ sim_params:
     coating: {value: 300, estimate: "TODO (ask UBS, Q-034): batch rotor and dosing pumps.", confidence: low, interval: [150, 800]}
     packing: {value: 150, estimate: "TODO (ask UBS, Q-034): weigher, counter and bagger; short jams are a performance loss, not breakdowns.", confidence: low, interval: [50, 400]}
     palletizing: {value: 1000, estimate: "TODO (ask UBS, Q-034): robot cell with conveyors.", confidence: low, interval: [500, 3000]}
+  # Industry 4.5 effects (SPEC.md#industry-45-effects): what each requirement does where
+  # it is covered (per step, per monitored machine, or the whole plant for ERP).
+  industry45_effects:
+    no_manual_entry_staff_cut: {value: 0.03, estimate: "TODO (confirm with UBS): share of a step's operator cost saved when nothing is registered by hand (lot labels, weights, batch records).", confidence: low, interval: [0.01, 0.06]}
+    lot_traceability_staff_cut: {value: 0.01, estimate: "TODO (confirm with UBS): share of a step's operator cost saved when lots and their papers need no searching.", confidence: low, interval: [0, 0.03]}
+    inline_quality_loss_cut:
+      value: 0.10
+      estimate: >-
+        TODO (ask UBS, Q-023, Q-024): share of a step's process loss saved when the line is
+        tuned on inline measurements of size, purity and moisture. It matters at cleaning
+        and grinding. The most uncertain and the most valuable effect: raw seed is about
+        three quarters of cost per unit.
+      confidence: low
+      interval: [0, 0.20]
+    predictive_mtbf_factor: {value: 1.5, estimate: "TODO (confirm with suppliers): MTBF of a machine under condition monitoring and a predictive model, relative to without: failures are caught and fixed as planned stops.", confidence: low, interval: [1.2, 2.0]}
+    predictive_mttr_factor: {value: 0.75, estimate: "TODO (confirm with suppliers): MTTR of a monitored machine, relative to without: the fault and the parts are known before the stop.", confidence: low, interval: [0.5, 1.0]}
+    predictive_maintenance_cut: {value: 0.10, estimate: "TODO (confirm with suppliers): share of a monitored machine's maintenance cost saved: parts are changed when worn, not by the calendar.", confidence: low, interval: [0, 0.25]}
+    erp_changeover_cut: {value: 0.25, estimate: "TODO (ask UBS, Q-034): share of the changeover and cleanout time between lots saved when orders, recipes and settings reach the line from ERP.", confidence: low, interval: [0.10, 0.40]}
+    energy_cut: {value: 0.03, estimate: "TODO (confirm with UBS): share of a step's energy saved when it is metered per step and managed.", confidence: low, interval: [0.01, 0.06]}
+    rapid_test_hold_cut_days:
+      value: 2
+      estimate: >-
+        TODO (ask UBS, Q-026): days a germination hold is shortened when the laboratory
+        screens the step's samples fast (X-ray: empty and damaged seed; multispectral
+        imaging: viability), so a lot that screens clean is released before the 14-day
+        test ends. The test still runs.
+      confidence: low
+      interval: [0, 4]
   delivery_delay_probability:
     value: 0.15
     estimate: "TODO: share of machine deliveries that slip."

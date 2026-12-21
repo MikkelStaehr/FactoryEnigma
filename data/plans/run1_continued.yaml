@@ -12,22 +12,26 @@
 #
 # Rounds 11-12 also order the Industry 4.5 equipment and what the locked rules ask for:
 # an MES (ERP to the lines), an edge gateway and an inline quality sensor on every line,
+# a condition-monitoring kit on every process machine (SPEC-CM-KIT, `monitors`),
 # continuous samplers after every tested step and at intake, and a seed laboratory in its
-# own building (Z-LAB, analysis_lab: multispectral, X-ray, germination and purity).
+# own building (Z-LAB, analysis_lab: multispectral, X-ray, germination and purity). The
+# X-ray screens cleaning and grinding samples fast, the multispectral imager steeping,
+# pelleting and coating samples (`rapid_test_steps`: two or three steps each at one shift,
+# an estimate), which shortens those germination holds by 2 days.
 #
-# Result, seed 1 (21 December 2026; MTBF per step, SPEC.md#random-events):
+# Result, seed 1 (21 December 2026; MTBF per step and the Industry 4.5 effects,
+# SPEC.md#random-events, SPEC.md#industry-45-effects):
 #
 #   Campaign  Raw t pelleted  Units sold  EUR/unit  Industry 4.5 (end of the campaign window)
-#   1          3,202 legacy     602,127     20.76   0/7: legacy equipment runs every step
-#   2          6,551          1,415,674     18.30   6/7: all but predictive_maintenance
-#   3          6,589          1,227,334     20.12   6/7: all but predictive_maintenance
+#   1          3,202 legacy     615,445     20.32   0/7: legacy equipment runs every step
+#   2          6,551          1,412,572     18.23   7/7
+#   3          6,589          1,237,609     19.85   7/7
 #
-#   Committed 15.05 million EUR (0.73 million of it price overruns); 14.95 million left.
-#   The Industry 4.5 equipment and the laboratory cost 1.48 million EUR with overruns and
-#   add 0.19 EUR per unit in campaign 2 (0.13 in campaign 3): depreciation, maintenance
-#   (MES 45,000 EUR a year) and energy. Without it: 1/7 and 18.11 / 19.99 EUR per unit.
-#   Predictive maintenance (5) stays unmet: the bottleneck's machines (run 1's specs and
-#   the palletizer) were bought without condition monitoring, and the model has no retrofit.
+#   Committed 15.18 million EUR (0.73 million of it price overruns); 14.82 million left.
+#   Without the Industry 4.5 equipment (MES, gateways, sensors, kits; the laboratory and
+#   samplers stay, as the locked rules ask): 1/7, 18.23 / 20.01 EUR per unit, 14.29
+#   million committed. Over the whole game Industry 4.5 lowers cost per unit by 0.08 EUR,
+#   mostly from inline quality (104 t more good seed) and operator time.
 
 1:
 - action: schedule_removal
@@ -1842,6 +1846,9 @@
       - 8
       - 15
     industry45: []
+    rapid_test_steps:
+    - cleaning_calibration
+    - grinding
 - action: add_machine_spec
   spec:
     id: SPEC-LAB-FIT
@@ -1912,6 +1919,123 @@
   machine_id: M-MES-1
   spec_id: SPEC-MES-1
   zone_id: Z-WH
+- action: add_machine_spec
+  spec:
+    id: SPEC-VML-RT
+    model: VideometerLab (multispectral imaging, 19 wavelengths) used for rapid viability screening
+    manufacturer: Videometer
+    category: lab_instrument
+    power_kw:
+      value: 0.5
+      estimate: 110-240 VAC instrument; kW not published. Instrument plus workstation PC.
+      confidence: low
+      interval:
+      - 0.2
+      - 0.8
+    atex_rating: none
+    width_m:
+      value: 0.43
+      source: https://shop.videometer.com/products/videometerlab
+    depth_m:
+      value: 0.6
+      source: https://shop.videometer.com/products/videometerlab
+    height_m:
+      value: 0.56
+      source: https://shop.videometer.com/products/videometerlab
+    price_eur:
+      value: 70000
+      estimate: Webshop shows placeholder price, request quote. Estimate for instrument plus software,
+        autofeeder and PC.
+      confidence: low
+      interval:
+      - 45000.0
+      - 120000.0
+    lead_time_months:
+      value: 3
+      source: https://shop.videometer.com/products/videometerlab
+    commissioning_months:
+      value: 1
+      estimate: 3-minute calibration wizard, but model building for beet pellets takes weeks
+      confidence: low
+      interval:
+      - 1.0
+      - 3.0
+    maintenance_eur_per_year:
+      value: 6000
+      estimate: about 8% of price for service and licence
+      confidence: low
+      interval:
+      - 3000.0
+      - 10000.0
+    useful_life_years:
+      value: 10
+      estimate: laboratory instrument, LED sources rated 100,000 h
+      confidence: medium
+      interval:
+      - 8.0
+      - 15.0
+    critical: false
+    industry45:
+    - lot_traceability
+    rapid_test_steps:
+    - steeping
+    - pelleting
+    - coating
+- action: add_machine_spec
+  spec:
+    id: SPEC-CM-KIT
+    model: 'Condition-monitoring retrofit for one process machine: vibration and temperature sensors on
+      drives and bearings, edge analytics and a predictive model'
+    manufacturer: To be selected (SKF, Schaeffler or Siemens class)
+    category: other
+    power_kw:
+      value: 0.05
+      estimate: Sensors and a small edge unit.
+      confidence: low
+    atex_rating: zone_22
+    width_m:
+      value: 0.4
+      estimate: Edge cabinet; the sensors sit on the machine.
+      confidence: low
+    depth_m:
+      value: 0.3
+      estimate: Edge cabinet.
+      confidence: low
+    height_m:
+      value: 0.6
+      estimate: Edge cabinet.
+      confidence: low
+    price_eur:
+      value: 12000
+      estimate: About 12,000 EUR per process machine for sensors, edge unit, software licence and set-up
+        (the user's estimate, 21 December 2026); no quote.
+      confidence: low
+      interval:
+      - 6000
+      - 25000
+    lead_time_months:
+      value: 2
+      estimate: Standard sensors and edge units.
+      confidence: low
+      interval:
+      - 1
+      - 4
+    maintenance_eur_per_year:
+      value: 1500
+      estimate: Software licence and sensor checks.
+      confidence: low
+      interval:
+      - 500
+      - 3000
+    useful_life_years:
+      value: 10
+      estimate: Electronics.
+      confidence: low
+      interval:
+      - 8
+      - 12
+    industry45:
+    - predictive_maintenance
 12:
 - action: add_line
   stage: packing
@@ -2270,7 +2394,7 @@
   install_start_round: 16
 - action: order_machine
   machine_id: M-LAB-VML
-  spec_id: SPEC-LAB-VML
+  spec_id: SPEC-VML-RT
   zone_id: Z-LAB
   install_start_round: 17
 - action: order_machine
@@ -2283,3 +2407,80 @@
   spec_id: SPEC-LAB-FIT
   zone_id: Z-LAB
   install_start_round: 17
+- action: order_machine
+  machine_id: M-CM-CLN-1
+  spec_id: SPEC-CM-KIT
+  zone_id: Z-PROD
+  line_id: L-CLN-1
+  install_start_round: 16
+  monitors: M-CLN-1
+- action: order_machine
+  machine_id: M-CM-GRV-1
+  spec_id: SPEC-CM-KIT
+  zone_id: Z-PROD
+  line_id: L-CLN-1
+  install_start_round: 16
+  monitors: M-GRV-1
+- action: order_machine
+  machine_id: M-CM-CLN-2
+  spec_id: SPEC-CM-KIT
+  zone_id: Z-PROD
+  line_id: L-CLN-2
+  install_start_round: 16
+  monitors: M-CLN-2
+- action: order_machine
+  machine_id: M-CM-GRV-2
+  spec_id: SPEC-CM-KIT
+  zone_id: Z-PROD
+  line_id: L-CLN-2
+  install_start_round: 16
+  monitors: M-GRV-2
+- action: order_machine
+  machine_id: M-CM-GRD-1
+  spec_id: SPEC-CM-KIT
+  zone_id: Z-PROD
+  line_id: L-GRD-1
+  install_start_round: 16
+  monitors: M-GRD-1
+- action: order_machine
+  machine_id: M-CM-STP-1
+  spec_id: SPEC-CM-KIT
+  zone_id: Z-PROD
+  line_id: L-STP-1
+  install_start_round: 16
+  monitors: M-STP-1
+- action: order_machine
+  machine_id: M-CM-PEL-1
+  spec_id: SPEC-CM-KIT
+  zone_id: Z-WH
+  line_id: L-PEL-1
+  install_start_round: 16
+  monitors: M-PEL-1
+- action: order_machine
+  machine_id: M-CM-PEL-2
+  spec_id: SPEC-CM-KIT
+  zone_id: Z-WH
+  line_id: L-PEL-2
+  install_start_round: 16
+  monitors: M-PEL-2
+- action: order_machine
+  machine_id: M-CM-COAT-1
+  spec_id: SPEC-CM-KIT
+  zone_id: Z-WH
+  line_id: L-COAT-1
+  install_start_round: 18
+  monitors: M-COAT-1
+- action: order_machine
+  machine_id: M-CM-PACK-1
+  spec_id: SPEC-CM-KIT
+  zone_id: Z-WH
+  line_id: L-PACK-1
+  install_start_round: 18
+  monitors: M-PACK-1
+- action: order_machine
+  machine_id: M-CM-PAL-1
+  spec_id: SPEC-CM-KIT
+  zone_id: Z-WH
+  line_id: L-PAL-1
+  install_start_round: 18
+  monitors: M-PAL-1
