@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import random
 from datetime import date, datetime, timedelta
@@ -236,6 +237,48 @@ def test_missing_hold_buffer_is_reported(populated_data: dict[str, Any]) -> None
     assert report.step(CLEANING).blocked_hours > 0
 
 
+def test_a_new_cleaning_line_takes_raw_seed_from_the_raw_intake(
+    populated_data: dict[str, Any],
+) -> None:
+    """No raw buffer is needed: the raw intake feeds the first step on new lines too, and
+    a raw buffer, when there is one, is filled first and costs storage."""
+    data = copy.deepcopy(populated_data)
+    data["buffers"] = [b for b in data["buffers"] if b["id"] != "BUF-RAW"]
+    for lot in data["lots"]:
+        if lot["location_id"] == "BUF-RAW":
+            lot["location_id"] = None
+    state, report = simulate_round(FactoryState.model_validate(data), seed=3)
+    step = report.step(CLEANING)
+    assert step.equipment == "new" and step.lots_processed > 0
+    cleaned = [lot for lot in state.lots if lot.id.startswith("L09-") and lot.purchase_eur]
+    assert cleaned, "September's arrivals should be cleaned on the new line"
+    intake = next(b for b in report.buffers if b.id == "implicit:raw_receipt")
+    assert not intake.designed and intake.capacity_t is None
+    # With the raw buffer, the same month cleans as much, and the buffer costs storage.
+    _, report_b = simulate_round(FactoryState.model_validate(populated_data), seed=3)
+    assert report_b.step(CLEANING).tons_in == pytest.approx(step.tons_in, rel=0.25)
+    raw_buffer = next(b for b in report_b.buffers if b.id == "BUF-RAW")
+    assert raw_buffer.avg_level_t > 0
+    storage = OpexCategory.STORAGE
+    assert report_b.economics.opex_by_category[storage] > report.economics.opex_by_category[storage]
+
+
+def test_direct_coupling_that_waits_is_not_a_missing_buffer(
+    populated_data: dict[str, Any],
+) -> None:
+    """Without a hold after cleaning, its lots hand over one at a time to legacy grinding:
+    cleaning waits (blocked hours), but no hold buffer is missing."""
+    data = no_supply(populated_data)
+    data["buffers"] = [b for b in data["buffers"] if b["id"] != "BUF-CLEAN-OUT"]
+    data["germination_holds"] = [
+        h for h in data["germination_holds"] if h["after_stage"] != CLEANING.value
+    ]
+    data["lots"] = [raw_lot(f"LOT-R{i}", 20.0, "BUF-RAW") for i in range(6)]
+    _, report = simulate_round(FactoryState.model_validate(data), seed=3)
+    assert not any(e.kind == "no_buffer" for e in report.events)
+    assert report.step(CLEANING).blocked_hours > 0
+
+
 def test_new_line_takes_over_at_removal_round(populated_data: dict[str, Any]) -> None:
     data = populated_data
     data["current_round"] = 8
@@ -463,6 +506,9 @@ def test_cli_saves_a_scripted_run_that_export_web_reads(tmp_path, capsys) -> Non
     )
     assert (out / "scripted" / "round_03.json").exists()
     assert (out / "scripted" / "registers.json").exists()
+    printed = capsys.readouterr().out
+    assert "a scripted run has no agent decisions" in printed
+    assert "backfill-decision-log" not in printed  # only for the agents' older runs
 
 
 def test_cli_monte_carlo(capsys) -> None:

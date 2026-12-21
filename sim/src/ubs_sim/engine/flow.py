@@ -118,7 +118,8 @@ class BufferNode:
 
     Implicit stores hold lots with ``location_id`` None: today's (unlimited) storage
     while a step runs on legacy, a one-lot hand-over for direct coupling, or the raw
-    yard where arrivals wait when no raw buffer has room.
+    intake where arrivals wait when no raw buffer has room. The first step takes from the
+    raw intake whether it runs on legacy or on new lines (SPEC.md#raw-material-arrivals).
     """
 
     key: str
@@ -127,7 +128,6 @@ class BufferNode:
     downstream: FlowStage | None
     capacity_t: float = INF
     accepts: bool = True
-    pickable: bool = True
     handover: bool = False
     lots: list[Lot] = field(default_factory=list)
     level: float = 0.0
@@ -483,7 +483,7 @@ class MonthSim:
                 key=f"implicit:{stage.value}", buffer_id=None, upstream=stage, downstream=None
             )
             if stage is FlowStage.RAW_RECEIPT:
-                node.pickable = self.equipment[self.first] == "legacy"
+                pass  # the raw intake: unlimited, and feeds the first step
             elif self.equipment[stage] == "legacy":
                 pass  # today's storage: unlimited
             elif stage not in self.held_after:
@@ -496,8 +496,7 @@ class MonthSim:
             stage: [
                 n
                 for n in nodes
-                if n.pickable
-                and (n.downstream is None or n.downstream is stage)
+                if (n.downstream is None or n.downstream is stage)
                 and (n.upstream is None or feeds(self.route, n.upstream, stage, self.positions))
             ]
             for stage in self.route
@@ -631,8 +630,7 @@ class MonthSim:
 
     def _make_available(self, lot: Lot, node: BufferNode) -> None:
         self._ready_seq[lot.id] = self._next_seq()
-        if node.pickable:
-            self._notify(self._next(lot))
+        self._notify(self._next(lot))
 
     def _release(self, lot: Lot, delay: float) -> Generator[Any, Any, None]:
         yield self.env.timeout(delay)
@@ -668,24 +666,6 @@ class MonthSim:
         lot.available_at = None
         self.below_minimum.append(lot)
 
-    def _move_yard(self) -> None:
-        """Move raw lots waiting in the yard into raw buffers with room (FIFO)."""
-        yard = self.implicit[FlowStage.RAW_RECEIPT]
-        if yard.pickable:
-            return
-        for lot in list(yard.lots):
-            targets = [
-                n
-                for n in self.designed
-                if n.routes(FlowStage.RAW_RECEIPT, self.first) and n.fits(lot)
-            ]
-            if not targets:
-                break
-            node = max(targets, key=lambda n: n.free_t())
-            self._take(yard, lot)
-            self._put(node, lot)
-            self._notify(self.first)
-
     def _pick(self, runner: LineRunner) -> Lot | None:
         stage = runner.stage
         if self.orphans[stage]:
@@ -712,8 +692,6 @@ class MonthSim:
         lot.location_id = runner.line_id
         lot.progress = 0.0
         self._space_freed()
-        if node.designed and node.routes(FlowStage.RAW_RECEIPT, stage):
-            self._move_yard()
         return lot
 
     # ------------------------------------------------------------------ processes
@@ -768,7 +746,7 @@ class MonthSim:
             self.state.lots.append(lot)
             self.raw_arrived_t += tons
             node = self._choose_output(FlowStage.RAW_RECEIPT, lot)
-            assert isinstance(node, BufferNode)  # the raw yard always accepts
+            assert isinstance(node, BufferNode)  # the raw intake always accepts
             self._enter(lot, FlowStage.RAW_RECEIPT, node)
 
     def _lot_hours(self, runner: LineRunner, lot: Lot) -> float:
@@ -892,9 +870,13 @@ class MonthSim:
                 self.campaign_tons_raw += lot.intake_raw_t
 
     def _warn_no_buffer(self, stage: FlowStage, lot: Lot) -> None:
+        """Only a step with a hold after it and no buffer for it (SPEC.md#flow-and-buffers);
+        a full hand-over (direct coupling) or full buffers are ordinary blocking."""
         dst = self._next(lot)
         if stage in self._warned or dst is None:
             return
+        if self.implicit[stage].handover:
+            return  # direct coupling: the next step has not taken the last lot yet
         if any(n.routes(stage, dst) for n in self.designed):
             return  # buffers exist but are full: ordinary blocking
         self._warned.add(stage)
@@ -915,7 +897,6 @@ class MonthSim:
             for runner in runners:
                 self.env.process(self._run_line(runner))
         self.env.process(self._arrivals())
-        self._move_yard()
         self.env.run(until=self.hours)
         for runners in self.lines.values():
             for runner in runners:

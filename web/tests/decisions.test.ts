@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   ACTION_LABEL,
@@ -20,6 +20,7 @@ import {
   untranslated,
   whatText,
 } from "@/lib/decisions";
+import { fetchDecisions, hasDecisionLog } from "@/lib/data";
 import type { Manifest } from "@/lib/types";
 
 import { manifest } from "./fixtures";
@@ -231,5 +232,24 @@ describe("texts and numbers", () => {
     ]);
     expect(figureName("spec.capacity_t_per_h")).toEqual({ label: "Kapacitet (spec)", translated: true, unit: "t/h" });
     expect(figureName("pelleting price per line")).toEqual({ label: "pelleting price per line", translated: false });
+  });
+});
+
+describe("fetching the decision log", () => {
+  it("knows from the manifest whether the export wrote decisions.json", () => {
+    expect(hasDecisionLog({ decision_log_rounds: [1, 2] })).toBe(true);
+    expect(hasDecisionLog({ decision_log_rounds: [] })).toBe(false); // a scripted run
+    expect(hasDecisionLog({})).toBe(true); // an older export: fetch to find out
+  });
+
+  it("does not fetch decisions.json for a run without one", async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    try {
+      await expect(fetchDecisions("no-log-run", false)).resolves.toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

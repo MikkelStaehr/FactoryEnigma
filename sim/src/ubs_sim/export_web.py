@@ -64,6 +64,7 @@ class ExportSummary:
     bytes_written: int = 0
     decision_log_rounds: list[int] = field(default_factory=list)
     registers: dict[str, int] = field(default_factory=dict)  # what registers.json holds
+    scripted: bool = False  # played from a decisions file (`ubs-sim run --save-run`)
 
 
 # ---------------------------------------------------------------------- reading
@@ -430,6 +431,9 @@ def export_run(
     records = _by_round(_read_jsonl(run_dir / "db" / "rounds.jsonl"))
     out_dir = Path(out_root) / run_id
     summary = ExportSummary(run_id=run_id, out_dir=out_dir, rounds=[])
+    summary.scripted = bool(records) and all(
+        rec.get("mode") == "scripted" for rec in records.values()
+    )
 
     loaded: dict[int, tuple[FactoryState, RoundReport]] = {}
     for r in sorted(set(states) | set(reports)):

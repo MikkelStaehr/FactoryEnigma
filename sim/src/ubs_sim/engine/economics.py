@@ -116,7 +116,8 @@ def _maintenance_eur(state: FactoryState, month: MonthResult) -> float:
 
 
 def _storage_eur(state: FactoryState, month: MonthResult) -> float:
-    """Average stored tons x price; raw seed waiting in the yard is not ours to store."""
+    """Average stored tons x price; raw seed waiting at the raw intake (today's raw
+    storage and the yard) is not ours to store, only a designed raw buffer is."""
     tons = sum(
         node.average(month.hours)
         for node in month.nodes

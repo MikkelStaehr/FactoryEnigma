@@ -33,7 +33,7 @@ class StepReport(ReportModel):
 
 
 class BufferReport(ReportModel):
-    id: str  # buffer id, or "implicit:<stage>" for legacy storage / hand-over / raw yard
+    id: str  # buffer id, or "implicit:<stage>" for legacy storage / hand-over / raw intake
     designed: bool
     capacity_t: float | None  # None: unlimited
     level_t: float  # at the end of the round
@@ -182,6 +182,8 @@ class CampaignResult(ReportModel):
     depreciation_eur: float
     cost_per_unit_eur: float | None
     industry45_met: int  # at the last simulated round of the campaign window
+    industry45: list[I45Status] = []  # each requirement in that round, met or not, and why
+    industry45_round: int | None = None  # that round
 
 
 class Stat(ReportModel):

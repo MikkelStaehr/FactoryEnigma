@@ -20,6 +20,7 @@ from pydantic import TypeAdapter
 from ubs_sim.engine import campaign_results, run, run_many, simulate_round
 from ubs_sim.engine.report import CampaignResult, MonteCarloSummary, RoundReport
 from ubs_sim.engine.runner import Plan
+from ubs_sim.enums import I45Requirement
 from ubs_sim.export_web import CATALOG_DIR, QUESTIONS_FILE, export_run
 from ubs_sim.models import FactoryState
 
@@ -72,12 +73,25 @@ def format_campaigns(results: list[CampaignResult]) -> str:
         "",
         "Campaign  Tons (raw, pelleted)  Raw lost t  Units sold  Cost per unit (EUR)  I4.5 met",
     ]
+    total = len(I45Requirement)
     for c in results:
         cpu = "-" if c.cost_per_unit_eur is None else f"{c.cost_per_unit_eur:.2f}"
         lines.append(
             f"{c.campaign:>8}  {c.tons_raw:>20,.0f}  {c.raw_written_off_t:>10,.0f}  "
-            f"{c.units_sold:>10,.0f}  {cpu:>19}  {c.industry45_met:>8}"
+            f"{c.units_sold:>10,.0f}  {cpu:>19}  {f'{c.industry45_met}/{total}':>8}"
         )
+    for c in results:
+        if not c.industry45:
+            continue
+        lines += [
+            "",
+            f"Industry 4.5, campaign {c.campaign} (round {c.industry45_round}): "
+            f"{c.industry45_met}/{total}",
+        ]
+        lines += [
+            f"  {'met    ' if s.met else 'not met'}  {s.requirement.value:<22}  {s.reason}"
+            for s in c.industry45
+        ]
     return "\n".join(lines)
 
 
@@ -119,6 +133,8 @@ def export_web(run_dir: Path, out: Path, catalog: Path, questions: Path) -> int:
     print("registers: " + ", ".join(f"{n} {what}" for what, n in summary.registers.items()))
     if summary.decision_log_rounds:
         print(f"decision log: {len(summary.decision_log_rounds)} rounds -> decisions.json")
+    elif summary.scripted:
+        print("a scripted run has no agent decisions: the GUI's log view shows no feed")
     else:
         print(
             "no decision log in this run: the GUI's log view stays empty. Build it with "

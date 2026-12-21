@@ -651,6 +651,8 @@ def campaign_results(reports: list[RoundReport]) -> list[CampaignResult]:
                 depreciation_eur=depreciation,
                 cost_per_unit_eur=(opex + depreciation) / units if units > 0 else None,
                 industry45_met=window[-1].industry45_met,
+                industry45=window[-1].industry45,
+                industry45_round=window[-1].round,
             )
         )
     return results

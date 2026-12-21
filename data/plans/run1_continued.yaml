@@ -9,6 +9,19 @@
 #   uv run --project sim ubs-sim run data/greenfield_start.yaml --rounds 38 --seed 1 \
 #     --decisions data/plans/run1_continued.yaml --save-run runs/plan-run1-continued
 #   uv run --project sim ubs-sim export-web plan-run1-continued
+#
+# Result, seed 1 (21 December 2026; the raw intake feeds new cleaning lines, so the plan
+# has no raw store: with one, the same tons and 129,000 EUR less budget):
+#
+#   Campaign  Raw t pelleted  Units sold  EUR/unit  Industry 4.5 (end of the campaign window)
+#   1          3,202 legacy     603,743     20.63   0/7: legacy equipment runs every step
+#   2          6,551          1,414,058     18.11   1/7: machine_data
+#   3          6,589          1,227,334     19.97   1/7: machine_data
+#
+#   Committed 13.57 million EUR (0.66 million of it price overruns); 16.43 million left.
+#   Industry 4.5 stays at 1/7: the plan orders no MES (SPEC-MES-1: ERP to the lines), no
+#   edge gateway, sampling or lab instrument, and the cleaning, grinding and coating specs
+#   list no requirements; no spec measures quality inline (requirement 4).
 
 1:
 - action: schedule_removal
@@ -1824,41 +1837,6 @@
     lead_time_months:
       value: 3
       estimate: Bolted galvanized bins.
-      confidence: low
-      interval:
-      - 2
-      - 5
-    useful_life_years:
-      value: 25
-      estimate: Galvanized steel bins.
-      confidence: medium
-      interval:
-      - 20
-      - 30
-- action: add_buffer
-  buffer:
-    id: BUF-RAW
-    name: Raw seed intake store before cleaning
-    kind: warehouse
-    capacity_t:
-      value: 400
-      estimate: New cleaning lines take raw lots from a designed raw store (the yard feeds it as room
-        frees up); about 10 days of one cleaning line.
-      confidence: low
-    zone_id: Z-WH
-    from_stage: raw_receipt
-    to_stage: cleaning_calibration
-    price_eur:
-      value: 120000
-      estimate: 'Price catalog, silos and buffers: small hopper-bottom bins 300 EUR per t of capacity
-        [200-450].'
-      confidence: low
-      interval:
-      - 80000
-      - 180000
-    lead_time_months:
-      value: 3
-      estimate: Bolted galvanized bins or a partitioned store.
       confidence: low
       interval:
       - 2

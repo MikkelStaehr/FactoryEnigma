@@ -37,7 +37,7 @@ function kindText(item: FeedItem): string {
 /** Every decision, rejection and disagreement about the element, from the decision log.
  * A row moves the 3D view to its round; "log" opens the card in the log. */
 export default function History({ manifest, elementId }: { manifest: Manifest; elementId: string }) {
-  const state = useDecisionLog(manifest.run_id);
+  const state = useDecisionLog(manifest);
   const setRound = useView((s) => s.setRound);
   const file = state.status === "ready" ? state.file : null;
   const index = useMemo(() => buildIndex(file, manifest), [file, manifest]);

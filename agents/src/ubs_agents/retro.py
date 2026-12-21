@@ -22,6 +22,7 @@ from ubs_agents.roles import Agent
 from ubs_agents.schemas import Notebook, RetroSubmission
 from ubs_sim.calendar import campaign_window
 from ubs_sim.engine import RoundReport
+from ubs_sim.engine.i45 import describe as describe_i45
 from ubs_sim.rules import RULES, TOTAL_ROUNDS
 
 RETRO_TASK = """# Your task: the retro of campaign {campaign} (after round {round})
@@ -103,6 +104,7 @@ def report_digest(report: RoundReport) -> dict[str, Any]:
             for stage, s in report.quality.stopped.items()
         },
         "capex_budget_left_eur": e.capex_budget_remaining_eur,
+        "industry45": describe_i45(report.industry45),
         "events": events,
     }
 

@@ -2,7 +2,7 @@
 
 import type { DecisionLogFile } from "./decisions";
 import type { RegistersFile } from "./registers";
-import type { RoundFile } from "./types";
+import type { Manifest, RoundFile } from "./types";
 
 const cache = new Map<string, Promise<RoundFile>>();
 
@@ -45,9 +45,20 @@ export async function loadRounds(
 
 const logs = new Map<string, Promise<DecisionLogFile | null>>();
 
-/** decisions.json; null when the run was exported without a decision log. */
-export function fetchDecisions(runId: string): Promise<DecisionLogFile | null> {
+/** Whether the export wrote decisions.json. An export from before the manifest listed
+ * the decision log's rounds may have one: it is fetched to find out. */
+export function hasDecisionLog(manifest: Pick<Manifest, "decision_log_rounds">): boolean {
+  return manifest.decision_log_rounds === undefined || manifest.decision_log_rounds.length > 0;
+}
+
+/** decisions.json; null when the run was exported without a decision log (then nothing
+ * is fetched, so a scripted run's pages log no 404). */
+export function fetchDecisions(runId: string, expected = true): Promise<DecisionLogFile | null> {
   let pending = logs.get(runId);
+  if (!pending && !expected) {
+    pending = Promise.resolve(null);
+    logs.set(runId, pending);
+  }
   if (!pending) {
     const url = `/runs/${encodeURIComponent(runId)}/decisions.json`;
     pending = fetch(url).then((res) => {

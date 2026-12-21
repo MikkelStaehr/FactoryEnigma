@@ -82,7 +82,8 @@ BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 
 
 ## Status (21 December 2026)
 
-- **Scripted plan (21 December, no API calls):** [data/plans/run1_continued.yaml](data/plans/run1_continued.yaml) plays run 1's decisions in rounds 1-10 and a plan by hand to round 38 (cleaning line 2, packing, palletizing, buffers after every tested step and a raw intake store, more extraction and compressed air). Seed 1: C1 3,202 t (legacy), C2 6,551 t, C3 6,589 t; cost per unit 20.6 / 18.1 / 20.0 EUR; 13.7 million EUR committed, 0.67 million of it price overruns. Cleaning is the bottleneck; pelleting runs at most 38 % with two lines (one would do in this model). New cleaning lines need a raw store (`raw_receipt` to cleaning): the yard feeds only legacy cleaning. `ubs-sim run --save-run` writes a scripted run that `export-web` reads.
+- **Scripted plan (21 December, no API calls):** [data/plans/run1_continued.yaml](data/plans/run1_continued.yaml) plays run 1's decisions in rounds 1-10 and a plan by hand to round 38 (cleaning line 2, packing, palletizing, buffers after every tested step, more extraction and compressed air). Seed 1: C1 3,202 t (legacy), C2 6,551 t, C3 6,589 t; cost per unit 20.6 / 18.1 / 20.0 EUR; Industry 4.5 0/7, 1/7, 1/7 (it orders no MES, edge gateway, sampling or lab instrument); 13.57 million EUR committed, 0.66 million of it price overruns. Cleaning is the bottleneck; pelleting runs at most 38 % with two lines (one would do in this model). `ubs-sim run --save-run` writes a scripted run that `export-web` reads, and the campaign summary lists each Industry 4.5 requirement, met or not, and why.
+- **Raw intake (21 December):** the raw intake (today's raw storage and the yard) feeds the first step on new lines too (SPEC.md#raw-material-arrivals). A raw store is optional; in the model it adds only storage cost (the plan without one: the same tons, 129,000 EUR more budget left). `no_buffer` now fires only for a missing hold buffer, not for a direct coupling that waits.
 
 - **Research catalog filled (21 December, outside a run, no API calls):** 30 new pages (85 in all) for every step and area: pre-cleaning, optical sorting, calibration, priming, pelleting and coating (Petkus MultiCoater CM, NoroGard R800), packing, palletizing, silos, sampling, laboratory (X-ray, multispectral) and utilities (transformer, heat pumps, compressor, ATEX filter). Every figure is copied from its page; the notes compare with the legacy lines and mark laboratory and pilot scale. Eight older polishing and priming pages were retagged to `grinding` and `priming`.
   - [data/research_catalog/GAPS.md](data/research_catalog/GAPS.md) lists what is still missing per step, and why: industrial pelleting, steeping/priming and grinding of sugar beet seed have no public data.
@@ -145,7 +146,7 @@ BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 
     - a camera that opens on the hall (about 70 % of the free screen), a switch to the whole plot, and a double-click zoom into a zone (Esc goes back).
   - The agents now save the controller's reserve and the free budget after it in each round record (`reserve_eur`, `free_after_reserve_eur`); export-web reads them from there. Run 1 has none, so the GUI shows "–".
   - **The decision log** (`/run/<run_id>/log`, tabs "3D | Log"): a feed of cards per round (newest first or chronological) with the look back, the campaign retro, decisions (alternatives and assumption folded), rejected decisions (dimmed), disagreements as a small debate, the steering committee, and research and sources folded per round; filters for type, agent, process step and free text. The machine card in 3D has a "Historik" section; a card in the log opens its round in 3D with the machine selected.
-- **Tests at the last commit:** sim 191 passed; agents 163 passed, 1 skipped (it needs a database); web 64 passed.
+- **Tests at the last commit:** sim 193 passed; agents 163 passed, 1 skipped (it needs a database); web 66 passed.
 
 ## Open points
 
@@ -170,6 +171,7 @@ BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 
     - Q-018 and Q-019: germination at intake and the sales minimum (80 %). A stopped lot now costs only its units and materials, no longer EUR 3 million.
     - Q-021: the material costs (about 0.74 EUR per unit).
   - **The other open questions** (Q-003 to Q-017, Q-020) stay estimates in the model until answered.
+- **Breakdowns (proposal waiting for the user, 21 December):** a machine's MTBF is derived from its OEE availability (MTTR × A ÷ (1 − A)), so the whole availability loss becomes breakdowns, once per machine in series. The plan gets 296 stops per campaign year (cleaning down 17 % of its running time). The proposal: an MTBF per step when a spec gives none (cleaning 400 h, grinding 250, steeping 500, pelleting 250, coating 300, packing 150, palletizing 1,000; MTTR stays 4 h), and the rest of the OEE availability (changeovers, cleanouts) in the line rate. In the plan: about 52 stops, the same tons. It touches the locked section SPEC.md#random-events: change nothing before the user says yes.
 - **Phase 4:** the MVP is built. Not yet done:
   - coordinates in the model (the GUI lays the plant out itself);
   - dimensions for legacy lines and utility units (display sizes now);

@@ -306,7 +306,8 @@ The decisions file maps each round to a list of actions.
 
 - **Arrival months.** The supply is split over the months by `arrival_share_by_month` (Aug 30 %, Sep 35 %, Oct 25 %, Nov 10 %). Each month's contracted volume arrives in full.
 - **Batches.** Batch sizes are between 1 and 35 t: each draw is uniform but leaves room for at least one more minimum batch, and the month's last batch takes the rest. Arrival times are uniform over the month. Each batch becomes a lot. Whether a lot needs steeping (`steeping_share`) and its origin (`origin_fr_share`) are drawn per lot.
-- **Where arrivals go.** An arriving lot goes into a raw buffer with room. While cleaning runs on legacy, it can also go into today's raw storage. Otherwise it waits in the yard, which is unlimited and not our cost, and moves into raw buffers as space frees up.
+- **Where arrivals go.** An arriving lot goes into a raw buffer with room (`from_stage` `raw_receipt` or empty). Otherwise it waits at the raw intake (today's raw storage and the yard), which is unlimited and not our cost.
+- **The first step takes from both.** Cleaning (or pre-cleaning, when it is added) takes the lot that has waited longest, from a raw buffer or the raw intake, whether it runs on legacy or on new lines. A raw buffer is an optional investment: in the model it adds storage cost and nothing else, as long as the raw intake has no limit.
 - **Lost seed.** Seed that has not finished pelleting is lost at two moments. This covers raw, cleaned, ground and steeped lots, and lots still in pelleting.
 
   | When | Event | Belongs to |
@@ -609,7 +610,7 @@ Per round, the simulator posts:
 | Operations staff (opex) | Shift crews of running steps × blue-collar monthly wage, plus hired operations roles. |
 | Energy (opex) | Electricity kWh × `electricity_eur_per_kwh`, plus heat kWh × `heat_eur_per_kwh`. |
 | Maintenance (opex) | `maintenance_eur_per_year` ÷ 12 for operational machines and ready utility units. Legacy is charged per harvested ton. |
-| Storage (opex) | Average tons in buffers and today's storage (not the raw yard) × `storage_eur_per_t_month`. |
+| Storage (opex) | Average tons in buffers and today's storage (not the raw intake) × `storage_eur_per_t_month`. |
 | Raw material (opex) | The raw seed bought in the round: each lot that entered its first process step, at its genetic line's price × its harvested tons; at the end of a campaign window, the campaign's raw seed that never entered processing (see [Raw material purchases](#raw-material-purchases)). |
 | Materials (opex) | The materials the lots sold in the round carry: `materials_eur_per_t` for each step a lot went through × the mass that went into it (see [Lot quality](#lot-quality)). They are booked when the lot is sold, so they fall in the same campaign year as its units. A stopped lot's materials are in its write-off instead. |
 | Write-off (opex) | The materials in lots stopped below the sales minimum. Lost raw seed itself (process loss, stopped lots, seed not pelleted in time) is not written off: it was booked when it was bought, and the loss shows as fewer units. |

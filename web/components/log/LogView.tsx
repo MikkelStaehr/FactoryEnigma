@@ -190,7 +190,7 @@ export default function LogView({
   focus: string | null;
   round: number | null;
 }) {
-  const state = useDecisionLog(manifest.run_id);
+  const state = useDecisionLog(manifest);
   const [filter, setFilter] = useState<LogFilter>(initialFilter);
   const [order, setOrder] = useState<Order>(initialOrder);
   const file = state.status === "ready" ? state.file : null;

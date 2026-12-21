@@ -41,7 +41,7 @@ export default function Registers({
   const search = useSearchParams();
   const current = useMemo(() => ({ ...query, ...Object.fromEntries(search.entries()) }), [query, search]);
   const reg = useRegisters(manifest.run_id);
-  const log = useDecisionLog(manifest.run_id);
+  const log = useDecisionLog(manifest);
   const file = reg.status === "ready" ? reg.file : null;
   const decisions = log.status === "ready" ? log.file : null;
   const ready = file !== null && log.status !== "loading";

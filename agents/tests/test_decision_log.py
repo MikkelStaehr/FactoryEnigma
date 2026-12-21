@@ -278,6 +278,7 @@ def test_campaign_retro_after_round_19(run19) -> None:
     assert retro.agent_id == "S-PM" and retro.model == "claude-sonnet-5-5"
     task = _task(retro)
     assert "round 19" in task and '"round 1"' in task and "applied: order_machine" in task
+    assert '"industry45": "0/7: none met"' in task  # legacy runs all campaign 1
 
     text = (runs / "r19" / "log" / "retro_campaign_1.md").read_text()
     assert text.startswith("# Kampagne-retro: kampagne 1 (efter runde 19)")

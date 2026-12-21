@@ -112,3 +112,9 @@ def evaluate(
 
     order = list(I45Requirement)
     return sorted(results, key=lambda s: order.index(s.requirement))
+
+
+def describe(statuses: list[I45Status]) -> str:
+    """ "x/7: the requirements met" in one line, for summaries."""
+    met = [s.requirement.value for s in statuses if s.met]
+    return f"{len(met)}/{len(I45Requirement)}: " + (", ".join(met) if met else "none met")
