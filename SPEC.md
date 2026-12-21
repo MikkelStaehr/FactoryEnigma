@@ -254,7 +254,7 @@ The simulator evaluates the requirements every round from what operational machi
 |---|---|
 | 2, 3, 4, 7 | No running step uses legacy equipment, and every running step has at least one operational machine on its lines that contributes. |
 | 1 | No running step uses legacy equipment, there is at least one operational critical machine, and all of them contribute. |
-| 5 | The round's bottleneck runs on new equipment, and all its process machines contribute: by their spec, or by an operational condition-monitoring kit that monitors them (see below). |
+| 5 | The round's bottleneck runs on new equipment, and all its process machines contribute: by their spec, or by an operational condition-monitoring kit that monitors them (see below). In a round without a bottleneck (nothing runs, for example between campaigns), the requirement is judged on the most frequent bottleneck of the latest campaign window played so far (a tie goes to the latest), else on the last known bottleneck; with none yet, it is not met. The state keeps each round's bottleneck (`bottleneck_by_round`) for this. |
 | 6 | No running step uses legacy equipment, and at least one operational machine or system contributes (for example an MES modelled as a machine of category `other`). |
 
 **Condition-monitoring kit (retrofit).** A process machine bought without predictive maintenance can get it later. The kit is a machine like any other (vibration and temperature sensors on drives and bearings, edge analytics, a predictive model): it is ordered with `order_machine` and `monitors` set to the process machine's id, its spec lists `predictive_maintenance`, and it has a price, lead time and commissioning as other equipment. Once operational, it covers the machine it monitors.

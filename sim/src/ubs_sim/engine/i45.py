@@ -6,10 +6,14 @@ operational machines contribute (``MachineSpec.industry45``).
 
 from __future__ import annotations
 
+from collections import Counter
+
+from ubs_sim.calendar import campaign_window
 from ubs_sim.engine.flow import MonthResult
 from ubs_sim.engine.report import I45Status
 from ubs_sim.enums import FlowStage, I45Requirement, MachineCategory, MachineStatus
 from ubs_sim.models import FactoryState
+from ubs_sim.rules import RULES
 
 # Requirements that every running step on new equipment must cover.
 PER_STEP = (
@@ -18,6 +22,25 @@ PER_STEP = (
     I45Requirement.INLINE_QUALITY,
     I45Requirement.ENERGY_PER_TON,
 )
+
+
+def reference_bottleneck(state: FactoryState, round_: int) -> tuple[FlowStage | None, str]:
+    """The bottleneck requirement 5 is judged on in a round without one (nothing runs):
+    the most frequent bottleneck of the latest campaign window played so far (a tie goes
+    to the latest), else the last known bottleneck (SPEC.md#industry-45-evaluation)."""
+    past = {r: s for r, s in state.bottleneck_by_round.items() if r < round_}
+    for campaign in range(int(RULES.campaigns.value), 0, -1):
+        first, last = campaign_window(campaign)
+        window = sorted(r for r in past if first <= r <= last)
+        if not window:
+            continue
+        counts = Counter(past[r] for r in window)
+        top = max(counts.values())
+        stage = next(past[r] for r in reversed(window) if counts[past[r]] == top)
+        return stage, f"campaign {campaign}'s most frequent bottleneck"
+    if past:
+        return past[max(past)], "the last known bottleneck"
+    return None, ""
 
 
 def evaluate(
@@ -74,8 +97,11 @@ def evaluate(
         reason = f"no automatic data: {', '.join(lacking)}" if lacking else "all critical machines"
         results.append(status(I45Requirement.MACHINE_DATA, not lacking, reason))
 
+    basis = ""
+    if bottleneck is None:  # nothing runs: judge the bottleneck the plant had
+        bottleneck, basis = reference_bottleneck(state, month.round_)
     if bottleneck is None:
-        results.append(status(I45Requirement.PREDICTIVE_MAINTENANCE, False, "no bottleneck"))
+        results.append(status(I45Requirement.PREDICTIVE_MAINTENANCE, False, "no bottleneck yet"))
     elif month.equipment[bottleneck] != "new":
         results.append(
             status(
@@ -98,6 +124,8 @@ def evaluate(
             if lacking
             else f"all machines on bottleneck {bottleneck.value}"
         )
+        if basis:
+            reason += f" (no bottleneck this round: {basis}, {bottleneck.value})"
         results.append(status(I45Requirement.PREDICTIVE_MAINTENANCE, not lacking, reason))
 
     erp = [m.id for m in operational if I45Requirement.ERP_TO_LINE in specs[m.spec_id].industry45]

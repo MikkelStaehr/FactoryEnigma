@@ -78,6 +78,9 @@ class FactoryState(SimModel):
     ledger: Ledger
     intake_cutoffs: list[IntakeCutoff] = []
     sim_params: SimParams
+    # Each played round's bottleneck (rounds without one are left out): Industry 4.5
+    # requirement 5 in a round where nothing runs (SPEC.md#industry-45-evaluation)
+    bottleneck_by_round: dict[Round, FlowStage] = {}
 
     @field_validator("start_date")
     @classmethod

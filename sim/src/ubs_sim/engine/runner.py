@@ -557,6 +557,8 @@ def simulate_round(
     buffers = _buffer_reports(month)
 
     data = work.model_dump()
+    if bottleneck is not None:
+        data["bottleneck_by_round"][r] = bottleneck
     if r >= TOTAL_ROUNDS:
         data["game_over"] = True
     else:

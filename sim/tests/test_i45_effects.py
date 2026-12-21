@@ -13,7 +13,7 @@ from ubs_sim import FactoryState
 from ubs_sim.engine import RoundReport, simulate_round
 from ubs_sim.engine.coverage import coverage
 from ubs_sim.engine.flow import MonthSim, line_rate, mtbf_h, mttr_h, rest_availability
-from ubs_sim.engine.i45 import evaluate
+from ubs_sim.engine.i45 import evaluate, reference_bottleneck
 from ubs_sim.enums import FlowStage, I45Requirement, OpexCategory
 from ubs_sim.models import MachineSpec
 
@@ -222,3 +222,54 @@ def test_the_labs_rapid_tests_shorten_the_hold(base: dict[str, Any]) -> None:
     assert tests and all(t.completed - t.started == timedelta(days=12) for t in tests)
     effect = _effect(report, "rapid_tests")
     assert effect.where == ["cleaning_calibration"] and "1 lot(s) released early" in effect.detail
+
+
+# ---------------------------------------------------------------------- requirement 5, idle
+
+
+def test_reference_bottleneck_for_a_round_where_nothing_runs(greenfield: FactoryState) -> None:
+    def ref(history: dict[int, str], round_: int):
+        state = greenfield.model_copy(
+            update={"bottleneck_by_round": {r: FlowStage(s) for r, s in history.items()}}
+        )
+        return reference_bottleneck(state, round_)
+
+    coating, palletizing = "coating", "palletizing"
+    c2 = {20: "cleaning_calibration", 21: "cleaning_calibration", 22: coating, 26: palletizing}
+    assert ref(c2, 28) == (CLEANING, "campaign 2's most frequent bottleneck")
+    assert ref({20: "cleaning_calibration", 21: coating}, 27)[0] is FlowStage.COATING  # a tie
+    c1 = {10: "grinding", 11: "grinding", 12: "cleaning_calibration"}
+    assert ref(c1, 16) == (FlowStage.GRINDING, "campaign 1's most frequent bottleneck")
+    assert ref({**c1, 20: coating}, 20)[0] is FlowStage.GRINDING  # only rounds played so far
+    assert ref({3: coating}, 5) == (FlowStage.COATING, "the last known bottleneck")
+    assert ref({}, 5) == (None, "")
+
+
+def test_requirement_5_holds_in_a_round_where_nothing_runs(base: dict[str, Any]) -> None:
+    """Round 9 with no lots: nothing runs, so there is no bottleneck. Requirement 5 is
+    judged on campaign 1's bottleneck so far (cleaning, round 8)."""
+    data = copy.deepcopy(base)
+    data["lots"] = []
+    data["bottleneck_by_round"] = {8: "cleaning_calibration"}
+    state, report = simulate_round(FactoryState.model_validate(data), seed=3)
+    assert report.bottleneck is None and 9 not in state.bottleneck_by_round
+    req5 = next(
+        s for s in report.industry45 if s.requirement is I45Requirement.PREDICTIVE_MAINTENANCE
+    )
+    assert not req5.met and "M-CLEAN-1" in req5.reason
+    assert "campaign 1's most frequent bottleneck, cleaning_calibration" in req5.reason
+    kit = _device("SPEC-CM", "other", ["predictive_maintenance"])
+    _add(data, "M-CM-1", kit, monitors="M-CLEAN-1")
+    _, report = simulate_round(FactoryState.model_validate(data), seed=3)
+    req5 = next(
+        s for s in report.industry45 if s.requirement is I45Requirement.PREDICTIVE_MAINTENANCE
+    )
+    assert req5.met
+
+
+def test_each_rounds_bottleneck_is_kept_in_the_state(base: dict[str, Any]) -> None:
+    state, report = simulate_round(FactoryState.model_validate(base), seed=3)
+    assert report.bottleneck is not None
+    assert state.bottleneck_by_round == {9: report.bottleneck}
+    again = FactoryState.model_validate_json(state.model_dump_json())  # saved and loaded
+    assert again.bottleneck_by_round == {9: report.bottleneck}
