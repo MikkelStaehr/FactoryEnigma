@@ -209,8 +209,13 @@ class Orchestrator:
             spec_caller = self._caller(run, state.current_round, budget, registry, "", "")
             spec_text = compressed_spec(lambda: spec_caller, self.runs_dir / "_cache")
             self.store.add_messages(spec_caller.records)
+            stopped = False
+            played_now = 0  # rounds played in this call (run or resume)
             while not state.game_over and state.current_round <= last_round:
                 played = state.current_round
+                if played_now and self._too_little_left(run, budget, played):
+                    stopped = True
+                    break
                 state, report, notebook = self._round(
                     run,
                     state,
@@ -227,7 +232,9 @@ class Orchestrator:
                 run.spent_usd = budget.spent_run
                 run.updated_at = now()
                 self.store.save_run(run)
-            run.status = "completed"
+                played_now += 1
+            if not stopped:
+                run.status = "completed"
         except BudgetExceeded as exc:
             run.status = "budget_exhausted"
             run.note = str(exc)
@@ -246,6 +253,21 @@ class Orchestrator:
             self.store.save_run(run)
         return run
 
+    def _too_little_left(self, run: RunRecord, budget: BudgetGuard, round_: int) -> bool:
+        """Stop between rounds when the run's budget cannot pay a whole round (the round
+        cap), so no round is paid for and left unplayed. The first round of a run or a
+        resume always starts: the caller chose its cap."""
+        cap = self.config.limits.max_usd_per_round
+        left = budget.run_left()
+        if left >= cap:
+            return False
+        run.status = "budget_exhausted"
+        run.note = (
+            f"stopped before round {round_}: ${left:.2f} left of ${run.max_usd:.2f}, less "
+            f"than one round's cap (${cap:.2f})"
+        )
+        return True
+
     def _escalate(self, run: RunRecord, work: RoundWork) -> None:
         """Ask the steering committee about the escalated orders, before the simulation."""
         if not work.escalations:
@@ -259,6 +281,12 @@ class Orchestrator:
             return
         for esc in work.escalations:
             esc.answer, esc.reason = self.steering(esc, run.id)
+            if esc.timed_out:
+                work.notes.append(
+                    f"steering committee did not answer {esc.key} within the time limit: "
+                    "the controller's rejection stands"
+                )
+                continue
             verdict = "approved" if esc.answer == "approve" else "rejected"
             work.notes.append(f"steering committee {verdict} {esc.key}: {esc.reason}")
         apply_steering(work)

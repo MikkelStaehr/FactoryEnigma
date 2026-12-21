@@ -106,6 +106,7 @@ class Escalation:
     free_after_reserve_eur: float  # the free budget after the reserve, before the order
     answer: Literal["approve", "reject"] | None = None  # None: not escalated (flag off)
     reason: str = ""
+    timed_out: bool = False  # no answer within --steer-timeout: the controller stands
 
     @property
     def key(self) -> str:

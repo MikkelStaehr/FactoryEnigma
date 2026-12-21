@@ -67,6 +67,7 @@ class ControllerView(_Row):
 class SteeringAnswer(_Row):
     answer: Literal["approve", "reject"]
     reason: str
+    timed_out: bool = False  # no answer within the time limit: the controller stood
 
 
 class AlternativeEntry(_Row):
@@ -126,6 +127,7 @@ class SteeringEntry(_Row):
     free_after_reserve_eur: float | None = None
     answer: Literal["approve", "reject"] | None = None
     reason: str = ""
+    timed_out: bool = False  # no answer within the time limit: the controller stood
 
 
 class PositionEntry(_Row):
@@ -372,6 +374,7 @@ def assemble(
                 free_after_reserve_eur=s.get("free"),
                 answer=s.get("answer"),
                 reason=s.get("reason") or "",
+                timed_out=bool(s.get("timed_out")),
             )
         )
 
@@ -734,10 +737,16 @@ def _steering_answers(run_dir: Path, round_: int) -> dict[str, dict[str, Any]]:
     """The steering committee's answers in this round, by the order's id."""
     folder = run_dir / "steering"
     out = {}
-    for path in sorted(folder.glob(f"r{round_:02d}-*.answer.json")) if folder.exists() else []:
-        name = path.name[len(f"r{round_:02d}-") : -len(".answer.json")]
-        data = json.loads(path.read_text(encoding="utf-8"))
-        out[name] = {"answer": data["answer"], "reason": data.get("reason", "")}
+    for suffix in (".answer.json", ".timeout.json"):
+        paths = sorted(folder.glob(f"r{round_:02d}-*{suffix}")) if folder.exists() else []
+        for path in paths:
+            name = path.name[len(f"r{round_:02d}-") : -len(suffix)]
+            data = json.loads(path.read_text(encoding="utf-8"))
+            out[name] = {
+                "answer": data["answer"],
+                "reason": data.get("reason", ""),
+                "timed_out": suffix == ".timeout.json",
+            }
     return out
 
 

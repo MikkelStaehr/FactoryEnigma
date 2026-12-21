@@ -325,6 +325,13 @@ def main(argv: list[str] | None = None) -> int:
             action="store_true",
             help="do not ask the steering committee: the controller's rejection stands",
         )
+        cmd.add_argument(
+            "--steer-timeout",
+            type=float,
+            metavar="MINUTES",
+            help="minutes the steering committee has to answer; then the controller's "
+            "rejection stands and the log says so (default: steering_timeout_minutes)",
+        )
         cmd.add_argument("--config", type=Path, help="agent config YAML")
         cmd.add_argument("--runs-dir", type=Path, default=Path("runs"))
         cmd.add_argument("--mock", action="store_true", help="mock LLM: no API calls, no cost")
@@ -428,6 +435,10 @@ def main(argv: list[str] | None = None) -> int:
     config = AgentConfig.load(args.config)
     if args.language:
         config.log_language = args.language
+    if args.steer_timeout is not None:
+        if args.steer_timeout < 0:
+            sys.exit("--steer-timeout must be 0 minutes or more")
+        config.steering_timeout_minutes = args.steer_timeout
     store = open_store(args.runs_dir)
     orchestrator = Orchestrator(
         config=config,
@@ -437,7 +448,9 @@ def main(argv: list[str] | None = None) -> int:
         on_round=_print_round,
         questions_file=None if args.mock else QUESTIONS_PATH,
         catalog_dir=None if args.mock else CATALOG_PATH,
-        steering=None if args.no_escalation else terminal_steering(args.runs_dir),
+        steering=None
+        if args.no_escalation
+        else terminal_steering(args.runs_dir, config.steering_timeout_minutes),
     )
     if not args.mock:
         waiting = QuestionsFile.load(QUESTIONS_PATH).pending()

@@ -20,9 +20,12 @@ uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 1 --s
 uv run --project agents ubs-agents resume <run_id> --max-usd 10
 
 # The steering committee: a run asks when the controller rejects an order the project
-# manager decided at slack 0 or below. In a terminal it asks there; otherwise answer with
+# manager decided at slack 0 or below, with a desktop notification. Answer in its terminal,
+# or with
 uv run --project agents ubs-agents steer <run_id> godkend --begrundelse "..."
-# (--no-escalation on run/resume lets the controller's rejection stand)
+# Without an answer within --steer-timeout minutes (default 60, config
+# steering_timeout_minutes) the controller's rejection stands and the logs say so.
+# (--no-escalation on run/resume lets the controller's rejection stand at once)
 
 # Show which model values UBS's answers change (nothing changes), then make exactly those changes
 uv run --project agents ubs-agents apply-answers

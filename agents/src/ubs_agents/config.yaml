@@ -165,6 +165,7 @@ price_catalog:
   max_usd: 6.0                      # default cap for one build (--max-usd)
 
 log_language: da                    # da or en
+steering_timeout_minutes: 60        # then the controller's rejection stands (null: wait)
 always_full_rounds: [1]
 full_round_events:                  # last round's events that force a full round
   - no_buffer

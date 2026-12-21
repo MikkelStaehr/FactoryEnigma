@@ -148,7 +148,9 @@ def test_a_run_without_a_terminal_waits_for_ubs_agents_steer(
     runs = tmp_path / "runs"
     original = steering.wait_for_answer
     monkeypatch.setattr(
-        steering, "wait_for_answer", lambda q: original(q, poll_seconds=0.05, timeout=20)
+        steering,
+        "wait_for_answer",
+        lambda q, timeout=None, terminal=False: original(q, poll_seconds=0.05, timeout=20),
     )
 
     def answer_when_asked() -> None:
@@ -160,8 +162,13 @@ def test_a_run_without_a_terminal_waits_for_ubs_agents_steer(
 
     helper = threading.Thread(target=answer_when_asked)
     helper.start()
-    _, store, log = _run(tmp_path, config, 18, steering.terminal_steering(runs))
+    told: list[str] = []
+    asker = steering.terminal_steering(runs, 60, notify=lambda title, text: told.append(text))
+    _, store, log = _run(tmp_path, config, 18, asker)
     helper.join()
+    assert told == [
+        "r01-M-SLOW-1 venter på dit svar. Uden svar inden for 60 min. står controllerens afvisning."
+    ]
     question = runs / RUN / "steering" / "r01-M-SLOW-1.json"
     assert question.exists() and "STYREGRUPPEN" in question.read_text()
     assert "Styregruppen godkender." in _section(log, "Styregruppen")
@@ -173,3 +180,40 @@ def test_steer_needs_a_waiting_question(tmp_path) -> None:
         steering.answer(tmp_path, "none", "godkend", "x")
     with pytest.raises(ValueError):
         steering.answer(tmp_path, "none", "måske", "x")
+
+
+def test_an_unanswered_question_lets_the_controller_stand(tmp_path, config) -> None:
+    """--steer-timeout: without an answer in time the controller's rejection stands, the
+    logs say so, and a later answer is refused."""
+    runs = tmp_path / "runs"
+    told: list[str] = []
+    asker = steering.terminal_steering(runs, 0.001, notify=lambda t, m: told.append(t))
+    _, store, log = _run(tmp_path, config, 18, asker)
+    assert told == [f"Styregruppen: kørsel {RUN}"]
+    assert (runs / RUN / "steering" / "r01-M-SLOW-1.timeout.json").exists()
+    assert {d.action: d.status for d in store.list_decisions(RUN)}["order_machine"] == (
+        "rejected_by_controller"
+    )
+    section = _section(log, "Styregruppen")
+    assert "ikke besvaret inden for tidsgrænsen: controllerens afvisning står" in section
+    assert "Ikke besvaret inden for 0.001 min." in section
+    [row] = store.list_decision_logs(RUN, 1)
+    [entry] = row.data["steering"]
+    assert entry["timed_out"] and entry["answer"] == "reject"
+    assert steering.pending(runs, RUN) == []
+    with pytest.raises(LookupError, match="for sent: r01-M-SLOW-1 gik over tidsgrænsen"):
+        steering.answer(runs, RUN, "godkend", "Nu svarer jeg.")
+
+
+def test_steer_timeout_on_the_command_line(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from ubs_agents import cli
+
+    seen: list[float | None] = []
+    monkeypatch.setattr(
+        cli, "terminal_steering", lambda runs_dir, minutes: seen.append(minutes) or None
+    )
+    args = ["run", str(SCENARIO), "--rounds", "1", "--max-usd", "20", "--mock"]
+    runs = ["--runs-dir", str(tmp_path / "runs")]
+    assert cli.main([*args, *runs, "--steer-timeout", "15", "--run-id", "a"]) == 0
+    assert cli.main([*args, *runs, "--run-id", "b"]) == 0
+    assert seen == [15.0, 60]  # the flag, then the config's default

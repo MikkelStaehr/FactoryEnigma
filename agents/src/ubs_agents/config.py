@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ubs_sim.enums import StaffRole
 from ubs_sim.figure import Confidence
@@ -208,6 +208,9 @@ class AgentConfig(_Model):
     web_tools: WebTools
     refusal_fallback_models: list[str] = []
     log_language: Literal["da", "en"] = "da"
+    # Minutes the steering committee has to answer before the controller's rejection
+    # stands (None: wait as long as it takes); --steer-timeout overrides it
+    steering_timeout_minutes: float | None = Field(default=60, ge=0)
     always_full_rounds: list[int] = []
     full_round_events: list[str] = []
     # Share of an estimated price kept free in the capex budget until delivery.

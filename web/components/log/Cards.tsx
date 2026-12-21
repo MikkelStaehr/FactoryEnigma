@@ -23,6 +23,7 @@ import {
   type ReviewEntry,
   type SteeringEntry,
   stageLabel,
+  steeringVerdict,
   itemStages,
   text,
   untranslated,
@@ -34,6 +35,10 @@ import type { Figure, Manifest } from "@/lib/types";
 
 import FigureRow from "../panel/FigureRow";
 import styles from "./log.module.css";
+
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
 
 export interface CardContext {
   runId: string;
@@ -198,7 +203,7 @@ function Details({ entry, ctx }: { entry: DecisionEntry | RejectionEntry; ctx: C
         <div className={styles.detailBlock}>
           <span className="label">Styregruppen</span>
           <p>
-            <span className={styles.verdict}>{entry.steering.answer === "approve" ? "Godkendt" : "Afvist"}: </span>
+            <span className={styles.verdict}>{capitalize(steeringVerdict(entry.steering))}: </span>
             {entry.steering.reason || "–"}
           </p>
         </div>
@@ -473,7 +478,7 @@ export function SteeringCard({
       </div>
       <p className={styles.outcome}>
         <span className={styles.outcomeLabel}>Styregruppen: </span>
-        {s.answer === "approve" ? "godkendt" : s.answer === "reject" ? "afvist" : "ikke forelagt"}
+        {steeringVerdict(s)}
         {s.reason && ` – ${s.reason}`}
       </p>
       {typeof slack === "number" && (

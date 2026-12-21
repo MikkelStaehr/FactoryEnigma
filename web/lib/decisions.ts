@@ -27,6 +27,8 @@ export interface ControllerView {
 export interface SteeringAnswer {
   answer: "approve" | "reject";
   reason: string;
+  /** No answer within --steer-timeout: the controller's rejection stood. */
+  timed_out?: boolean;
 }
 
 export interface AlternativeEntry {
@@ -87,6 +89,14 @@ export interface SteeringEntry {
   free_after_reserve_eur: number | null;
   answer: "approve" | "reject" | null;
   reason: string;
+  /** No answer within --steer-timeout: the controller's rejection stood. */
+  timed_out?: boolean;
+}
+
+/** The steering committee's verdict in Danish; a question that ran out of time says so. */
+export function steeringVerdict(s: { answer: "approve" | "reject" | null; timed_out?: boolean }): string {
+  if (s.timed_out) return "tidsgrænsen udløb";
+  return s.answer === "approve" ? "godkendt" : s.answer === "reject" ? "afvist" : "ikke forelagt";
 }
 
 export interface DisagreementEntry {

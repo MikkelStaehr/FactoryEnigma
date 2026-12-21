@@ -86,6 +86,7 @@ LABELS: dict[str, dict[str, str]] = {
         "ans_approve": "godkendt",
         "ans_reject": "afvist",
         "ans_none": "ikke forelagt (--no-escalation): controllerens afvisning står",
+        "ans_timeout": "ikke besvaret inden for tidsgrænsen: controllerens afvisning står",
         "deadline": (
             "klar senest r{need} ({what}); seneste bestilling {latest}; luft {slack} "
             "runde(r); bestilt nu: klar r{ready}"
@@ -201,6 +202,7 @@ LABELS: dict[str, dict[str, str]] = {
         "ans_approve": "approved",
         "ans_reject": "rejected",
         "ans_none": "not asked (--no-escalation): the controller's rejection stands",
+        "ans_timeout": "not answered within the time limit: the controller's rejection stands",
         "deadline": (
             "ready by r{need} ({what}); last order round {latest}; slack {slack} "
             "round(s); ordered now: ready r{ready}"
@@ -508,7 +510,7 @@ def _steering_of(work: RoundWork, item: DecisionItem | None) -> dict[str, Any] |
     esc: Escalation | None = next((e for e in work.escalations if e.item is item), None)
     if item is None or esc is None or esc.answer is None:
         return None
-    return {"answer": esc.answer, "reason": esc.reason}
+    return {"answer": esc.answer, "reason": esc.reason, "timed_out": esc.timed_out}
 
 
 def gather(work: RoundWork, report: RoundReport, state: FactoryState | None = None) -> Material:
@@ -552,6 +554,7 @@ def gather(work: RoundWork, report: RoundReport, state: FactoryState | None = No
                 "free": e.free_after_reserve_eur,
                 "answer": e.answer,
                 "reason": e.reason,
+                "timed_out": e.timed_out,
                 "key": e.key,
                 "payload": dump_decision(e.item.decision),
             }
@@ -872,7 +875,11 @@ def _steering_section(material: Material, story: LogNarrative, t: dict[str, str]
                     reserve=_eur(s["reserve"]),
                     free=_eur(s["free"]),
                 ),
-                t[f"ans_{s['answer']}"] if s["answer"] else t["ans_none"],
+                t["ans_timeout"]
+                if s.get("timed_out")
+                else t[f"ans_{s['answer']}"]
+                if s["answer"]
+                else t["ans_none"],
                 s["reason"] or "-",
             ]
         )

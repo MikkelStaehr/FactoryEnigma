@@ -21,6 +21,7 @@ import {
   whatText,
 } from "@/lib/decisions";
 import { fetchDecisions, hasDecisionLog } from "@/lib/data";
+import { steeringVerdict } from "@/lib/decisions";
 import type { Manifest } from "@/lib/types";
 
 import { manifest } from "./fixtures";
@@ -251,5 +252,14 @@ describe("fetching the decision log", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("the steering committee's verdict", () => {
+  it("says when the time limit ran out", () => {
+    expect(steeringVerdict({ answer: "approve" })).toBe("godkendt");
+    expect(steeringVerdict({ answer: "reject" })).toBe("afvist");
+    expect(steeringVerdict({ answer: null })).toBe("ikke forelagt");
+    expect(steeringVerdict({ answer: "reject", timed_out: true })).toBe("tidsgrænsen udløb");
   });
 });

@@ -39,8 +39,10 @@ uv run --project agents ubs-agents apply-answers                      # preview 
 uv run --project agents ubs-agents apply-answers --apply              # make exactly the changes shown
 
 # Steering committee: a run waits when the controller rejects an order the project
-# manager decided at slack <= 0. Ask the user, then answer for them:
+# manager decided at slack <= 0 (a desktop notification). Ask the user, then answer for them:
 uv run --project agents ubs-agents steer <run_id> godkend|afvis --begrundelse "..."
+# Without an answer within --steer-timeout minutes (default 60) the controller's rejection
+# stands, noted in the month log and the decision log; a later answer is refused.
 
 # Web GUI (phase 4): export a run, then open http://localhost:3000
 uv run --project agents ubs-agents backfill-decision-log <run_id>   # only for runs saved before 21-12-2026; no API calls
@@ -53,7 +55,8 @@ BASE_URL=http://localhost:3000 PAGE=log pnpm --dir web screenshots <run_id> 4,10
 BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 <out_dir>      # a register: orders, research, staff
 ```
 
-- `run` and `resume` take `--no-escalation`: the controller's rejection then stands, and the run never waits.
+- `run` and `resume` take `--no-escalation`: the controller's rejection then stands, and the run never waits. `--steer-timeout MINUTES` sets how long it waits for the steering committee.
+- Between rounds a run stops (`budget_exhausted`) when less is left than one round's cap (USD 3.50), so no round is paid for and left unplayed; `resume` with a higher `--max-usd` continues.
 - For long runs, start them in the background:
   - prefix the command with `PYTHONUNBUFFERED=1` and send its output to a log;
   - watch the log for `^round `, `^run `, `STYREGRUPPEN` and errors.
@@ -149,7 +152,7 @@ BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 
     - a camera that opens on the hall (about 70 % of the free screen), a switch to the whole plot, and a double-click zoom into a zone (Esc goes back).
   - The agents now save the controller's reserve and the free budget after it in each round record (`reserve_eur`, `free_after_reserve_eur`); export-web reads them from there. Run 1 has none, so the GUI shows "–".
   - **The decision log** (`/run/<run_id>/log`, tabs "3D | Log"): a feed of cards per round (newest first or chronological) with the look back, the campaign retro, decisions (alternatives and assumption folded), rejected decisions (dimmed), disagreements as a small debate, the steering committee, and research and sources folded per round; filters for type, agent, process step and free text. The machine card in 3D has a "Historik" section; a card in the log opens its round in 3D with the machine selected.
-- **Tests at the last commit:** sim 206 passed; agents 163 passed, 1 skipped (it needs a database); web 66 passed.
+- **Tests at the last commit:** sim 206 passed; agents 165 passed, 1 skipped (it needs a database); web 67 passed.
 
 ## Open points
 
@@ -190,4 +193,4 @@ A **new run in January, once UBS has answered Q-022 to Q-025, Q-029 and Q-030.**
 3. If Q-022 changes what 1,000,000 DKK/t means, change SPEC.md#raw-material-value first, with the user's agreement: it is locked.
 4. Run the tests and ruff for both packages. The calibration and the legacy cost per unit in `test_yield_and_purchases.py` may need new numbers, also to match the sales figure (Q-028). Then commit and push.
 5. Show the run's estimated price (21 December 2026, not measured since run 1): a full round about USD 1.85-2.6 (run 1 measured 2.46; the savings since then are estimated to bring it to about 1.75, and the built plant's briefing is about 30 % longer), a light round about 0.30, the three retros 0.05-0.10 each. With 24-34 full rounds of 38: about USD 48-90, most likely about 65; the round cap is USD 3.50 (38 rounds at most 133). `--max-usd 45` would stop the run around round 20. Measure first: `--rounds 5 --max-usd 15`, then `resume` with the cap the measured rounds suggest. Start the run only after the user's yes, with `--max-usd`.
-6. The steering committee waits for an answer without a time limit (in the terminal, or for `ubs-agents steer` in the background). Until a timeout is built (proposed 21 December), a run the user does not watch needs `--no-escalation`.
+6. The steering committee waits at most `--steer-timeout` minutes (default 60, built 21 December); then the controller's rejection stands and the logs say so.
