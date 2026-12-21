@@ -1,6 +1,7 @@
 /** Reading the exported files (web/public/runs, written by `ubs-sim export-web`). */
 
 import type { DecisionLogFile } from "./decisions";
+import type { RegistersFile } from "./registers";
 import type { RoundFile } from "./types";
 
 const cache = new Map<string, Promise<RoundFile>>();
@@ -56,6 +57,26 @@ export function fetchDecisions(runId: string): Promise<DecisionLogFile | null> {
     });
     pending.catch(() => logs.delete(runId));
     logs.set(runId, pending);
+  }
+  return pending;
+}
+
+// ------------------------------------------------------------------ the registers
+
+const registers = new Map<string, Promise<RegistersFile | null>>();
+
+/** registers.json; null when the run was exported before export-web wrote it. */
+export function fetchRegisters(runId: string): Promise<RegistersFile | null> {
+  let pending = registers.get(runId);
+  if (!pending) {
+    const url = `/runs/${encodeURIComponent(runId)}/registers.json`;
+    pending = fetch(url).then((res) => {
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`${url}: ${res.status}`);
+      return res.json() as Promise<RegistersFile>;
+    });
+    pending.catch(() => registers.delete(runId));
+    registers.set(runId, pending);
   }
   return pending;
 }

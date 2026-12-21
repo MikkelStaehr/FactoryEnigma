@@ -152,6 +152,16 @@ export interface RetroEntry {
   learned: LogText[];
 }
 
+/** A reserve the controller holds after the round for an order at an estimated price. */
+export interface ReserveEntry {
+  kind: string; // machine, buffer, building or utility
+  id: string;
+  price_eur: number;
+  confidence: string;
+  share: number;
+  reserve_eur: number;
+}
+
 export interface RoundLog {
   format_version: number;
   round: number;
@@ -170,6 +180,7 @@ export interface RoundLog {
   sources: SourceEntry[];
   ubs_questions: UbsQuestionEntry[];
   retro: RetroEntry | null;
+  reserves?: ReserveEntry[]; // absent in rows saved before the log kept them
 }
 
 export interface DecisionLogFile {
@@ -247,15 +258,33 @@ export function agentLabel(agent: string): string | null {
   return AGENT_PREFIX.find(([prefix]) => agent === prefix || agent.startsWith(`${prefix}-`))?.[1] ?? null;
 }
 
+// A proposal ref's agent and number at its start; models now and then add text after it.
+const REF = /^\s*([^/\s(]+)\s*(?:\/\s*(P\d+)('*))?/i;
+
+/** A proposal ref in its parts: "S-OT/P2 (U-EXT-2)" -> S-OT, P2 and the note
+ * "(U-EXT-2)"; a bare staff id ("S-PM") has no proposal. */
+export function parseRef(ref: string): { agent: string; proposal: string | null; ref: string; note: string | null } {
+  const m = REF.exec(ref);
+  if (!m) return { agent: ref.trim(), proposal: null, ref: ref.trim(), note: null };
+  const agent = m[1]!.toUpperCase();
+  const proposal = m[2] ? `${m[2].toUpperCase()}${m[3] ?? ""}` : null;
+  const note = ref.slice(m[0].length).trim() || null;
+  return { agent, proposal, ref: proposal ? `${agent}/${proposal}` : agent, note };
+}
+
 /** "S-PE/P1 (orders M-CLN-1/2)" -> "S-PE". */
 export function agentOf(ref: string): string {
-  return ref.split("/")[0]!.trim().split(" ")[0]!;
+  return parseRef(ref).agent;
 }
 
 /** "S-PE/P1 (orders M-CLN-1/2)" -> "P1"; null for a bare staff id. */
 export function proposalOf(ref: string): string | null {
-  const rest = ref.split("/")[1];
-  return rest ? rest.trim().split(" ")[0]! : null;
+  return parseRef(ref).proposal;
+}
+
+/** The ref without any text after it: "S-OT/P2 (U-EXT-2)" -> "S-OT/P2". */
+export function canonicalRef(ref: string): string {
+  return parseRef(ref).ref;
 }
 
 export const REJECTED_BY: Record<RejectedBy, string> = {

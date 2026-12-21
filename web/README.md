@@ -17,6 +17,7 @@ pnpm --dir web dev                                 # http://localhost:3000
 - Export a run again after it has played more rounds.
 - `/run/<run_id>?round=4&select=M-PEL-1&view=plot` opens a round with a machine selected, framing the whole plot (leave out `view` for the hall). The address follows the round, the selection and the view.
 - `/run/<run_id>/log` is the decision log (see [The decision log](#the-decision-log)). The tabs "3D | Log" at the top left switch between the two views.
+- `/run/<run_id>/log?tab=orders` (or `research`, `staff`) opens a register beside the feed (see [The registers](#the-registers)).
 - The keys and the mouse:
   - ← and → step between rounds;
   - space plays the rounds;
@@ -40,11 +41,13 @@ Screenshots of rounds need the installed Chrome and `pnpm dev` running:
 BASE_URL=http://localhost:3000 pnpm --dir web screenshots <run_id> 1,4,10 <out_dir>
 BASE_URL=http://localhost:3000 VIEW=plot pnpm --dir web screenshots <run_id> 10 <out_dir>   # the whole plot
 BASE_URL=http://localhost:3000 PAGE=log pnpm --dir web screenshots <run_id> 4,10 <out_dir>   # the decision log at a round
+BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 <out_dir>      # a register (orders, research, staff)
+BASE_URL=http://localhost:3000 TAB=research QUERY="stage=pelleting" FULL=1 pnpm --dir web screenshots <run_id> 1 <out_dir>
 ```
 
 ## The files it reads
 
-`ubs-sim export-web` (`sim/src/ubs_sim/export_web.py`) writes four kinds of file.
+`ubs-sim export-web` (`sim/src/ubs_sim/export_web.py`) writes five kinds of file.
 
 `index.json` lists the exported runs.
 
@@ -69,7 +72,12 @@ BASE_URL=http://localhost:3000 PAGE=log pnpm --dir web screenshots <run_id> 4,10
 
 `<run_id>/decisions.json` holds the decision log, one entry per round, oldest first: the agents' `db/decision_log.jsonl` as it is (`agents/src/ubs_agents/decision_log.py` defines it). It is written only when the run has one; the manifest's `decision_log_rounds` lists its rounds. A run saved before the log existed gets it with `uv run --project agents ubs-agents backfill-decision-log <run_id>` (no API calls), then a new export.
 
-The GUI does not compute statuses or rules itself. If a rule is missing from the export, add it to `export_web.py`.
+`<run_id>/registers.json` holds the registers as of the last exported round (`sim/src/ubs_sim/export_registers.py`):
+- `orders`: every machine, utility unit, buffer and new building ordered, with its supplier and model, step, line, the rounds it was ordered, is delivered and is ready, its status, its price Figure, and once the price is final (machines on delivery, the rest when ready) the overrun booked and the final price;
+- `staff`: every person with the cost of a month, the cost up to the last round and capex or opex; `operators`: the shift crews' wages per round;
+- `catalog`: the research catalog's pages, the price catalog (`prices.yaml`: categories, items, whole-plant benchmarks) and the answered UBS questions on prices, each tied to the categories it names. The run's own `research_catalog/` and `questions_for_ubs.md` come first (mock runs keep them), else `data/` (`--catalog`, `--questions`).
+
+The GUI does not compute statuses or rules itself. If a rule is missing from the export, add it to `export_web.py` (or `export_registers.py`).
 
 ## The decision log
 
@@ -94,6 +102,26 @@ Filters (kept in the address): type (a kind of card or a decision type), agent, 
 From the log to 3D: a card's title opens the round in 3D with its machine selected; the id chips open that element.
 
 From 3D to the log: the machine card (and the cards of legacy lines, utility units and buffers) has a "Historik" section with every decision, rejection and disagreement about it, oldest first. A row moves the 3D view to its round; "log →" opens the card in the log.
+
+## The registers
+
+Beside the feed, the log has three registers (`components/log/registers/`, `lib/registers.ts`): the tabs "Feed | Bestillinger | Research | Personale" at the top. They read `registers.json` and join it with `decisions.json`.
+
+- **Bestillinger:** one row per order: id, what, supplier and model, step and line, ordered, expected delivery (with a delay), ready, status in the last round, the estimated price (with its interval), the final price and the overrun, the confidence (or "kilde" for a sourced price), the controller's reserve (its share, and the round it was released or "holdes"), and who proposed it. The sums under the table follow the filters: the estimated prices, the capex with the overruns, and the reserve held now, with the capex budget beside them.
+  - "Vis afviste" adds the rejected orders, quieter: each order a rejection names, also the orders of a proposal the project manager rejected, except the ones it took from that proposal in the same round.
+  - The reserve comes from the decision log's `reserves` (the controller's open reserves after each round). A run whose log has none shows "–".
+- **Research:** one row per research task over all rounds: round, task, agent, step (or the step of the order it was for), status, searches, sources, and whether it was used: a decision in its round or later cites one of its sources (URLs compared without scheme, `www.`, trailing slash or fragment). A row folds out to the result, the searches, the source links and the decisions that used it. Below it:
+  - the research catalog's pages by supplier (model, step, number of figures, fetched, this run or another), following the search and step filters; a page folds out to its figures;
+  - the price catalog: category (in Danish), item, price and unit, interval, confidence, the first source, and the UBS answer that comes first; a box above it lists the answered UBS questions on prices and the categories they name; a row folds out to the basis and all sources;
+  - the whole-plant benchmarks (KWS Einbeck).
+- **Personale:** one row per person: id, role (and a consultant's specialty), wage class, hired and left, hours per month (consultants), the cost of a month, the cost to date, capex or opex, and the reason for the hire (the hire decision's rationale; the core team is "Kerneteam fra start"). The shift crews are one row (opex). The sums: a month now, to date, capex and opex.
+
+Common to all three:
+- A click on a column heading sorts by it (again: the other way); rows without a value go last.
+- Filters, the sort and the selected row are kept in the address (`?tab=orders&status=on_order&sort=price&dir=desc&sel=M-PEL-1`), so a view can be shared.
+- A click on a row opens its main target: an order that stands in the plant opens in 3D (the last round, selected); a rejected order, a building and a person open their card in the feed; a research task folds out. The row's small link opens the other one ("log →": the card in the feed).
+- The selected row is the only orange; the way back from 3D or the feed marks it again (`sel`).
+- Ids and numbers are in mono.
 
 ## What is drawn, and how
 

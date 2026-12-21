@@ -22,8 +22,8 @@ import { MONTHS, num } from "@/lib/labels";
 import { useDecisionLog } from "@/lib/useDecisionLog";
 import type { Manifest } from "@/lib/types";
 
-import ViewTabs from "../ViewTabs";
 import { Card, type CardContext } from "./Cards";
+import LogHeader from "./LogHeader";
 import styles from "./log.module.css";
 import ResearchFold from "./ResearchFold";
 
@@ -241,23 +241,16 @@ export default function LogView({
 
   return (
     <div className={styles.page}>
-      <header className={styles.top}>
-        <div className={styles.topInner}>
-          <ViewTabs runId={manifest.run_id} current="log" round={round ?? manifest.rounds[0]} />
-          <div className={styles.heading}>
-            <span className="label">{manifest.run_id}</span>
-            <h1>Beslutningslog</h1>
-          </div>
-          <div className={styles.order} role="group" aria-label="Rækkefølge">
-            <button aria-pressed={order === "newest"} onClick={() => setOrder("newest")}>
-              Nyeste først
-            </button>
-            <button aria-pressed={order === "oldest"} onClick={() => setOrder("oldest")}>
-              Kronologisk
-            </button>
-          </div>
+      <LogHeader manifest={manifest} tab="feed" round={round}>
+        <div className={styles.order} role="group" aria-label="Rækkefølge">
+          <button aria-pressed={order === "newest"} onClick={() => setOrder("newest")}>
+            Nyeste først
+          </button>
+          <button aria-pressed={order === "oldest"} onClick={() => setOrder("oldest")}>
+            Kronologisk
+          </button>
         </div>
-      </header>
+      </LogHeader>
       <div className={styles.layout}>
         {file ? (
           <>

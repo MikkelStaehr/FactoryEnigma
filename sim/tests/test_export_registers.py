@@ -265,6 +265,7 @@ def test_the_export_writes_registers_from_the_runs_own_catalog(
     data = json.loads((tmp_path / "web" / RUN_ID / "registers.json").read_text(encoding="utf-8"))
     assert data["round"] == ROUNDS and data["capex_budget_eur"] > 0
     assert [p["id"] for p in data["catalog"]["pages"]] == ["mine"]
+    assert data["catalog"]["pages_dir"] == f"{RUN_ID}/research_catalog"
     # The run has no prices.yaml of its own: the shared one
     assert [c["id"] for c in data["catalog"]["price_categories"]] == ["pelleting", "coating"]
     assert {o["id"] for o in data["orders"]} >= {"M-CLEAN-1", "U-POWER-1"}

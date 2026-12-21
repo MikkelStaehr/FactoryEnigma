@@ -49,6 +49,7 @@ pnpm --dir web install && pnpm --dir web dev           # open on localhost (othe
 pnpm --dir web lint && pnpm --dir web typecheck && pnpm --dir web test && pnpm --dir web build
 BASE_URL=http://localhost:3000 pnpm --dir web screenshots <run_id> 1,4,10 <out_dir>   # needs pnpm dev
 BASE_URL=http://localhost:3000 PAGE=log pnpm --dir web screenshots <run_id> 4,10 <out_dir>   # the decision log
+BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 <out_dir>      # a register: orders, research, staff
 ```
 
 - `run` and `resume` take `--no-escalation`: the controller's rejection then stands, and the run never waits.
@@ -56,6 +57,7 @@ BASE_URL=http://localhost:3000 PAGE=log pnpm --dir web screenshots <run_id> 4,10
   - prefix the command with `PYTHONUNBUFFERED=1` and send its output to a log;
   - watch the log for `^round `, `^run `, `STYREGRUPPEN` and errors.
 - Runs write to `runs/<run_id>/`, which is gitignored: the month logs are `log/round_XX.md` (Danish), the campaign retros `log/retro_campaign_X.md`, the database rows are in `db/*.jsonl` (the structured decision log in `db/decision_log.jsonl`), and the states are in `state/after_round_XX.json`.
+- The demo run `m19` (19 mock rounds, no cost) lives outside `runs/`; make it again with `uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 19 --seed 1 --max-usd 20 --mock --run-id m19 --runs-dir <dir> --no-escalation`, then `uv run --project sim ubs-sim export-web m19 --runs-dir <dir>`.
 - `--max-usd` on `resume` is the new total cap for the run, not an addition to what it has spent.
 - The round cap is in `agents/src/ubs_agents/config.yaml` (USD 3.50).
 
@@ -78,6 +80,11 @@ BASE_URL=http://localhost:3000 PAGE=log pnpm --dir web screenshots <run_id> 4,10
 - When the simulator changes, campaign 1 must still calibrate: `sim/tests/test_calibration.py`, 3,300 harvested t ±10 % with legacy lines only, and about 20 % of the harvested mass to pelleting.
 
 ## Status (21 December 2026)
+
+- **Registers in the log view (21 December, see web/README.md#the-registers):** tabs "Feed | Bestillinger | Research | Personale".
+  - `export-web` also writes `registers.json` (`sim/src/ubs_sim/export_registers.py`): the orders with dates, status, price, final price and overrun; the staff with monthly cost, cost to date and capex or opex, and the shift crews; the research catalog's pages, the price catalog with the benchmarks, and the UBS answers on prices.
+  - The decision log keeps the controller's open reserves per round (`reserves`), live and in backfill.
+  - Proposal refs with a note after them (`S-OT/P2 (U-EXT-2)`) are looked up by agent and P-number (`resolve_ref`), and the project manager's prompt asks for the bare ref. Run 1 was backfilled again on 21 December (no API calls): its five project-manager rejections with such refs now have their proposal, and its rows have reserves.
 
 - **Run 1** (`20261219-2121-greenfield_start-s1-2390`) is a learning run (v1), stopped after round 10 at a cost of USD 24.61. See RETRO.md. Do not resume it. The next run: see [Next step](#next-step). Its decision log was backfilled on 21 December (`db/decision_log.jsonl`, no API calls); it has no alternatives, key assumptions, look backs or retros, and its disagreements and the controller's approvals are in English.
 - **Built 21 December** (agents, not yet tried against the API; see agents/README.md):
@@ -130,7 +137,7 @@ BASE_URL=http://localhost:3000 PAGE=log pnpm --dir web screenshots <run_id> 4,10
     - a camera that opens on the hall (about 70 % of the free screen), a switch to the whole plot, and a double-click zoom into a zone (Esc goes back).
   - The agents now save the controller's reserve and the free budget after it in each round record (`reserve_eur`, `free_after_reserve_eur`); export-web reads them from there. Run 1 has none, so the GUI shows "–".
   - **The decision log** (`/run/<run_id>/log`, tabs "3D | Log"): a feed of cards per round (newest first or chronological) with the look back, the campaign retro, decisions (alternatives and assumption folded), rejected decisions (dimmed), disagreements as a small debate, the steering committee, and research and sources folded per round; filters for type, agent, process step and free text. The machine card in 3D has a "Historik" section; a card in the log opens its round in 3D with the machine selected.
-- **Tests at the last commit:** sim 184 passed; agents 150 passed, 1 skipped (it needs a database); web 52 passed.
+- **Tests at the last commit:** sim 190 passed; agents 155 passed, 1 skipped (it needs a database); web 64 passed.
 
 ## Open points
 

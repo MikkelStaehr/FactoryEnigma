@@ -372,6 +372,11 @@ def _registers(
     if not prices.exists():
         prices = catalog_dir / export_registers.PRICES_FILE
     own_questions = run_dir / "questions_for_ubs.md"
+    catalog = export_registers.catalog(
+        pages, prices, own_questions if own_questions.exists() else questions
+    )
+    if pages == own:  # shown as the run's own, not as a path on this machine
+        catalog["pages_dir"] = f"{run_id}/research_catalog"
     return {
         "format_version": FORMAT_VERSION,
         "run_id": run_id,
@@ -380,9 +385,7 @@ def _registers(
         "orders": export_registers.orders(state, derive(state, report, last), last),
         "staff": export_registers.staff(state, last),
         "operators": export_registers.operators(state, rounds),
-        "catalog": export_registers.catalog(
-            pages, prices, own_questions if own_questions.exists() else questions
-        ),
+        "catalog": catalog,
     }
 
 

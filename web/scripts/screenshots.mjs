@@ -5,7 +5,10 @@
 //
 // Env: BASE_URL (default http://localhost:3000), CHROME_PATH, WIDTH, HEIGHT, SELECT (an
 // element id to select in every shot), VIEW (plot: the whole plot instead of the hall),
-// PAGE (log: the decision log scrolled to each round, instead of the 3D view).
+// PAGE (log: the decision log scrolled to each round, instead of the 3D view), TAB
+// (orders, research or staff: that register of the log, one shot; the rounds are
+// ignored), QUERY (more of the register's address, e.g. "rejected=1&sort=price"), FULL
+// (1: the whole page, not only the window).
 
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -25,6 +28,9 @@ const height = Number(process.env.HEIGHT ?? 1000);
 const select = process.env.SELECT;
 const view = process.env.VIEW === "plot" ? "plot" : null;
 const log = process.env.PAGE === "log";
+const tab = process.env.TAB;
+const extra = process.env.QUERY ?? "";
+const full = process.env.FULL === "1";
 
 await mkdir(outDir, { recursive: true });
 const browser = await chromium.launch({
@@ -37,6 +43,21 @@ page.on("console", (msg) => {
   if (msg.type() === "error" || msg.type() === "warning") console.log(`[${msg.type()}] ${msg.text()}`);
 });
 page.on("pageerror", (err) => console.log(`[pageerror] ${err.message}`));
+
+if (tab) {
+  const query = new URLSearchParams(extra);
+  query.set("tab", tab);
+  const url = `${base}/run/${encodeURIComponent(runId)}/log?${query}`;
+  await page.goto(url, { waitUntil: "networkidle" });
+  await page.waitForFunction(() => window.__ubsLogReady === true, null, { timeout: 60_000 });
+  await page.waitForTimeout(400);
+  const suffix = extra ? `-${extra.replace(/[^a-z0-9]+/gi, "-")}` : "";
+  const file = path.join(outDir, `${runId}-${tab}${suffix}${full ? "-full" : ""}.png`);
+  await page.screenshot({ path: file, fullPage: full });
+  console.log(file);
+  await browser.close();
+  process.exit(0);
+}
 
 for (const round of roundsArg.split(",").map(Number)) {
   if (log) {
