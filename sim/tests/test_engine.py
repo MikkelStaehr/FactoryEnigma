@@ -425,6 +425,46 @@ def test_cli_prints_a_table_and_writes_json(tmp_path, capsys) -> None:
     assert reports[0]["accepted_decisions"][0]["action"] == "schedule_removal"
 
 
+def test_cli_saves_a_scripted_run_that_export_web_reads(tmp_path, capsys) -> None:
+    decisions = tmp_path / "plan.yaml"
+    decisions.write_text(
+        "1:\n  - {action: schedule_removal, stage: grinding, removal_round: 15}\n",
+        encoding="utf-8",
+    )
+    run_dir = tmp_path / "runs" / "scripted"
+    args = ["run", str(GREENFIELD_PATH), "--rounds", "3", "--decisions", str(decisions)]
+    assert main([*args, "--seed", "1", "--save-run", str(run_dir)]) == 0
+    states = sorted(p.name for p in (run_dir / "state").iterdir())
+    assert states == [f"after_round_{r:02d}.json" for r in (1, 2, 3)]
+    rows = [
+        json.loads(x) for x in (run_dir / "db" / "round_reports.jsonl").read_text().splitlines()
+    ]
+    assert [(r["run_id"], r["round"]) for r in rows] == [
+        ("scripted", 1),
+        ("scripted", 2),
+        ("scripted", 3),
+    ]
+    assert rows[0]["report"]["accepted_decisions"][0]["action"] == "schedule_removal"
+    records = (run_dir / "db" / "rounds.jsonl").read_text().splitlines()
+    assert json.loads(records[0])["mode"] == "scripted"
+    # The same plan and seed give the same states as a plain run.
+    _, plain = run(
+        FactoryState.load(GREENFIELD_PATH),
+        3,
+        1,
+        {1: [{"action": "schedule_removal", "stage": "grinding", "removal_round": 15}]},
+    )
+    assert [r["report"]["campaign_tons_raw"] for r in rows] == [r.campaign_tons_raw for r in plain]
+    out = tmp_path / "web"
+    capsys.readouterr()
+    assert (
+        main(["export-web", "scripted", "--runs-dir", str(tmp_path / "runs"), "--out", str(out)])
+        == 0
+    )
+    assert (out / "scripted" / "round_03.json").exists()
+    assert (out / "scripted" / "registers.json").exists()
+
+
 def test_cli_monte_carlo(capsys) -> None:
     assert main(["run", str(GREENFIELD_PATH), "--rounds", "1", "--runs", "2"]) == 0
     assert "Monte Carlo: 2 runs" in capsys.readouterr().out

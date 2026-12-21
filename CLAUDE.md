@@ -24,6 +24,7 @@ uv run --project agents ruff check agents && uv run --project agents ruff format
 # Simulator alone (no API)
 uv run --project sim ubs-sim run data/greenfield_start.yaml --rounds 14 --seed 1
 uv run --project sim ubs-sim run data/greenfield_start.yaml --rounds 20 --runs 5   # Monte Carlo; 20 rounds = campaign 1's whole year
+uv run --project sim ubs-sim run data/greenfield_start.yaml --rounds 38 --seed 1 --decisions data/plans/run1_continued.yaml --save-run runs/plan-run1-continued   # a scripted plan, then export-web plan-run1-continued
 
 # Agent team. --mock: no API calls, no cost.
 uv run --project agents ubs-agents run data/greenfield_start.yaml --rounds 3 --seed 1 --max-usd 20 --mock
@@ -80,6 +81,8 @@ BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 
 - When the simulator changes, campaign 1 must still calibrate: `sim/tests/test_calibration.py`, 3,300 harvested t ±10 % with legacy lines only, and about 20 % of the harvested mass to pelleting.
 
 ## Status (21 December 2026)
+
+- **Scripted plan (21 December, no API calls):** [data/plans/run1_continued.yaml](data/plans/run1_continued.yaml) plays run 1's decisions in rounds 1-10 and a plan by hand to round 38 (cleaning line 2, packing, palletizing, buffers after every tested step and a raw intake store, more extraction and compressed air). Seed 1: C1 3,202 t (legacy), C2 6,551 t, C3 6,589 t; cost per unit 20.6 / 18.1 / 20.0 EUR; 13.7 million EUR committed, 0.67 million of it price overruns. Cleaning is the bottleneck; pelleting runs at most 38 % with two lines (one would do in this model). New cleaning lines need a raw store (`raw_receipt` to cleaning): the yard feeds only legacy cleaning. `ubs-sim run --save-run` writes a scripted run that `export-web` reads.
 
 - **Research catalog filled (21 December, outside a run, no API calls):** 30 new pages (85 in all) for every step and area: pre-cleaning, optical sorting, calibration, priming, pelleting and coating (Petkus MultiCoater CM, NoroGard R800), packing, palletizing, silos, sampling, laboratory (X-ray, multispectral) and utilities (transformer, heat pumps, compressor, ATEX filter). Every figure is copied from its page; the notes compare with the legacy lines and mark laboratory and pilot scale. Eight older polishing and priming pages were retagged to `grinding` and `priming`.
   - [data/research_catalog/GAPS.md](data/research_catalog/GAPS.md) lists what is still missing per step, and why: industrial pelleting, steeping/priming and grinding of sugar beet seed have no public data.
@@ -142,7 +145,7 @@ BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 
     - a camera that opens on the hall (about 70 % of the free screen), a switch to the whole plot, and a double-click zoom into a zone (Esc goes back).
   - The agents now save the controller's reserve and the free budget after it in each round record (`reserve_eur`, `free_after_reserve_eur`); export-web reads them from there. Run 1 has none, so the GUI shows "–".
   - **The decision log** (`/run/<run_id>/log`, tabs "3D | Log"): a feed of cards per round (newest first or chronological) with the look back, the campaign retro, decisions (alternatives and assumption folded), rejected decisions (dimmed), disagreements as a small debate, the steering committee, and research and sources folded per round; filters for type, agent, process step and free text. The machine card in 3D has a "Historik" section; a card in the log opens its round in 3D with the machine selected.
-- **Tests at the last commit:** sim 190 passed; agents 163 passed, 1 skipped (it needs a database); web 64 passed.
+- **Tests at the last commit:** sim 191 passed; agents 163 passed, 1 skipped (it needs a database); web 64 passed.
 
 ## Open points
 

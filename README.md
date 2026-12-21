@@ -41,6 +41,8 @@ A decisions file maps rounds to actions (see [SPEC.md](SPEC.md#decisions)):
   - {action: set_intake_cutoff, campaign: 1, days_before_end: 30}
 ```
 
+`--save-run runs/<run_id>` writes the run as the agents do (states and round reports), so `ubs-sim export-web <run_id>` shows a scripted plan in the web GUI. [data/plans/run1_continued.yaml](data/plans/run1_continued.yaml) is such a plan: run 1's decisions in rounds 1-10, then a plan by hand that finishes the plant (a free test, no API calls; its header has the commands).
+
 To run the agent team (phase 3, see [agents/README.md](agents/README.md)):
 
 ```bash

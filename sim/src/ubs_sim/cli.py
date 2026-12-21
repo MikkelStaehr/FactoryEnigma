@@ -1,6 +1,8 @@
 """Command line.
 
-* ``ubs-sim run SCENARIO --rounds N [--seed S] [--decisions FILE] [--runs N]``
+* ``ubs-sim run SCENARIO --rounds N [--seed S] [--decisions FILE] [--runs N]
+  [--save-run DIR]``: ``--save-run`` writes the run in the agents' layout (states and
+  round reports), so ``export-web`` can show a scripted plan.
 * ``ubs-sim export-web RUN_ID [--runs-dir runs] [--out web/public/runs]``: a run as JSON
   for the web front end (see ``ubs_sim.export_web``).
 """
@@ -8,13 +10,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 import yaml
 from pydantic import TypeAdapter
 
-from ubs_sim.engine import campaign_results, run, run_many
+from ubs_sim.engine import campaign_results, run, run_many, simulate_round
 from ubs_sim.engine.report import CampaignResult, MonteCarloSummary, RoundReport
 from ubs_sim.engine.runner import Plan
 from ubs_sim.export_web import CATALOG_DIR, QUESTIONS_FILE, export_run
@@ -124,6 +127,36 @@ def export_web(run_dir: Path, out: Path, catalog: Path, questions: Path) -> int:
     return 0
 
 
+def save_run(
+    state: FactoryState, rounds: int, seed: int, plan: Plan, run_dir: Path
+) -> list[RoundReport]:
+    """Play the plan and write the run as the agents do (``state/after_round_XX.json``,
+    ``db/round_reports.jsonl``, ``db/rounds.jsonl`` with mode "scripted"), so
+    ``export-web`` reads it. An earlier run in the directory is replaced."""
+    run_id = run_dir.name
+    for sub in ("state", "db"):
+        (run_dir / sub).mkdir(parents=True, exist_ok=True)
+    for old in (run_dir / "state").glob("after_round_*.json"):
+        old.unlink()
+    reports: list[RoundReport] = []
+    report_rows, round_rows = [], []
+    for _ in range(rounds):
+        if state.game_over:
+            break
+        r = state.current_round
+        state, report = simulate_round(state, plan.get(r, []), seed)
+        reports.append(report)
+        (run_dir / "state" / f"after_round_{r:02d}.json").write_text(
+            state.model_dump_json(), encoding="utf-8"
+        )
+        row = {"run_id": run_id, "round": r, "report": report.model_dump(mode="json")}
+        report_rows.append(json.dumps(row))
+        round_rows.append(json.dumps({"run_id": run_id, "round": r, "mode": "scripted"}))
+    (run_dir / "db" / "round_reports.jsonl").write_text("\n".join(report_rows) + "\n")
+    (run_dir / "db" / "rounds.jsonl").write_text("\n".join(round_rows) + "\n")
+    return reports
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ubs-sim", description="UBS Greenfield Sim")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -134,6 +167,11 @@ def main(argv: list[str] | None = None) -> int:
     run_cmd.add_argument("--decisions", type=Path, help="YAML: round -> list of actions")
     run_cmd.add_argument("--runs", type=int, default=1, help="Monte Carlo runs (seed, seed+1, ...)")
     run_cmd.add_argument("--json", type=Path, help="write the reports (or summary) as JSON")
+    run_cmd.add_argument(
+        "--save-run",
+        type=Path,
+        help="write the run directory (state/, db/) for export-web; one run only",
+    )
     web_cmd = commands.add_parser(
         "export-web", help="export a run's states, reports and month logs for web/"
     )
@@ -168,7 +206,10 @@ def main(argv: list[str] | None = None) -> int:
             args.json.write_text(summary.model_dump_json(indent=2), encoding="utf-8")
         return 0
 
-    _, reports = run(state, args.rounds, args.seed, plan)
+    if args.save_run:
+        reports = save_run(state, args.rounds, args.seed, plan, args.save_run)
+    else:
+        _, reports = run(state, args.rounds, args.seed, plan)
     print(format_table(reports))
     print(format_campaigns(campaign_results(reports)))
     for rep in reports:

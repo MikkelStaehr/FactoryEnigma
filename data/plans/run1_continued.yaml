@@ -1,0 +1,1884 @@
+# Scripted plan: run 1 continued (a free test, no API calls)
+#
+# Rounds 1-10: the decisions run 1 (20261219-2121-greenfield_start-s1-2390) applied, as
+# they were. Rounds 11-38: a plan written by hand on 21 December 2026 to finish the plant
+# within the budget and the deadlines, with machines from the research catalog where it
+# has them (see the specs run 1 added) and generic items marked as estimates.
+#
+# Play it with:
+#   uv run --project sim ubs-sim run data/greenfield_start.yaml --rounds 38 --seed 1 \
+#     --decisions data/plans/run1_continued.yaml --save-run runs/plan-run1-continued
+#   uv run --project sim ubs-sim export-web plan-run1-continued
+
+1:
+- action: schedule_removal
+  stage: cleaning_calibration
+  removal_round: 15
+- action: schedule_removal
+  stage: grinding
+  removal_round: 15
+- action: schedule_removal
+  stage: steeping
+  removal_round: 15
+- action: schedule_removal
+  stage: pelleting
+  removal_round: 15
+2:
+- action: add_machine_spec
+  spec:
+    id: SPEC-SMP-A
+    model: DVB 200 ATEX process sampler + Vario 1G divider
+    manufacturer: Pfeuffer
+    category: sampling
+    power_kw:
+      value: 0.15
+      source: https://www.pfeuffer.com/product/dvb-200-300
+    atex_rating: zone_22
+    width_m:
+      value: 0.6
+      estimate: DVB inlet 200x200 mm plus Vario divider hopper/tray; similar divider model 8 is 0.54x0.54x0.70
+        m. Overall DVB size not published.
+      confidence: low
+      interval:
+      - 0.4
+      - 0.9
+    depth_m:
+      value: 0.6
+      estimate: as width
+      confidence: low
+      interval:
+      - 0.4
+      - 0.9
+    height_m:
+      value: 1.2
+      estimate: sampler on down pipe plus divider below; model 8 divider is 0.70 m high
+      confidence: low
+      interval:
+      - 0.8
+      - 1.8
+    price_eur:
+      value: 15000
+      estimate: No public price (quote only). Comparable process samplers and dividers cost low five figures.
+      confidence: low
+      interval:
+      - 8000.0
+      - 30000.0
+    lead_time_months:
+      value: 2
+      estimate: Pfeuffer catalogue items, German manufacturer; typical 6-10 weeks
+      confidence: low
+      interval:
+      - 1.0
+      - 4.0
+    commissioning_months:
+      value: 1
+      estimate: simple mechanical/electrical unit with control
+      confidence: medium
+      interval:
+      - 1.0
+      - 2.0
+    maintenance_eur_per_year:
+      value: 800
+      estimate: about 5% of price
+      confidence: low
+      interval:
+      - 400.0
+      - 1500.0
+    useful_life_years:
+      value: 15
+      estimate: stainless steel sampling equipment
+      confidence: low
+      interval:
+      - 10.0
+      - 20.0
+    critical: false
+    industry45: []
+- action: add_machine_spec
+  spec:
+    id: SPEC-LAB-VML
+    model: VideometerLab (multispectral imaging, 19 wavelengths)
+    manufacturer: Videometer
+    category: lab_instrument
+    power_kw:
+      value: 0.5
+      estimate: 110-240 VAC instrument; kW not published. Instrument plus workstation PC.
+      confidence: low
+      interval:
+      - 0.2
+      - 0.8
+    atex_rating: none
+    width_m:
+      value: 0.43
+      source: https://shop.videometer.com/products/videometerlab
+    depth_m:
+      value: 0.6
+      source: https://shop.videometer.com/products/videometerlab
+    height_m:
+      value: 0.56
+      source: https://shop.videometer.com/products/videometerlab
+    price_eur:
+      value: 70000
+      estimate: Webshop shows placeholder price, request quote. Estimate for instrument plus software,
+        autofeeder and PC.
+      confidence: low
+      interval:
+      - 45000.0
+      - 120000.0
+    lead_time_months:
+      value: 3
+      source: https://shop.videometer.com/products/videometerlab
+    commissioning_months:
+      value: 1
+      estimate: 3-minute calibration wizard, but model building for beet pellets takes weeks
+      confidence: low
+      interval:
+      - 1.0
+      - 3.0
+    maintenance_eur_per_year:
+      value: 6000
+      estimate: about 8% of price for service and licence
+      confidence: low
+      interval:
+      - 3000.0
+      - 10000.0
+    useful_life_years:
+      value: 10
+      estimate: laboratory instrument, LED sources rated 100,000 h
+      confidence: medium
+      interval:
+      - 8.0
+      - 15.0
+    critical: false
+    industry45:
+    - lot_traceability
+- action: add_machine_spec
+  spec:
+    id: SPEC-EDGE-1
+    model: Line edge gateway with OPC UA and energy meters (per line)
+    manufacturer: Vendor to be selected (Siemens/Beckhoff class)
+    category: other
+    power_kw:
+      value: 0.2
+      estimate: edge PC, switch, meters in one cabinet
+      confidence: low
+      interval:
+      - 0.1
+      - 0.5
+    atex_rating: none
+    width_m:
+      value: 0.8
+      estimate: one control cabinet
+      confidence: medium
+      interval:
+      - 0.6
+      - 1.0
+    depth_m:
+      value: 0.4
+      estimate: one control cabinet
+      confidence: medium
+      interval:
+      - 0.3
+      - 0.6
+    height_m:
+      value: 2.0
+      estimate: one control cabinet
+      confidence: medium
+      interval:
+      - 1.8
+      - 2.2
+    price_eur:
+      value: 15000
+      estimate: edge gateway, network, 5-10 energy meters, scanners for lot ID; no public price
+      confidence: low
+      interval:
+      - 8000.0
+      - 30000.0
+    lead_time_months:
+      value: 2
+      estimate: standard automation components
+      confidence: low
+      interval:
+      - 1.0
+      - 4.0
+    commissioning_months:
+      value: 1
+      estimate: wiring and tag mapping
+      confidence: low
+      interval:
+      - 1.0
+      - 2.0
+    maintenance_eur_per_year:
+      value: 1500
+      estimate: about 10% of price
+      confidence: low
+      interval:
+      - 800.0
+      - 3000.0
+    useful_life_years:
+      value: 10
+      estimate: industrial IT hardware
+      confidence: medium
+      interval:
+      - 7.0
+      - 12.0
+    critical: false
+    industry45:
+    - machine_data
+    - no_manual_entry
+    - lot_traceability
+    - energy_per_ton
+3:
+- action: add_machine_spec
+  spec:
+    id: SPEC-PACK-OMK
+    model: CHRONOS OMK pre-made pouch filler (with weigher, checkweigher integration)
+    manufacturer: Premier Tech Chronos
+    category: process
+    stage: packing
+    capacity_t_per_h:
+      value: 12
+      estimate: '3,000 pouches/h x 4 kg nominal (page: up to 3,000/h, up to 5 kg); real rate limited by
+        feed and checkweigher'
+      confidence: medium
+      interval:
+      - 4.0
+      - 12.0
+    power_kw:
+      value: 4.8
+      source: https://www.ptchronos.com/products/bag-packaging-equipment/open-mouth-bagging-equipment/pouch-filling-machine
+    compressed_air_nm3_per_h:
+      value: 36
+      source: https://www.ptchronos.com/products/bag-packaging-equipment/open-mouth-bagging-equipment/pouch-filling-machine
+    atex_rating: none
+    width_m:
+      value: 1.75
+      source: https://www.ptchronos.com/products/bag-packaging-equipment/open-mouth-bagging-equipment/pouch-filling-machine
+    depth_m:
+      value: 2.0
+      source: https://www.ptchronos.com/products/bag-packaging-equipment/open-mouth-bagging-equipment/pouch-filling-machine
+    height_m:
+      value: 1.955
+      source: https://www.ptchronos.com/products/bag-packaging-equipment/open-mouth-bagging-equipment/pouch-filling-machine
+    price_eur:
+      value: 250000
+      estimate: No public price. Comparable pouch fillers with weigher EUR 150-400k; add checkweigher,
+        coding, infeed
+      confidence: low
+      interval:
+      - 150000.0
+      - 450000.0
+    lead_time_months:
+      value: 5
+      estimate: Typical packaging machine lead time 3-8 months; none published
+      confidence: low
+      interval:
+      - 3.0
+      - 8.0
+    commissioning_months:
+      value: 2
+      source: SPEC.md#machines
+    maintenance_eur_per_year:
+      value: 12500
+      estimate: 5% of price
+      confidence: low
+      interval:
+      - 7500.0
+      - 22000.0
+    useful_life_years:
+      value: 15
+      estimate: Typical packaging machine life
+      confidence: medium
+      interval:
+      - 10.0
+      - 20.0
+    critical: false
+    industry45:
+    - machine_data
+    - no_manual_entry
+    - lot_traceability
+- action: schedule_removal
+  stage: coating
+  removal_round: 19
+- action: schedule_removal
+  stage: packing
+  removal_round: 19
+- action: schedule_removal
+  stage: palletizing
+  removal_round: 19
+4:
+- action: add_machine_spec
+  spec:
+    id: SPEC-GRD-A
+    model: SPFT-0100 continuous friction polisher (used as proxy for beet-seed polisher)
+    manufacturer: MMCTECH
+    category: process
+    stage: grinding
+    capacity_t_per_h:
+      value: 1.65
+      estimate: Datasheet gives 4-5 t/h on sunflower seed (6-7 on beans). Beet seed is lighter and more
+        delicate, so derated to the top of the 1-1.65 t/h plant need (legacy 0.99 raw t/h). Not a datasheet
+        value for beet.
+      confidence: low
+      interval:
+      - 1.0
+      - 3.0
+    power_kw:
+      value: 7.7
+      source: https://mmctech.us/products/continuous-friction-polisher/
+    extraction_m3_per_h:
+      value: 1500
+      estimate: Built-in 2.2 kW aspirator; air flow not on the page. Typical for a 2.2 kW seed aspirator;
+        the external dust filter must be sized by S-OT.
+      confidence: low
+      interval:
+      - 800.0
+      - 3000.0
+    atex_rating: none
+    width_m:
+      value: 0.84
+      source: https://mmctech.us/products/continuous-friction-polisher/
+    depth_m:
+      value: 3.04
+      source: https://mmctech.us/products/continuous-friction-polisher/
+    height_m:
+      value: 2.28
+      source: https://mmctech.us/products/continuous-friction-polisher/
+    price_eur:
+      value: 55000
+      estimate: 'price catalog, grinding: beet-seed polisher machine, about 1.0-1.65 t/h, EUR 55k [25k-110k],
+        low confidence'
+      confidence: low
+      interval:
+      - 25000.0
+      - 110000.0
+    lead_time_months:
+      value: 4
+      estimate: Standard seed-processing machine from a catalog supplier; comparable to the 2-5 month
+        lead times of the other specs in the catalog
+      confidence: low
+      interval:
+      - 2.0
+      - 7.0
+    commissioning_months:
+      value: 1
+      estimate: Single stand-alone machine, aspiration connection and controls only
+      confidence: low
+      interval:
+      - 1.0
+      - 2.0
+    maintenance_eur_per_year:
+      value: 2500
+      estimate: About 4-5% of the machine price for wear parts (flights, drum)
+      confidence: low
+      interval:
+      - 1500.0
+      - 6000.0
+    useful_life_years:
+      value: 15
+      estimate: Typical life of mechanical seed-processing equipment
+      confidence: low
+      interval:
+      - 10.0
+      - 20.0
+    oee:
+      availability:
+        value: 0.95
+        estimate: Simple mechanical machine, few failure modes
+        confidence: low
+        interval:
+        - 0.9
+        - 0.98
+      performance:
+        value: 0.9
+        estimate: Standard assumption for a continuous machine
+        confidence: low
+        interval:
+        - 0.8
+        - 0.95
+      quality:
+        value: 0.99
+        estimate: Standard assumption; polishing damage to germ is controlled by settings
+        confidence: low
+        interval:
+        - 0.97
+        - 1.0
+    critical: false
+    industry45: []
+- action: add_line
+  stage: pelleting
+  line:
+    id: L-PEL-1
+    name: Pelleting line 1
+    operators_per_shift:
+      value: 3
+      estimate: Legacy pelleting has 2 operators/shift (UBS placeholder Q-005). A new line of about 10
+        rotary pans, feeders and dryer needs one more for powder and dryer handling.
+      confidence: low
+      interval:
+      - 2.0
+      - 5.0
+- action: add_line
+  stage: pelleting
+  line:
+    id: L-PEL-2
+    name: Pelleting line 2
+    operators_per_shift:
+      value: 3
+      estimate: Same basis as L-PEL-1.
+      confidence: low
+      interval:
+      - 2.0
+      - 5.0
+- action: add_line
+  stage: steeping
+  line:
+    id: L-STP-1
+    name: Steeping line 1
+    operators_per_shift:
+      value: 1
+      estimate: Legacy steeping has 1 operator/shift (Q-005 placeholder). Tanks, centrifuge and dryer
+        are largely automatic.
+      confidence: low
+      interval:
+      - 1.0
+      - 3.0
+- action: add_machine_spec
+  spec:
+    id: SPEC-PEL-A
+    model: 'Composite pelleting line: about 10-12 rotary pelleting pans (SPH PRM-4200 or Kai Ruote 4RD-1200
+      class) with powder feeders, wet calibration, continuous fluid-bed or belt dryer, dust collector,
+      PLC (vendor to be selected)'
+    manufacturer: To be selected (Seed Processing Holland / SATEC / Cimbria-class integrator)
+    category: process
+    stage: pelleting
+    capacity_t_per_h:
+      value: 1.25
+      estimate: Equals the plan's sizing of 1.25 t/h nameplate per line against legacy 0.99 raw t/h. Simulator
+        rates new lines on current lot mass entering the step (SPEC#flow-and-buffers), which is below
+        raw mass after cleaning and grinding yields, so raw-equivalent rate is higher. Built from about
+        12 pans at about 0.1 raw t/h each (pan batch data, yield 3.0, TKW 40 g). Continuous dryer assumed.
+      confidence: low
+      interval:
+      - 0.8
+      - 1.5
+    power_kw:
+      value: 450
+      estimate: About 10-12 pan units at about 22 kW plus feeders and elevators about 15 kW share, plus
+        dryer fans about 100 kW. Kai Ruote 4RD-1200 (61.65 kW per unit incl. dust collector) is the only
+        kW anchor.
+      confidence: low
+      interval:
+      - 200.0
+      - 800.0
+    heat_kw:
+      value: 550
+      estimate: About 3 t/h pellets losing 12-15% water at about 0.8 kWh/kg evaporation, divided by about
+        60% dryer efficiency.
+      confidence: low
+      interval:
+      - 300.0
+      - 900.0
+    compressed_air_nm3_per_h:
+      value: 150
+      estimate: No datasheet gives air use for pans or dryers. Engineering guess for spray dosing and
+        pneumatic valves.
+      confidence: low
+      interval:
+      - 50.0
+      - 400.0
+    extraction_m3_per_h:
+      value: 25000
+      estimate: Powder dust at about 10-12 pans plus dryer exhaust. Cimbria CC20 needs about 300 m3/h
+        for one small coater; scaled by unit count and powder load.
+      confidence: low
+      interval:
+      - 10000.0
+      - 50000.0
+    atex_rating: zone_22
+    width_m:
+      value: 30
+      estimate: About 12 pans at 5.3 x 4.5 m (4RD-1200 datasheet) in two rows plus feeders and dryer.
+        No datasheet for the whole line.
+      confidence: low
+      interval:
+      - 20.0
+      - 40.0
+    depth_m:
+      value: 15
+      estimate: Same basis as width.
+      confidence: low
+      interval:
+      - 10.0
+      - 20.0
+    height_m:
+      value: 6
+      estimate: 4RD-1200 main unit is 5.0 m high, elevator 4.7-4.9 m. Z-WH clear height is 10 m.
+      confidence: medium
+      interval:
+      - 5.0
+      - 8.0
+    price_eur:
+      value: 3500000
+      estimate: 'Price catalog, pelleting incl. drying: EUR 3.5 M per line of 1-1.5 t/h raw. Used unscaled
+        because capacity matches.'
+      confidence: low
+      interval:
+      - 2000000.0
+      - 6500000.0
+    lead_time_months:
+      value: 10
+      estimate: Engineered-to-order multi-machine line from a European integrator. Comparable lines run
+        6-18 months. No supplier gives a lead time.
+      confidence: low
+      interval:
+      - 6.0
+      - 18.0
+    commissioning_months:
+      value: 3
+      estimate: Multi-unit line with dryer and dust system. Rule of thumb 2-5 months.
+      confidence: low
+      interval:
+      - 2.0
+      - 5.0
+    maintenance_eur_per_year:
+      value: 140000
+      estimate: About 4% of the price per year, for moving machinery with powder and wet service.
+      confidence: low
+      interval:
+      - 70000.0
+      - 280000.0
+    useful_life_years:
+      value: 15
+      estimate: Typical life of seed-processing machinery.
+      confidence: low
+      interval:
+      - 10.0
+      - 20.0
+    oee:
+      availability:
+        value: 0.85
+        estimate: Pelleting and drying are the sensitive step; no vendor figure.
+        confidence: low
+        interval:
+        - 0.75
+        - 0.92
+      performance:
+        value: 0.9
+        estimate: Semi-automated batch operation; no vendor figure.
+        confidence: low
+        interval:
+        - 0.8
+        - 0.95
+      quality:
+        value: 0.98
+        estimate: Re-pelleting of off-size pellets is possible (SPH wet calibration), so little is lost.
+        confidence: low
+        interval:
+        - 0.95
+        - 0.99
+    mtbf_h:
+      value: 400
+      estimate: Many mechanical units in series; consistent with availability 0.85 and MTTR 6 h.
+      confidence: low
+      interval:
+      - 200.0
+      - 800.0
+    mttr_h:
+      value: 6
+      estimate: Pan drive or dryer repair; default order of magnitude.
+      confidence: low
+      interval:
+      - 3.0
+      - 16.0
+    critical: true
+    industry45:
+    - machine_data
+    - lot_traceability
+    - energy_per_ton
+- action: order_machine
+  machine_id: M-PEL-1
+  spec_id: SPEC-PEL-A
+  zone_id: Z-WH
+  line_id: L-PEL-1
+5:
+- action: add_machine_spec
+  spec:
+    id: SPEC-PAL-RPF
+    model: CHRONOS RPF-4111 robotic bag palletizer (with pallet dispenser; inline stretch wrapper as separate
+      unit assumed in price)
+    manufacturer: Premier Tech Chronos (Concetti Lampo as European alternative)
+    category: process
+    stage: palletizing
+    capacity_t_per_h:
+      value: 6
+      estimate: 25 bags/min x 4 kg x 60 = 6 t/h of pellets from datasheet 25 bags/min and team 4 kg sack
+        (Q-013 estimate)
+      confidence: medium
+    power_kw:
+      value: 15
+      estimate: Not on datasheet. FANUC robot cell with conveyors and dispenser; search snippets give
+        6 kW (generic) to 35 kW (Cybernetik rated) for bag palletizer cells; stretch wrapper adds a few
+        kW
+      confidence: low
+      interval:
+      - 6.0
+      - 35.0
+    compressed_air_nm3_per_h:
+      value: 30
+      estimate: 'Not on datasheet. Snippets: 2-10 CFM at 80 psi (Hamer) up to 100 CFM (Cybernetik); chosen
+        between'
+      confidence: low
+      interval:
+      - 4.0
+      - 170.0
+    atex_rating: none
+    width_m:
+      value: 5.8
+      source: https://www.ptchronos.com/products/palletizing/palletizing-robots/high-speed-bag-palletizing-robot
+    depth_m:
+      value: 9.7
+      source: https://www.ptchronos.com/products/palletizing/palletizing-robots/high-speed-bag-palletizing-robot
+    height_m:
+      value: 3.6
+      source: https://www.ptchronos.com/products/palletizing/palletizing-robots/high-speed-bag-palletizing-robot
+    price_eur:
+      value: 200000
+      estimate: 'price catalog, palletizing: robot palletizer cell with inline stretch wrapper, 10-30
+        units/min, one line'
+      confidence: low
+      interval:
+      - 120000.0
+      - 320000.0
+    lead_time_months:
+      value: 5
+      estimate: Comparable to packing machine lead time (SPEC-PACK-OMK 5 months); standard robot cell,
+        no supplier answer exists
+      confidence: low
+      interval:
+      - 3.0
+      - 8.0
+    commissioning_months:
+      value: 2
+      estimate: Standard robot cell commissioning, engineering judgement
+      confidence: low
+      interval:
+      - 1.0
+      - 3.0
+    maintenance_eur_per_year:
+      value: 10000
+      estimate: About 5% of the price per year, engineering judgement
+      confidence: low
+      interval:
+      - 5000.0
+      - 20000.0
+    useful_life_years:
+      value: 15
+      estimate: Typical life of industrial robot palletizing cells
+      confidence: low
+      interval:
+      - 10.0
+      - 20.0
+    mtbf_h:
+      value: 1000
+      estimate: Engineering judgement for a robot cell with conveyors
+      confidence: low
+      interval:
+      - 400.0
+      - 2500.0
+    mttr_h:
+      value: 3
+      estimate: Engineering judgement
+      confidence: low
+      interval:
+      - 1.0
+      - 8.0
+    critical: false
+    industry45:
+    - no_manual_entry
+    - lot_traceability
+    - energy_per_ton
+- action: add_machine_spec
+  spec:
+    id: SPEC-CLN-A
+    model: PETKUS K 531 compact seed cleaner with indent cylinders (incl. elevators, cyclone, hoppers)
+    manufacturer: PETKUS
+    category: process
+    stage: cleaning_calibration
+    capacity_t_per_h:
+      value: 1.1
+      estimate: Petkus K 531 seed rate 2.5 t/h on wheat (0.78 t/m3); beet seed about 0.3 t/m3, volume
+        scaling gives about 1.0, plus judgement
+      confidence: low
+      interval:
+      - 0.6
+      - 1.6
+    power_kw:
+      value: 7
+      estimate: 4 kW drive from Petkus K-series brochure plus about 3 kW for elevators and cyclone
+      confidence: medium
+      interval:
+      - 4.0
+      - 10.0
+    extraction_m3_per_h:
+      value: 10000
+      estimate: K 541 datasheet gives 4,500-5,800 m3/h; K 531 is about 2x wider and 2x capacity
+      confidence: low
+      interval:
+      - 5800.0
+      - 12000.0
+    atex_rating: none
+    width_m:
+      value: 4.845
+      source: https://howto.petkus-group.com/wp-content/uploads/2022/05/E_K-Cleaners_EN-FR_2019-01-15.pdf
+    depth_m:
+      value: 1.972
+      source: https://howto.petkus-group.com/wp-content/uploads/2022/05/E_K-Cleaners_EN-FR_2019-01-15.pdf
+    height_m:
+      value: 2.248
+      source: https://howto.petkus-group.com/wp-content/uploads/2022/05/E_K-Cleaners_EN-FR_2019-01-15.pdf
+    price_eur:
+      value: 450000
+      estimate: 'price catalog, cleaning and calibration: EUR 750k per line, cleaner share with elevators,
+        aspiration and install'
+      confidence: low
+      interval:
+      - 250000.0
+      - 800000.0
+    lead_time_months:
+      value: 4
+      estimate: standard seed-cleaner delivery, comparable machine lines
+      confidence: low
+      interval:
+      - 3.0
+      - 7.0
+    commissioning_months:
+      value: 2
+      estimate: compact machine with elevators and aspiration, no datasheet
+      confidence: low
+      interval:
+      - 1.0
+      - 3.0
+    maintenance_eur_per_year:
+      value: 18000
+      estimate: about 4 % of price
+      confidence: low
+      interval:
+      - 9000.0
+      - 36000.0
+    useful_life_years:
+      value: 20
+      estimate: Cimbria Delta datasheet states 20 years; assumed same class
+      confidence: medium
+      interval:
+      - 15.0
+      - 25.0
+    oee:
+      availability:
+        value: 0.9
+        estimate: typical cleaner
+        confidence: low
+      performance:
+        value: 0.85
+        estimate: beet seed derate and changeovers
+        confidence: low
+      quality:
+        value: 0.99
+        estimate: losses are in step mass yield
+        confidence: low
+    critical: false
+    industry45: []
+- action: add_machine_spec
+  spec:
+    id: SPEC-GRV-A
+    model: Cimbria GA 310 gravity separator (incl. fan, intake dust hopper, elevator, cyclone)
+    manufacturer: Cimbria
+    category: process
+    stage: cleaning_calibration
+    capacity_t_per_h:
+      value: 1.8
+      estimate: 'datasheet: clover 5.0 t/h at 0.82 t/m3; beet seed at about 0.3 t/m3 by volume'
+      confidence: low
+      interval:
+      - 1.0
+      - 2.5
+    power_kw:
+      value: 16.1
+      source: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Gravity_Separator_GA310_Datasheet_EN.pdf
+    extraction_m3_per_h:
+      value: 720
+      source: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Gravity_Separator_GA310_Datasheet_EN.pdf
+    atex_rating: none
+    width_m:
+      value: 3.875
+      source: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Gravity_Separator_GA310_Datasheet_EN.pdf
+    depth_m:
+      value: 2.1
+      source: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Gravity_Separator_GA310_Datasheet_EN.pdf
+    height_m:
+      value: 1.71
+      source: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Gravity_Separator_GA310_Datasheet_EN.pdf
+    price_eur:
+      value: 300000
+      estimate: 'price catalog, cleaning and calibration: EUR 750k per line, gravity separator and its
+        dust and conveying share'
+      confidence: low
+      interval:
+      - 150000.0
+      - 500000.0
+    lead_time_months:
+      value: 4
+      estimate: comparable machines
+      confidence: low
+      interval:
+      - 3.0
+      - 7.0
+    commissioning_months:
+      value: 2
+      estimate: estimate
+      confidence: low
+      interval:
+      - 1.0
+      - 3.0
+    maintenance_eur_per_year:
+      value: 12000
+      estimate: about 4 % of price
+      confidence: low
+      interval:
+      - 6000.0
+      - 24000.0
+    useful_life_years:
+      value: 20
+      estimate: assumed as Cimbria Delta datasheet
+      confidence: low
+      interval:
+      - 15.0
+      - 25.0
+    oee:
+      availability:
+        value: 0.9
+        estimate: typical
+        confidence: low
+      performance:
+        value: 0.85
+        estimate: typical
+        confidence: low
+      quality:
+        value: 0.99
+        estimate: typical
+        confidence: low
+    critical: false
+    industry45: []
+- action: add_line
+  stage: cleaning_calibration
+  line:
+    id: L-CLN-1
+    name: Cleaning line 1
+    operators_per_shift:
+      value: 2
+      estimate: cleaner plus gravity separator; legacy plant uses 2 for the whole step (Q-005 estimate)
+      confidence: low
+- action: add_line
+  stage: cleaning_calibration
+  line:
+    id: L-CLN-2
+    name: Cleaning line 2
+    operators_per_shift:
+      value: 2
+      estimate: as line 1
+      confidence: low
+- action: add_machine_spec
+  spec:
+    id: SPEC-COAT-A
+    model: Cimbria Centricoater CC50 (automatic batch coater)
+    manufacturer: Cimbria
+    category: process
+    stage: coating
+    capacity_t_per_h:
+      value: 4
+      estimate: datasheet 8.5 t/h on wheat; pellets lighter and film coat needs longer cycle, derated
+        about 50 %
+      confidence: low
+      interval:
+      - 2.5
+      - 7.0
+    power_kw:
+      value: 10
+      source: https://www.cimbria.com/content/dam/public/grain-and-protein/cimbria/data-sheets/centricoater/automatic/Centricoater_CC50_Datasheet_EN.pdf
+    compressed_air_nm3_per_h:
+      value: 2
+      source: https://www.cimbria.com/content/dam/public/grain-and-protein/cimbria/data-sheets/centricoater/automatic/Centricoater_CC50_Datasheet_EN.pdf
+    extraction_m3_per_h:
+      value: 300
+      source: https://www.cimbria.com/content/dam/public/grain-and-protein/cimbria/data-sheets/centricoater/automatic/Centricoater_CC50_Datasheet_EN.pdf
+    atex_rating: none
+    width_m:
+      value: 1.6
+      source: https://www.cimbria.com/content/dam/public/grain-and-protein/cimbria/data-sheets/centricoater/automatic/Centricoater_CC50_Datasheet_EN.pdf
+    depth_m:
+      value: 1.0
+      source: https://www.cimbria.com/content/dam/public/grain-and-protein/cimbria/data-sheets/centricoater/automatic/Centricoater_CC50_Datasheet_EN.pdf
+    height_m:
+      value: 2.1
+      source: https://www.cimbria.com/content/dam/public/grain-and-protein/cimbria/data-sheets/centricoater/automatic/Centricoater_CC50_Datasheet_EN.pdf
+    price_eur:
+      value: 180000
+      estimate: 'price catalog, coating: EUR 140k per 1.5-3 t/h coater, scaled up for the larger CC50
+        with dosing pump'
+      confidence: low
+      interval:
+      - 90000.0
+      - 320000.0
+    lead_time_months:
+      value: 3
+      estimate: standard catalog machine made to order in Austria/Czechia
+      confidence: low
+      interval:
+      - 2.0
+      - 5.0
+    commissioning_months:
+      value: 1
+      estimate: plug-and-play, pre-wired and pre-tested per Cimbria brochure
+      confidence: low
+      interval:
+      - 1.0
+      - 2.0
+    maintenance_eur_per_year:
+      value: 7000
+      estimate: about 4 % of price
+      confidence: low
+      interval:
+      - 3500.0
+      - 14000.0
+    useful_life_years:
+      value: 15
+      estimate: coater class
+      confidence: low
+      interval:
+      - 10.0
+      - 20.0
+    oee:
+      availability:
+        value: 0.92
+        estimate: simple batch machine
+        confidence: low
+      performance:
+        value: 0.85
+        estimate: changeovers between recipes
+        confidence: low
+      quality:
+        value: 0.99
+        estimate: typical
+        confidence: low
+    critical: false
+    industry45: []
+- action: add_line
+  stage: coating
+  line:
+    id: L-COAT-1
+    name: Coating line 1
+    operators_per_shift:
+      value: 1
+      estimate: automatic coater with PLC and scale; legacy uses 2 for the step (Q-005 estimate)
+      confidence: low
+- action: add_line
+  stage: coating
+  line:
+    id: L-COAT-2
+    name: Coating line 2
+    operators_per_shift:
+      value: 1
+      estimate: as line 1
+      confidence: low
+6:
+- action: add_machine_spec
+  spec:
+    id: SPEC-STP-A
+    model: 'Custom steeping/priming line: aerated tanks or drums, dewatering, fluid-bed dryer (integrator
+      to be selected)'
+    manufacturer: To be selected (SPH projects / Germains-class integrator)
+    category: process
+    stage: steeping
+    capacity_t_per_h:
+      value: 1.0
+      estimate: 'Steeping handles only the share of lots that need it (working estimate 30% of 6,600 t,
+        about 2,000 raw t, about 0.4 raw t/h average over about 4,900 h). 1.0 raw t/h leaves margin for
+        14-day holds and OEE. No industrial datasheet found: SPH priming units are lab or pilot scale
+        (VLM-4560 10-60 kg per batch).'
+      confidence: low
+      interval:
+      - 0.5
+      - 1.65
+    power_kw:
+      value: 40
+      estimate: Aerated vessels, pumps, dewatering, fluid-bed fan and conveying for about 1 t/h. No datasheet;
+        engineering judgement.
+      confidence: low
+      interval:
+      - 20.0
+      - 80.0
+    heat_kw:
+      value: 250
+      estimate: About 0.3 kg water per kg seed to dry back x 1,000 kg/h x about 0.7 kWh per kg evaporated
+        is about 210 kW, plus water heating. No datasheet.
+      confidence: low
+      interval:
+      - 120.0
+      - 400.0
+    compressed_air_nm3_per_h:
+      value: 50
+      estimate: Valves and aeration control; no datasheet.
+      confidence: low
+      interval:
+      - 20.0
+      - 150.0
+    extraction_m3_per_h:
+      value: 5000
+      estimate: Dryer exhaust and dust at the dry end; no datasheet.
+      confidence: low
+      interval:
+      - 2000.0
+      - 10000.0
+    atex_rating: none
+    width_m:
+      value: 5
+      estimate: Footprint judgement for tanks plus dryer; no datasheet.
+      confidence: low
+      interval:
+      - 3.0
+      - 8.0
+    depth_m:
+      value: 10
+      estimate: Footprint judgement; no datasheet.
+      confidence: low
+      interval:
+      - 6.0
+      - 14.0
+    height_m:
+      value: 5
+      estimate: Tanks and elevator; below the 10 m clear height. No datasheet.
+      confidence: low
+      interval:
+      - 3.0
+      - 8.0
+    price_eur:
+      value: 1100000
+      estimate: 'Price catalog, steeping: 1.1M EUR per line (1-1.65 t/h raw seed), interval 600k-2.0M,
+        low confidence. Same scale, no scaling.'
+      confidence: low
+      interval:
+      - 600000.0
+      - 2000000.0
+    lead_time_months:
+      value: 8
+      estimate: Custom stainless line; comparable to pelleting (10 months) but simpler. No quote.
+      confidence: low
+      interval:
+      - 5.0
+      - 12.0
+    commissioning_months:
+      value: 2
+      estimate: 'Wet process with a priming protocol to validate. SPEC rule: runs only after lead time
+        plus 2 months.'
+      confidence: low
+      interval:
+      - 1.0
+      - 3.0
+    maintenance_eur_per_year:
+      value: 33000
+      estimate: About 3% of price per year.
+      confidence: low
+      interval:
+      - 15000.0
+      - 66000.0
+    useful_life_years:
+      value: 15
+      estimate: Stainless process plant, typical 15 years.
+      confidence: medium
+      interval:
+      - 10.0
+      - 20.0
+    oee:
+      availability:
+        value: 0.9
+        estimate: Simple wet plant; no mtbf data.
+        confidence: low
+        interval:
+        - 0.8
+        - 0.95
+      performance:
+        value: 0.9
+        estimate: Typical OEE assumption.
+        confidence: low
+        interval:
+        - 0.8
+        - 0.95
+      quality:
+        value: 0.98
+        estimate: Typical assumption.
+        confidence: low
+        interval:
+        - 0.95
+        - 0.99
+    critical: false
+    industry45:
+    - energy_per_ton
+- action: add_machine_spec
+  spec:
+    id: SPEC-MES-1
+    model: MES with historian, genealogy and ERP/OPC UA interface (vendor to be selected; software plus
+      2 redundant servers)
+    manufacturer: To be selected (Siemens Opcenter / Rockwell / Proleit class)
+    category: other
+    power_kw:
+      value: 3
+      estimate: two rack servers plus network switch, about 1-1.5 kW each
+      confidence: medium
+      interval:
+      - 2.0
+      - 5.0
+    atex_rating: none
+    width_m:
+      value: 0.8
+      estimate: one 19-inch server rack
+      confidence: medium
+      interval:
+      - 0.6
+      - 1.2
+    depth_m:
+      value: 1.0
+      estimate: one 19-inch server rack
+      confidence: medium
+      interval:
+      - 0.8
+      - 1.2
+    height_m:
+      value: 2.0
+      estimate: 42U server rack
+      confidence: medium
+      interval:
+      - 1.8
+      - 2.2
+    price_eur:
+      value: 300000
+      estimate: team estimate from round 2 (MES near EUR 300k); no price-catalog category for MES, so
+        lowest confidence
+      confidence: low
+      interval:
+      - 250000.0
+      - 900000.0
+    lead_time_months:
+      value: 3
+      estimate: software licences plus servers and integration; judgement
+      confidence: low
+      interval:
+      - 2.0
+      - 6.0
+    commissioning_months:
+      value: 4
+      estimate: interface work to ERP, OPC UA gateways and lot genealogy; judgement
+      confidence: low
+      interval:
+      - 2.0
+      - 8.0
+    maintenance_eur_per_year:
+      value: 45000
+      estimate: about 15% of price per year for licences and support
+      confidence: low
+      interval:
+      - 30000.0
+      - 135000.0
+    useful_life_years:
+      value: 8
+      estimate: software and server life, judgement
+      confidence: medium
+      interval:
+      - 5.0
+      - 10.0
+    critical: false
+    industry45:
+    - machine_data
+    - no_manual_entry
+    - lot_traceability
+    - erp_to_line
+    - energy_per_ton
+- action: order_utility_unit
+  unit:
+    id: U-PWR-1
+    kind: power
+    description: Compact MV/LV station 20/0.4 kV, 1600 kVA (about 1440 kW at pf 0.9), outdoor on plot
+    capacity:
+      value: 1440
+      estimate: 1600 kVA x power factor 0.9; machine demands are in kW
+      confidence: medium
+      interval:
+      - 1360.0
+      - 1520.0
+    price_eur:
+      value: 140000
+      estimate: 'price catalog, utilities: MV/LV transformer station 1.6 MVA, 140,000 EUR per station
+        (ex civil works and grid fee)'
+      confidence: low
+      interval:
+      - 90000.0
+      - 250000.0
+    lead_time_months:
+      value: 9
+      estimate: 'team estimate in Q-015 and plan P2: substation about 9 months, grid connection uncertain'
+      confidence: low
+      interval:
+      - 4.0
+      - 18.0
+    commissioning_months:
+      value: 1
+      estimate: utility units are commissioned on delivery; 1 month placeholder for energising
+      confidence: low
+      interval:
+      - 0.5
+      - 3.0
+    useful_life_years:
+      value: 30
+      estimate: typical life of MV/LV transformers and switchgear
+      confidence: medium
+      interval:
+      - 25.0
+      - 40.0
+    maintenance_eur_per_year:
+      value: 2800
+      estimate: about 2% of price per year
+      confidence: low
+      interval:
+      - 1500.0
+      - 6000.0
+    ordered_round: 6
+8:
+- action: order_machine
+  machine_id: M-PEL-2
+  spec_id: SPEC-PEL-A
+  zone_id: Z-WH
+  line_id: L-PEL-2
+- action: order_utility_unit
+  unit:
+    id: U-HEAT-1
+    kind: heat
+    description: Packaged hot-water boiler plant, 1,500 kW, gas/oil dual-fuel burner, pumps, heat exchanger,
+      controls. Andrews Sykes 1500 kW hire-unit page used as sizing and dimension proxy (about 6.1 x 2.4
+      x 2.9 m, 8.9 t); final supplier open; fuel open (Q-015); sited outside dust zones
+    capacity:
+      value: 1500
+      source: https://www.andrews-sykes.com/boilers/packaged-boilers/1500kw-packaged-boiler/
+    price_eur:
+      value: 180000
+      estimate: Price catalog, utilities, hot water boiler 1.5 MW = 180,000 EUR installed [100,000-320,000],
+        taken unscaled.
+      confidence: low
+      interval:
+      - 100000.0
+      - 320000.0
+    lead_time_months:
+      value: 4
+      estimate: Catalog packaged boiler, usually 2-5 months; the briefing's order-by table assumes 3 months.
+        No manufacturer lead time found.
+      confidence: low
+      interval:
+      - 3.0
+      - 7.0
+    commissioning_months:
+      value: 2
+      source: SPEC.md#machines
+    useful_life_years:
+      value: 20
+      estimate: Typical life of an industrial hot-water boiler; no datasheet figure.
+      confidence: medium
+      interval:
+      - 15.0
+      - 25.0
+    maintenance_eur_per_year:
+      value: 7000
+      estimate: About 4% of price per year for burner service, inspection and water treatment.
+      confidence: low
+      interval:
+      - 4000.0
+      - 12000.0
+    ordered_round: 8
+- action: order_utility_unit
+  unit:
+    id: U-AIR-1
+    kind: compressed_air
+    description: KAESER ASK 40 T rotary screw compressor with integrated refrigeration dryer, 4.06 m3/min
+      at 7.5 bar, 22 kW motor, with receiver
+    capacity:
+      value: 243
+      source: https://www.kerrcompressors.co.uk/wp-content/uploads/2024/11/KERR-KAESER-ASK-Series-P651-23ED-15-20.pdf
+    price_eur:
+      value: 24000
+      estimate: 'Price catalog, utilities, compressed air: 22,000 EUR per about 250 Nm3/h package [14,000-35,000],
+        scaled to 243 m3/h plus receiver and integrated dryer.'
+      confidence: low
+      interval:
+      - 14000.0
+      - 38000.0
+    lead_time_months:
+      value: 2
+      estimate: Standard catalog compressor of a major maker, ex stock to a few weeks; 2 months allows
+        site work.
+      confidence: medium
+      interval:
+      - 1.0
+      - 4.0
+    commissioning_months:
+      value: 2
+      source: SPEC.md#machines
+    useful_life_years:
+      value: 15
+      estimate: Typical life of a screw compressor.
+      confidence: medium
+      interval:
+      - 10.0
+      - 20.0
+    maintenance_eur_per_year:
+      value: 2500
+      estimate: About 10% of price per year for filters, oil and service.
+      confidence: low
+      interval:
+      - 1500.0
+      - 5000.0
+    ordered_round: 8
+- action: order_utility_unit
+  unit:
+    id: U-EXT-1
+    kind: extraction
+    description: 'Dust extraction for M-PEL-1: 2 x Nederman MJC 211/66/48 reverse-jet cartridge collectors
+      (ATEX St1/St2/St3 features, integral fans up to 18.5 kW each), outdoors on plot, rotary valves and
+      explosion protection included'
+    capacity:
+      value: 28000
+      estimate: '2 units x about 14,000 m3/h, read from the Nederman DF-FU28 fan curve for the 18.5 kW
+        integral fan (about 2,800 Pa). 422 m2 filter area gives about 66 m3/h per m2, a normal cartridge
+        loading. Catalog URL: https://www.shopaessolutions.co.uk/media/hexaattachment/products/attachments/DF-FU28_-_Nederman_MJC_Cartridge_Dust_Collector.pdf'
+      confidence: medium
+      interval:
+      - 24000.0
+      - 30000.0
+    price_eur:
+      value: 90000
+      estimate: 'Price catalog, utilities, dust extraction: 45,000 EUR per 20,000 m3/h filter plant [25,000-90,000],
+        scaled to 28,000 m3/h plus about 40% for ATEX vents, isolation and two units.'
+      confidence: low
+      interval:
+      - 50000.0
+      - 170000.0
+    lead_time_months:
+      value: 3
+      estimate: Catalog Nederman units, weeks to a few months; explosion protection and second unit add
+        time.
+      confidence: low
+      interval:
+      - 2.0
+      - 5.0
+    commissioning_months:
+      value: 2
+      source: SPEC.md#machines
+    useful_life_years:
+      value: 15
+      estimate: Typical life of welded-steel filter plant with fans; no datasheet figure.
+      confidence: medium
+      interval:
+      - 10.0
+      - 20.0
+    maintenance_eur_per_year:
+      value: 4500
+      estimate: About 5% of price per year for cartridges, valves and fan service.
+      confidence: low
+      interval:
+      - 2500.0
+      - 9000.0
+    ordered_round: 8
+9:
+- action: order_machine
+  machine_id: M-STP-1
+  spec_id: SPEC-STP-A
+  zone_id: Z-PROD
+  line_id: L-STP-1
+  install_start_round: 17
+- action: add_machine_spec
+  spec:
+    id: SPEC-CLN-B
+    model: Delta 117.1 fine cleaner (recirculating, 18 m2 screens, pre/post aspiration, shaker feeder;
+      incl. elevators/cyclone/hoppers in price)
+    manufacturer: Cimbria
+    category: process
+    stage: cleaning_calibration
+    capacity_t_per_h:
+      value: 2.0
+      estimate: Datasheet lists ryegrass (0.3 t/m3) at 2.5 t/h fine cleaning. Raw beet seed is about 0.25
+        t/m3, so volume scaling gives about 2.1 t/h; 2.0 used.
+      confidence: low
+      interval:
+      - 1.2
+      - 2.6
+    power_kw:
+      value: 15
+      estimate: Datasheet motors sum to about 9.95 kW; about 5 kW added for elevators, rotary valve and
+        conveyors (not on datasheet).
+      confidence: medium
+      interval:
+      - 10.0
+      - 20.0
+    extraction_m3_per_h:
+      value: 3600
+      source: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Fine_Cleaner_117_1_Recirculating_Datasheet_EN.pdf
+    atex_rating: none
+    width_m:
+      value: 2.37
+      source: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Fine_Cleaner_117_1_Recirculating_Datasheet_EN.pdf
+    depth_m:
+      value: 3.888
+      source: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Fine_Cleaner_117_1_Recirculating_Datasheet_EN.pdf
+    height_m:
+      value: 4.475
+      source: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Fine_Cleaner_117_1_Recirculating_Datasheet_EN.pdf
+    price_eur:
+      value: 420000
+      estimate: 'Price catalog, cleaning and calibration: complete line EUR 750k [450k-1.3M] low confidence;
+        cleaner share incl. elevators, cyclone, hoppers, controls; similar to SPEC-CLN-A at EUR 450k.'
+      confidence: low
+      interval:
+      - 250000.0
+      - 700000.0
+    lead_time_months:
+      value: 4
+      estimate: Same as SPEC-CLN-A in the catalog; standard series machine from a European maker.
+      confidence: low
+      interval:
+      - 3.0
+      - 6.0
+    commissioning_months:
+      value: 2
+      estimate: Same as SPEC-CLN-A (deadline table).
+      confidence: medium
+      interval:
+      - 1.0
+      - 3.0
+    maintenance_eur_per_year:
+      value: 12600
+      estimate: About 3% of price.
+      confidence: low
+      interval:
+      - 6000.0
+      - 25000.0
+    useful_life_years:
+      value: 20
+      source: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/Fine_Cleaner_117_1_Recirculating_Datasheet_EN.pdf
+    oee:
+      availability:
+        value: 0.92
+        estimate: Typical for a screen cleaner in 24/7 campaign operation.
+        confidence: low
+        interval:
+        - 0.85
+        - 0.96
+      performance:
+        value: 0.85
+        estimate: Engineering assumption for fine seed; capacity is itself an estimate.
+        confidence: low
+        interval:
+        - 0.7
+        - 0.95
+      quality:
+        value: 0.98
+        estimate: Mechanical loss on cleaning is small.
+        confidence: low
+        interval:
+        - 0.95
+        - 0.99
+    critical: false
+    industry45: []
+- action: order_machine
+  machine_id: M-CLN-1
+  spec_id: SPEC-CLN-B
+  zone_id: Z-PROD
+  line_id: L-CLN-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-GRV-1
+  spec_id: SPEC-GRV-A
+  zone_id: Z-PROD
+  line_id: L-CLN-1
+  install_start_round: 16
+- action: order_utility_unit
+  unit:
+    id: U-PWR-2
+    kind: power
+    description: Compact MV/LV station 20/0.4 kV, 1,600 kVA, outdoor, second station
+    capacity:
+      value: 1440
+      estimate: 1,600 kVA x 0.9, same basis as U-PWR-1
+      confidence: medium
+      interval:
+      - 1280.0
+      - 1520.0
+    price_eur:
+      value: 150000
+      estimate: 'Price catalog, utilities: 1.6 MVA station EUR 140k [90-250k] ex civil works; small uplift
+        for foundation and cabling.'
+      confidence: low
+      interval:
+      - 90000.0
+      - 250000.0
+    lead_time_months:
+      value: 9
+      estimate: Team estimate Q-015 and U-PWR-1 (ordered r6, ready r16).
+      confidence: low
+      interval:
+      - 4.0
+      - 18.0
+    commissioning_months:
+      value: 1
+      estimate: As U-PWR-1.
+      confidence: medium
+      interval:
+      - 1.0
+      - 2.0
+    useful_life_years:
+      value: 30
+      estimate: Typical transformer station life.
+      confidence: medium
+      interval:
+      - 20.0
+      - 40.0
+    maintenance_eur_per_year:
+      value: 3000
+      estimate: About 2% of price.
+      confidence: low
+      interval:
+      - 1500.0
+      - 8000.0
+- action: set_intake_cutoff
+  campaign: 1
+  days_before_end: 45
+10:
+- action: add_line
+  stage: grinding
+  line:
+    id: L-GRD-1
+    name: Grinding line 1
+    operators_per_shift:
+      value: 1
+      estimate: 'UBS question Q-005 team estimate: 1 operator per shift for grinding; no UBS answer yet'
+      confidence: low
+- action: order_machine
+  machine_id: M-GRD-1
+  spec_id: SPEC-GRD-A
+  zone_id: Z-PROD
+  line_id: L-GRD-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-COAT-1
+  spec_id: SPEC-COAT-A
+  zone_id: Z-WH
+  line_id: L-COAT-1
+  install_start_round: 18
+11:
+- action: order_utility_unit
+  unit:
+    id: U-EXT-2
+    kind: extraction
+    description: 'Dust extraction for M-PEL-2 and the other lines: 3 x Nederman MJC 211/66/48 reverse-jet
+      cartridge collectors as U-EXT-1, ATEX explosion protection, outdoors'
+    capacity:
+      value: 42000
+      estimate: '3 units x about 14,000 m3/h, as run 1 read U-EXT-1 from the Nederman DF-FU28 fan curve
+        (18.5 kW fan, about 2,800 Pa). Catalog URL: https://www.shopaessolutions.co.uk/media/hexaattachment/products/attachments/DF-FU28_-_Nederman_MJC_Cartridge_Dust_Collector.pdf'
+      confidence: medium
+      interval:
+      - 36000
+      - 45000
+    price_eur:
+      value: 130000
+      estimate: 'Price catalog, utilities, dust extraction: 45,000 EUR per 20,000 m3/h filter plant [25,000-90,000],
+        scaled to 42,000 m3/h plus about 40 % for ATEX vents and rotary valves.'
+      confidence: low
+      interval:
+      - 75000
+      - 250000
+    lead_time_months:
+      value: 3
+      estimate: 'As U-EXT-1 (run 1): catalog Nederman units, weeks to a few months.'
+      confidence: low
+      interval:
+      - 2
+      - 5
+    useful_life_years:
+      value: 15
+      estimate: 'As U-EXT-1: welded-steel filter plant with fans.'
+      confidence: medium
+      interval:
+      - 10
+      - 20
+- action: order_utility_unit
+  unit:
+    id: U-AIR-2
+    kind: compressed_air
+    description: Atlas Copco GA 22 Full Feature oil-injected screw compressor with integrated dryer, 7.5
+      bar
+    capacity:
+      value: 236
+      source: https://atlascopco.com/content/dam/atlas-copco/local-countries/mexico/compressor-technique/files-and-pdf/GA15-30-Brendola-datasheet-EN-2935081941.pdf
+    price_eur:
+      value: 26000
+      estimate: 'Price catalog, utilities, compressed air: 22,000 EUR per about 250 Nm3/h package [14,000-35,000];
+        a full-feature unit with dryer, slightly above.'
+      confidence: low
+      interval:
+      - 15000
+      - 40000
+    lead_time_months:
+      value: 2
+      estimate: Standard industrial compressor from stock or short lead.
+      confidence: medium
+      interval:
+      - 1
+      - 3
+    useful_life_years:
+      value: 15
+      estimate: Typical screw compressor life.
+      confidence: medium
+      interval:
+      - 10
+      - 20
+12:
+- action: add_line
+  stage: packing
+  line:
+    id: L-PACK-1
+- action: order_machine
+  machine_id: M-PACK-1
+  spec_id: SPEC-PACK-OMK
+  zone_id: Z-WH
+  line_id: L-PACK-1
+- action: add_line
+  stage: palletizing
+  line:
+    id: L-PAL-1
+- action: order_machine
+  machine_id: M-PAL-1
+  spec_id: SPEC-PAL-RPF
+  zone_id: Z-WH
+  line_id: L-PAL-1
+- action: add_buffer
+  buffer:
+    id: BUF-CLN-GRD
+    name: Bin after cleaning (germination hold)
+    kind: bin
+    capacity_t:
+      value: 400
+      estimate: About 14 days of cleaned seed from one cleaning line at about 1.6 t/h raw (germination
+        hold 14 days).
+      confidence: low
+    zone_id: Z-WH
+    from_stage: cleaning_calibration
+    to_stage: grinding
+    price_eur:
+      value: 120000
+      estimate: 'Price catalog, silos and buffers: small hopper-bottom bins 300 EUR per t of capacity
+        [200-450].'
+      confidence: low
+      interval:
+      - 80000
+      - 180000
+    lead_time_months:
+      value: 3
+      estimate: Bolted galvanized bins, delivery and erection.
+      confidence: low
+      interval:
+      - 2
+      - 5
+    useful_life_years:
+      value: 25
+      estimate: Galvanized steel bins.
+      confidence: medium
+      interval:
+      - 20
+      - 30
+- action: add_buffer
+  buffer:
+    id: BUF-GRD
+    name: Bin after grinding (germination hold)
+    kind: bin
+    capacity_t:
+      value: 300
+      estimate: About 14 days of ground seed (germination hold), to steeping or pelleting.
+      confidence: low
+    zone_id: Z-WH
+    from_stage: grinding
+    price_eur:
+      value: 90000
+      estimate: 'Price catalog, silos and buffers: small hopper-bottom bins 300 EUR per t of capacity
+        [200-450].'
+      confidence: low
+      interval:
+      - 60000
+      - 135000
+    lead_time_months:
+      value: 3
+      estimate: Bolted galvanized bins.
+      confidence: low
+      interval:
+      - 2
+      - 5
+    useful_life_years:
+      value: 25
+      estimate: Galvanized steel bins.
+      confidence: medium
+      interval:
+      - 20
+      - 30
+- action: add_buffer
+  buffer:
+    id: BUF-STP-PEL
+    name: Bin after steeping (germination hold)
+    kind: bin
+    capacity_t:
+      value: 100
+      estimate: About 14 days of steeped seed (about 20 % of the lots).
+      confidence: low
+    zone_id: Z-WH
+    from_stage: steeping
+    to_stage: pelleting
+    price_eur:
+      value: 30000
+      estimate: 'Price catalog, silos and buffers: small hopper-bottom bins 300 EUR per t of capacity
+        [200-450].'
+      confidence: low
+      interval:
+      - 20000
+      - 45000
+    lead_time_months:
+      value: 3
+      estimate: Bolted galvanized bins.
+      confidence: low
+      interval:
+      - 2
+      - 5
+    useful_life_years:
+      value: 25
+      estimate: Galvanized steel bins.
+      confidence: medium
+      interval:
+      - 20
+      - 30
+- action: add_buffer
+  buffer:
+    id: BUF-PEL-STORE
+    name: Pellet store before coating (germination hold and year-round coating)
+    kind: silo
+    capacity_t:
+      value: 1500
+      estimate: 'Pellets wait 14 days for the germination test and then for coating, which runs all year:
+        a campaign gives about 5,000 t of pellets.'
+      confidence: low
+    zone_id: Z-WH
+    from_stage: pelleting
+    to_stage: coating
+    price_eur:
+      value: 285000
+      estimate: 'Price catalog, silos and buffers: large steel silos 190 EUR per t of capacity [120-300].'
+      confidence: low
+      interval:
+      - 180000
+      - 450000
+    lead_time_months:
+      value: 4
+      estimate: Galvanized hopper silos (e.g. AGI FRAME FH class), delivery and erection.
+      confidence: low
+      interval:
+      - 3
+      - 6
+    useful_life_years:
+      value: 25
+      estimate: Galvanized steel silos.
+      confidence: medium
+      interval:
+      - 20
+      - 30
+- action: add_buffer
+  buffer:
+    id: BUF-COAT-PACK
+    name: Bin after coating (germination hold)
+    kind: bin
+    capacity_t:
+      value: 500
+      estimate: About 14 days of coated pellets (germination hold) before packing.
+      confidence: low
+    zone_id: Z-WH
+    from_stage: coating
+    to_stage: packing
+    price_eur:
+      value: 150000
+      estimate: 'Price catalog, silos and buffers: small hopper-bottom bins 300 EUR per t of capacity
+        [200-450].'
+      confidence: low
+      interval:
+      - 100000
+      - 225000
+    lead_time_months:
+      value: 3
+      estimate: Bolted galvanized bins.
+      confidence: low
+      interval:
+      - 2
+      - 5
+    useful_life_years:
+      value: 25
+      estimate: Galvanized steel bins.
+      confidence: medium
+      interval:
+      - 20
+      - 30
+- action: add_buffer
+  buffer:
+    id: BUF-RAW
+    name: Raw seed intake store before cleaning
+    kind: warehouse
+    capacity_t:
+      value: 400
+      estimate: New cleaning lines take raw lots from a designed raw store (the yard feeds it as room
+        frees up); about 10 days of one cleaning line.
+      confidence: low
+    zone_id: Z-WH
+    from_stage: raw_receipt
+    to_stage: cleaning_calibration
+    price_eur:
+      value: 120000
+      estimate: 'Price catalog, silos and buffers: small hopper-bottom bins 300 EUR per t of capacity
+        [200-450].'
+      confidence: low
+      interval:
+      - 80000
+      - 180000
+    lead_time_months:
+      value: 3
+      estimate: Bolted galvanized bins or a partitioned store.
+      confidence: low
+      interval:
+      - 2
+      - 5
+    useful_life_years:
+      value: 25
+      estimate: Galvanized steel bins.
+      confidence: medium
+      interval:
+      - 20
+      - 30
+- action: order_machine
+  machine_id: M-CLN-2
+  spec_id: SPEC-CLN-B
+  zone_id: Z-PROD
+  line_id: L-CLN-2
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-GRV-2
+  spec_id: SPEC-GRV-A
+  zone_id: Z-PROD
+  line_id: L-CLN-2
+  install_start_round: 16
