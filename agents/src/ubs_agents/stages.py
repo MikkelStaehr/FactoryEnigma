@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Literal
@@ -176,7 +177,35 @@ def dump_decision(decision: Any) -> dict[str, Any]:
 
 
 def agent_of(ref: str) -> str:
-    return ref.split("/", 1)[0]
+    return ref.split("/", 1)[0].strip()
+
+
+# A proposal ref's agent and number at its start; models now and then add text after it
+# ("S-OT/P2 (U-EXT-2)").
+_REF = re.compile(r"\s*([^/\s]+)\s*/\s*(P\d+)('*)", re.IGNORECASE)
+
+
+def resolve_ref(ref: str, proposals: Mapping[str, Any]) -> str | None:
+    """The key of the proposal a ref names: the ref itself, or the proposal with the same
+    agent and P-number when the model wrote more ("S-OT/P2 (U-EXT-2)" -> "S-OT/P2").
+    None when no proposal matches."""
+    if ref in proposals:
+        return ref
+    match = _REF.match(ref)
+    if match is None:
+        return None
+    agent, number, primes = match.groups()
+    want = (agent.upper(), number.upper(), primes)
+    for key in proposals:
+        found = _REF.fullmatch(key)
+        if found and (found[1].upper(), found[2].upper(), found[3]) == want:
+            return key
+    return None
+
+
+def canonical_ref(ref: str, proposals: Mapping[str, Any]) -> str:
+    """The proposal's key when the ref names one, else the ref as written (a staff id)."""
+    return resolve_ref(ref, proposals) or ref
 
 
 def decision_specs(state: FactoryState, items: list[DecisionItem]) -> dict[str, Any]:
@@ -380,8 +409,10 @@ Questions the team could not answer:
 {questions}
 {look_back}Decide the final decision list, in the order it must be applied (a spec before a machine
 ordered from it, a line before machines on it). For each decision say which proposal refs
-(or staff ids) it comes from. {choices} Reject the proposals you do not take, with a reason. Record
-real disagreements honestly (who argued what, who won, why). List open questions and plan
+(or staff ids) it comes from. Write a ref exactly as listed above, for example `S-OT/P2`,
+with nothing after it: element ids and notes belong in the rationale. {choices} Reject the
+proposals you do not take, with a reason (the same ref format). Record real disagreements
+honestly (who argued what, who won, why). List open questions and plan
 points for the team notebook. {notebook_rule}
 Questions only UBS (the plant's owner) can answer go in `ubs_questions`, each with the
 estimate the team works with until UBS answers; skip those already listed under
@@ -1048,14 +1079,10 @@ class TeamRound:
             meta={"challenged_refs": ranked},
         )
         for reply in sub.replies if sub else []:
+            ref = canonical_ref(reply.proposal_ref, self.work.proposals)
             self.work.discussion.append(
                 DiscussionEntry(
-                    "risk",
-                    self.risk.staff_id,
-                    agent_of(reply.proposal_ref),
-                    reply.proposal_ref,
-                    reply.argument,
-                    reply.stance,
+                    "risk", self.risk.staff_id, agent_of(ref), ref, reply.argument, reply.stance
                 )
             )
 
@@ -1068,8 +1095,11 @@ class TeamRound:
             for c in sub.challenges:
                 if c.to_agent not in known_agents:
                     problems.append(f"{c.to_agent!r} is not a team member")
-                if c.proposal_ref not in self.work.proposals:
+                ref = resolve_ref(c.proposal_ref, self.work.proposals)
+                if ref is None:
                     problems.append(f"{c.proposal_ref!r} is not a proposal ref")
+                else:
+                    c.proposal_ref = ref  # its key, without any text the model added
                 if self.pm_id in (c.to_agent, agent_of(c.proposal_ref)):
                     problems.append(
                         f"{c.proposal_ref}: you cannot challenge your own proposal; challenge "
@@ -1127,10 +1157,9 @@ class TeamRound:
                 meta={"challenged_refs": refs},
             )
             for r in reply.replies if reply else []:
+                ref = canonical_ref(r.proposal_ref, self.work.proposals)
                 self.work.discussion.append(
-                    DiscussionEntry(
-                        "reply", agent_id, self.pm.staff_id, r.proposal_ref, r.argument, r.stance
-                    )
+                    DiscussionEntry("reply", agent_id, self.pm.staff_id, ref, r.argument, r.stance)
                 )
         return True
 
@@ -1257,9 +1286,14 @@ class TeamRound:
                 "the project manager gave no alternatives or no key assumption for "
                 f"decision(s) {', '.join(map(str, missing))}"
             )
+        proposals = self.work.proposals
+        for item in sub.decisions:  # "S-OT/P2 (U-EXT-2)" -> "S-OT/P2"
+            item.proposed_by = [canonical_ref(ref, proposals) for ref in item.proposed_by]
+        for r in sub.rejected:
+            r.proposal_ref = canonical_ref(r.proposal_ref, proposals)
         self.work.submission = sub
         for r in sub.rejected:
-            proposal = self.work.proposals.get(r.proposal_ref)
+            proposal = proposals.get(r.proposal_ref)
             self.work.rejected.append(
                 RejectedItem(
                     "project_manager",

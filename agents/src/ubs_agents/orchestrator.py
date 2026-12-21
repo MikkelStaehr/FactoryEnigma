@@ -19,7 +19,7 @@ from ubs_agents.briefing import briefing, research_sections
 from ubs_agents.budget import BudgetExceeded, BudgetGuard
 from ubs_agents.calls import AgentCaller
 from ubs_agents.config import AgentConfig
-from ubs_agents.estimates import free_budget_eur, open_reserves
+from ubs_agents.estimates import ReserveItem, free_budget_eur, open_reserves
 from ubs_agents.llm.types import AccountBlocked, LLMClient
 from ubs_agents.notebook import update_notebook, with_known_facts
 from ubs_agents.price_catalog import PriceCatalog, catalog_file
@@ -324,6 +324,7 @@ class Orchestrator:
         ubs: list[Any],
         registry: SourceRegistry,
         cost: float,
+        reserves: list[ReserveItem],
     ) -> None:
         data = decision_log.material_dict(material)
         urls = {u for x in data["research"] for u in x["sources"]} | {
@@ -339,6 +340,7 @@ class Orchestrator:
             mode=work.mode,
             mode_reason=work.mode_reason,
             cost_usd=cost,
+            reserves=reserves,
         )
         self.store.add_decision_logs([decision_log.record(run.id, log)])
 
@@ -458,7 +460,8 @@ class Orchestrator:
             ubs_file = str(questions_path.resolve().relative_to(REPO_ROOT))
         except ValueError:
             ubs_file = questions_path.name
-        held = sum(x.reserve_eur for x in open_reserves(new_state, shares))
+        reserves = open_reserves(new_state, shares)
+        held = sum(x.reserve_eur for x in reserves)
         free = free_budget_eur(new_state)
         markdown, entries, decisions, sources = monthlog.render(
             run_id=run.id,
@@ -517,7 +520,7 @@ class Orchestrator:
         self.store.add_decisions(decisions)
         self.store.add_log_entries(entries)
         self.store.add_sources(sources)
-        self._save_decision_log(run, r, work, material, story, ubs, registry, cost)
+        self._save_decision_log(run, r, work, material, story, ubs, registry, cost, reserves)
         if self.on_round:
             self.on_round(
                 RoundSummary(

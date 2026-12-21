@@ -22,6 +22,7 @@ from ubs_agents.retro import cap_points, retro_campaign, retro_rounds, write_ret
 from ubs_agents.roles import Agent
 from ubs_agents.schemas import DecisionSubmission, Notebook, RetroSubmission
 from ubs_agents.sources import SourceRegistry
+from ubs_agents.stages import canonical_ref, resolve_ref
 from ubs_agents.store.jsonstore import JsonStore
 from ubs_agents.ubs_questions import QuestionsFile
 from ubs_sim.enums import StaffRole
@@ -161,6 +162,86 @@ def test_a_round_one_look_back_is_dropped_and_missing_fields_are_noted(tmp_path,
     assert store.list_decision_logs("nf", 1)[0].data["last_round_review"] is None
     log = (tmp_path / "runs" / "nf" / "log" / "round_01.md").read_text()
     assert "the project manager gave no alternatives or no key assumption" in log
+
+
+# ---------------------------------------------------------------------- proposal refs
+
+
+def test_a_ref_with_extra_text_finds_its_proposal() -> None:
+    proposals = {"S-OT/P2": 1, "S-PE/P1": 2, "S-PE/P1'": 3, "S-DATA-1/P1": 4}
+    assert resolve_ref("S-OT/P2", proposals) == "S-OT/P2"
+    assert resolve_ref("S-OT/P2 (U-EXT-2)", proposals) == "S-OT/P2"
+    assert resolve_ref(" s-ot / p2: extraction", proposals) == "S-OT/P2"
+    assert resolve_ref("S-PE/P1 (orders M-CLN-1/2, M-GRV-1/2)", proposals) == "S-PE/P1"
+    assert resolve_ref("S-PE/P1' (again)", proposals) == "S-PE/P1'"
+    assert resolve_ref("S-DATA-1/P1 (hire)", proposals) == "S-DATA-1/P1"
+    assert resolve_ref("S-OT/P12", proposals) is None  # another number
+    assert resolve_ref("S-CTRL/P2", proposals) is None  # another agent
+    assert resolve_ref("S-PM", proposals) is None
+    assert canonical_ref("S-PM", proposals) == "S-PM"  # a staff id stays as written
+    assert canonical_ref("S-OT/P2 (U-EXT-2)", proposals) == "S-OT/P2"
+
+
+def _refs_with_text(request: LLMRequest) -> dict[str, Any]:
+    """Round 2's decision with refs as models sometimes write them: S-PE's order taken
+    with a note after its ref, S-OT's transformer rejected with one."""
+    sub = MockLLM()._default_decision(request)
+    if request.round != 2:
+        return sub
+    kept = [i for i in sub["decisions"] if i["proposed_by"] != ["S-OT/P1"]]
+    for item in kept:
+        item["proposed_by"] = ["S-PE/P1 (orders M-CLEAN-1)"]
+    sub["decisions"] = kept
+    sub["rejected"] = [{"proposal_ref": "S-OT/P1 (U-PWR-1)", "reason": "Later."}]
+    return sub
+
+
+def test_project_manager_refs_with_extra_text_are_looked_up(tmp_path, config) -> None:
+    llm = MockLLM(overrides={(None, None, "decision"): _refs_with_text})
+    orchestrator, store, _ = make_orchestrator(tmp_path, config, llm)
+    orchestrator.start(SCENARIO, rounds=2, seed=1, max_usd=20, run_id="refs")
+    log = DecisionLog.model_validate(store.list_decision_logs("refs", 2)[-1].data)
+    assert {tuple(d.proposed_by) for d in log.decisions} == {("S-PE/P1",)}
+    rejected = next(r for r in log.rejections if r.by == "project_manager")
+    assert rejected.proposed_by == ["S-OT/P1"] and rejected.payload["proposal_ref"] == "S-OT/P1"
+    assert rejected.proposal is not None and rejected.proposal.ref == "S-OT/P1"
+    assert rejected.action == "order_utility_unit"
+
+
+def test_backfill_looks_up_refs_saved_with_extra_text(tmp_path, config) -> None:
+    """Runs saved before the lookup was robust (run 1) have the refs as written."""
+    llm = MockLLM(overrides={(None, None, "decision"): _refs_with_text})
+    orchestrator, store, _ = make_orchestrator(tmp_path, config, llm)
+    orchestrator.start(SCENARIO, rounds=2, seed=1, max_usd=20, run_id="old")
+    rows = tmp_path / "runs" / "old" / "db" / "decisions.jsonl"
+    text = rows.read_text(encoding="utf-8")
+    assert '"S-PE/P1"' in text and '"S-OT/P1"' in text
+    text = text.replace('"S-PE/P1"', '"S-PE/P1 (orders M-CLEAN-1)"')
+    rows.write_text(text.replace('"S-OT/P1"', '"S-OT/P1 (U-PWR-1)"'), encoding="utf-8")
+    rebuilt = {log.round: log for log in backfill(store, "old", tmp_path / "runs")}
+    order = next(d for d in rebuilt[2].decisions if d.action == "order_machine")
+    assert order.proposed_by == ["S-PE/P1"]
+    rejected = next(r for r in rebuilt[2].rejections if r.by == "project_manager")
+    assert rejected.proposed_by == ["S-OT/P1"] and rejected.payload["proposal_ref"] == "S-OT/P1"
+    assert rejected.proposal is not None and rejected.proposal.title
+
+
+# ---------------------------------------------------------------------- reserves
+
+
+def test_the_log_keeps_the_controllers_open_reserves(run19) -> None:
+    _, store, _ = run19
+    rows = {r.round: DecisionLog.model_validate(r.data) for r in store.list_decision_logs("r19")}
+    by_id = {x.id: x for x in rows[2].reserves}
+    machine = by_id["M-CLEAN-1"]
+    assert machine.kind == "machine" and machine.confidence == "medium"
+    assert machine.share == 0.15 and machine.reserve_eur == 850_000 * 0.15
+    assert by_id["U-PWR-1"].kind == "utility"
+    assert rows[1].reserves == []  # nothing ordered yet
+    record = store.get_round("r19", 2)
+    assert sum(x.reserve_eur for x in rows[2].reserves) == pytest.approx(record.reserve_eur)
+    # Released once the price is final (delivery, or readiness for supply units)
+    assert not any(x.id == "M-CLEAN-1" for x in rows[19].reserves)
 
 
 # ---------------------------------------------------------------------- the retro

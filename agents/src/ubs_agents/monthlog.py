@@ -37,6 +37,7 @@ from ubs_agents.stages import (
     RoundWork,
     decision_price,
     dump_decision,
+    resolve_ref,
 )
 from ubs_agents.store.records import (
     DecisionRecord,
@@ -558,7 +559,8 @@ def gather(work: RoundWork, report: RoundReport, state: FactoryState | None = No
     for j, r in enumerate(work.rejected):
         proposal = None
         ref = r.payload.get("proposal_ref") if r.item is None else None
-        if ref and ref in work.proposals:
+        ref = resolve_ref(ref, work.proposals) if ref else None
+        if ref:
             p = work.proposals[ref]
             proposal = {
                 "ref": ref,

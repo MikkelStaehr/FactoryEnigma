@@ -18,6 +18,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter
 
+from ubs_agents.estimates import ReserveItem, open_reserves
 from ubs_agents.monthlog import Material
 from ubs_agents.research_catalog import ResearchCatalog
 from ubs_agents.retro import cap_points, retro_campaign
@@ -30,7 +31,7 @@ from ubs_agents.sources import (
     figures_in_decision,
     normalize,
 )
-from ubs_agents.stages import agent_of, dump_decision
+from ubs_agents.stages import agent_of, canonical_ref, dump_decision, resolve_ref
 from ubs_agents.store.base import Store
 from ubs_agents.store.records import (
     DecisionLogRecord,
@@ -198,6 +199,18 @@ class ReviewEntry(_Row):
     adjust: Text
 
 
+class ReserveEntry(_Row):
+    """A reserve the controller holds at the end of the round for an order at an
+    estimated price (SPEC.md#agent-team), until its price is final."""
+
+    kind: str  # machine, buffer, building or utility
+    id: str
+    price_eur: float
+    confidence: str
+    share: float
+    reserve_eur: float
+
+
 class RetroEntry(_Row):
     campaign: int
     round: int
@@ -225,6 +238,7 @@ class DecisionLog(_Row):
     sources: list[SourceEntry] = []
     ubs_questions: list[UbsQuestionEntry] = []
     retro: RetroEntry | None = None
+    reserves: list[ReserveEntry] = []
 
 
 # ---------------------------------------------------------------------- assembly
@@ -279,11 +293,13 @@ def assemble(
     mode: str | None,
     mode_reason: str | None,
     cost_usd: float | None,
+    reserves: list[ReserveItem] | None = None,
 ) -> DecisionLog:
     """The row from the month log's material (as a dict) and its translations.
 
     ``ubs`` holds the team's questions for UBS as the log wrote them: index (in the
-    material), id, new, and the translated question, estimate and affects.
+    material), id, new, and the translated question, estimate and affects. ``reserves``
+    are the controller's open reserves after the round (``open_reserves`` of its state).
     """
     story = story or {}
     why = {i["index"]: i["text"] for i in story.get("decision_rationales") or []}
@@ -483,6 +499,18 @@ def assemble(
             if retro
             else None
         ),
+        reserves=[reserve_entry(x) for x in reserves or []],
+    )
+
+
+def reserve_entry(item: ReserveItem) -> ReserveEntry:
+    return ReserveEntry(
+        kind=item.kind,
+        id=item.element_id,
+        price_eur=item.price_eur,
+        confidence=item.confidence,
+        share=item.share,
+        reserve_eur=round(item.reserve_eur, 2),
     )
 
 
@@ -807,6 +835,15 @@ def _rebuild(
         }
 
     material: dict[str, Any] = {"decisions": [], "rejections": []}
+    proposals = {
+        f"{call['agent']}/{p.get('id')}": p
+        for call in _calls(messages, "proposals")
+        for p in call["submission"].get("proposals") or []
+    }
+
+    def refs(row: DecisionRecord) -> list[str]:
+        return [canonical_ref(x, proposals) for x in row.proposed_by]
+
     sim_rejected = []
     for row in rows:
         if row.status == "rejected_by_simulator":
@@ -824,25 +861,22 @@ def _rebuild(
                 "seq": row.seq,
                 "action": row.action,
                 "payload": row.payload,
-                "refs": row.proposed_by,
+                "refs": refs(row),
                 "controller": review,
                 "price": _price(row.payload, specs, state),
                 "steering": steering_for(row.payload),
                 **choices(item),
             }
         )
-    proposals = {
-        f"{call['agent']}/{p.get('id')}": p
-        for call in _calls(messages, "proposals")
-        for p in call["submission"].get("proposals") or []
-    }
     for row in rows:
         if not row.status.startswith("rejected_by_") or row.status == "rejected_by_simulator":
             continue
         by = row.status.removeprefix("rejected_by_")
         ref = row.payload.get("proposal_ref")
+        found = resolve_ref(ref, proposals) if by == "project_manager" and ref else None
         proposal = None
-        if by == "project_manager" and ref in proposals:
+        if found is not None:  # "S-OT/P2 (U-EXT-2)" names S-OT/P2
+            ref = found
             p = proposals[ref]
             proposal = {
                 "ref": ref,
@@ -859,8 +893,8 @@ def _rebuild(
                 "action": row.action or "-",
                 "reason": row.reason,
                 "seq": row.seq,
-                "payload": row.payload,
-                "refs": row.proposed_by,
+                "payload": {**row.payload, "proposal_ref": ref} if found else row.payload,
+                "refs": refs(row),
                 "proposal": proposal,
                 "price": _price(row.payload, specs, state) if by != "project_manager" else None,
                 "steering": steering_for(row.payload) if by != "project_manager" else None,
@@ -877,7 +911,7 @@ def _rebuild(
                 "reason": row.reason,
                 "seq": row.seq,
                 "payload": row.payload,
-                "refs": row.proposed_by,
+                "refs": refs(row),
                 "proposal": None,
                 "price": _price(row.payload, specs, state),
                 "steering": steering_for(row.payload),
@@ -1069,6 +1103,11 @@ def backfill(
         except (OSError, ValueError):
             state = None
         msgs = [m for m in messages if m.round == r]
+        shares = run.config.get("estimate_reserve")
+        try:
+            after = store.load_state(run_id, r) if shares else None
+        except (OSError, ValueError):
+            after = None
         material, story = _rebuild(
             run, r, msgs, [d for d in decisions if d.round == r], report, state, run_dir
         )
@@ -1085,6 +1124,7 @@ def backfill(
                 mode=round_row.mode,
                 mode_reason=round_row.mode_reason,
                 cost_usd=round_row.cost_usd,
+                reserves=open_reserves(after, shares) if after is not None and shares else None,
             )
         )
     return logs

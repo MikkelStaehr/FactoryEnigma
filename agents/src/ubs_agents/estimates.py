@@ -48,17 +48,26 @@ class ReserveItem:
     price_eur: float
     confidence: str
     share: float
+    kind: str = ""  # machine, buffer, building or utility (open reserves only)
+    element_id: str = ""
 
     @property
     def reserve_eur(self) -> float:
         return self.price_eur * self.share
 
 
-def price_reserve(ref: str, price: Figure | None, shares: dict[str, float]) -> ReserveItem | None:
+def price_reserve(
+    ref: str,
+    price: Figure | None,
+    shares: dict[str, float],
+    *,
+    kind: str = "",
+    element_id: str = "",
+) -> ReserveItem | None:
     if price is None or price.estimate is None:
         return None
     confidence = price.confidence or DEFAULT_CONFIDENCE
-    return ReserveItem(ref, price.value, confidence, shares[confidence])
+    return ReserveItem(ref, price.value, confidence, shares[confidence], kind, element_id)
 
 
 def open_reserves(state: FactoryState, shares: dict[str, float]) -> list[ReserveItem]:
@@ -72,19 +81,41 @@ def open_reserves(state: FactoryState, shares: dict[str, float]) -> list[Reserve
         spec = specs.get(m.spec_id)
         delivered = m.delivery_round(spec) if spec else None
         if spec is not None and delivered is not None and delivered >= r:
-            found.append(price_reserve(f"machine {m.id}", spec.price_eur, shares))
+            found.append(
+                price_reserve(
+                    f"machine {m.id}", spec.price_eur, shares, kind="machine", element_id=m.id
+                )
+            )
     for b in state.buffers:
         ready = state.buffer_ready_round(b)
         if b.ordered_round is not None and ready is not None and ready >= r:
-            found.append(price_reserve(f"buffer {b.id}", b.price_eur, shares))
+            found.append(
+                price_reserve(f"buffer {b.id}", b.price_eur, shares, kind="buffer", element_id=b.id)
+            )
     for building in state.site.buildings:
         ready = building.ready_round()
         if not building.existing and ready is not None and ready >= r:
-            found.append(price_reserve(f"building {building.id}", building.price_eur, shares))
+            found.append(
+                price_reserve(
+                    f"building {building.id}",
+                    building.price_eur,
+                    shares,
+                    kind="building",
+                    element_id=building.id,
+                )
+            )
     for unit in state.utilities.units:
         ready = state.utility_unit_ready_round(unit.id)
         if unit.ordered_round is not None and ready is not None and ready >= r:
-            found.append(price_reserve(f"utility unit {unit.id}", unit.price_eur, shares))
+            found.append(
+                price_reserve(
+                    f"utility unit {unit.id}",
+                    unit.price_eur,
+                    shares,
+                    kind="utility",
+                    element_id=unit.id,
+                )
+            )
     return [item for item in found if item is not None]
 
 

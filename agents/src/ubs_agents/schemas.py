@@ -191,11 +191,17 @@ class ProposalsSubmission(Submission):
     concerns: list[str] = []
 
 
+REF_RULE = (
+    "Proposal reference exactly as listed, e.g. 'S-OT/P2', with nothing after it "
+    "(element ids and notes belong in the text)"
+)
+
+
 class Challenge(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     to_agent: str = Field(description="Staff id of the agent you challenge")
-    proposal_ref: str = Field(description="Proposal reference, e.g. 'S-PE/P1'")
+    proposal_ref: str = Field(description=REF_RULE)
     question: str
 
 
@@ -207,7 +213,7 @@ class DiscussionSubmission(Submission):
 class Reply(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    proposal_ref: str
+    proposal_ref: str = Field(description=REF_RULE)
     stance: Literal["support", "object", "amend"]
     argument: str
 
@@ -255,7 +261,10 @@ class DecisionItem(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     decision: Decision
-    proposed_by: list[str] = Field(description="Proposal refs or staff ids behind it")
+    proposed_by: list[str] = Field(
+        description="Proposal refs or staff ids behind it, each exactly as listed "
+        "('S-OT/P2', 'S-PM'), with nothing after it"
+    )
     rationale: str
     # Defaults: answers saved before these fields still parse, and a missing one is noted
     # in the round's notes rather than retried.
@@ -274,7 +283,7 @@ class DecisionItem(BaseModel):
 class RejectedProposal(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    proposal_ref: str
+    proposal_ref: str = Field(description=REF_RULE)
     reason: str
 
 
