@@ -1,0 +1,88 @@
+supplier: KPM Analytics (Sensortech Systems, a KPM brand)
+products:
+- model: NIR-7000
+  kind: online NIR moisture analyzer (non-contact)
+  stages:
+  - other
+  figures:
+  - name: moisture accuracy
+    value: 0.1
+    unit: '% moisture (±)'
+    note: subject to application
+  - name: moisture range
+    value: 0.0
+    unit: '%'
+    note: minimum of range 0 to 95%
+  - name: moisture range
+    value: 95.0
+    unit: '%'
+    note: maximum of range 0 to 95%
+  - name: recommended measurement distance
+    value: 0.2
+    unit: m
+    note: minimum of 200-450 mm
+  - name: recommended measurement distance
+    value: 0.45
+    unit: m
+    note: maximum of 200-450 mm
+  - name: calibration codes
+    value: 100.0
+    unit: codes
+    note: ''
+  - name: ambient temperature operating range
+    value: 0.0
+    unit: °C
+    note: minimum; down to -20 °C with heating option, up to 85 °C with cooling option
+  - name: ambient temperature operating range
+    value: 55.0
+    unit: °C
+    note: maximum, standard
+  - name: sensor length
+    value: 0.447
+    unit: m
+    note: ''
+  - name: sensor width
+    value: 0.2159
+    unit: m
+    note: ''
+  - name: sensor height
+    value: 0.2819
+    unit: m
+    note: ''
+  - name: sensor weight
+    value: 9.5
+    unit: kg
+    note: ''
+  - name: power
+    value: 25.0
+    unit: W
+    note: 100-240 VAC, 50/60 Hz; 24 VDC upon request
+  - name: analog outputs
+    value: 4.0
+    unit: isolated 4-20 mA
+    note: up to four per brochure; standard interface Ethernet TCP/IP
+  - name: warranty, parts and labor
+    value: 2.0
+    unit: years
+    note: ''
+  - name: warranty, lamp replacement
+    value: 3.0
+    unit: years
+    note: ''
+notes: 'This is not a seed processing machine. It is an online moisture analyzer (NIR reflectance sensor)
+  for mounting over conveyors, augers or chutes, and it is aimed at building, wood, minerals, chemicals
+  and bio-energy products. It is industrial scale, not laboratory or pilot. The page gives IP65 rating
+  but no ATEX or explosion-protection rating. It gives no price, lead time, capacity or kW for a machine.
+  Optional accessories include IR product temperature sensor, air cooling, snorkel sampler and Cal Check
+  standard. Supplier contact: KPM Analytics (Westborough, MA, USA) and Sensortech Systems Europe (Giessen,
+  Netherlands). The datasheet is dated 2024. Its 4-20 mA output count is stated as up to four in the brochure,
+  and the spec table says standard isolated 4-20 mA outputs. Figures are copied as given; the 4 outputs
+  are from the brochure text.'
+id: kpm-analytics-sensor-nir-7000-7c139171
+url: https://www.sensortechsystems.eu/wp-content/uploads/2024/07/KPM_Sensortech-NIR7000.pdf
+title: null
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 17
+agent_id: S-OT
+pdf: true

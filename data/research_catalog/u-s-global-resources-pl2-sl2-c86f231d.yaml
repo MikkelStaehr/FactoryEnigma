@@ -1,0 +1,705 @@
+supplier: U.S. Global Resources (USGR)
+products:
+- model: PL2 / SL2
+  kind: plant growth / germination cabinet (SL2 is sealed high-humidity version)
+  stages:
+  - lab
+  figures:
+  - name: temperature range, lights off (min)
+    value: 0.0
+    unit: °C
+    note: page gives 0 to +60 °C for PL2 & SL2
+  - name: temperature range, lights off (max)
+    value: 60.0
+    unit: °C
+    note: page gives 0 to +60 °C for PL2 & SL2
+  - name: temperature range, lights on (min)
+    value: 5.0
+    unit: °C
+    note: lights on
+  - name: temperature range, lights on (max)
+    value: 60.0
+    unit: °C
+    note: lights on
+  - name: chamber capacity
+    value: 150.0
+    unit: L
+    note: ''
+  - name: external height
+    value: 1.075
+    unit: m
+    note: ''
+  - name: external width
+    value: 0.635
+    unit: m
+    note: ''
+  - name: external depth
+    value: 0.66
+    unit: m
+    note: ''
+  - name: internal height
+    value: 0.59
+    unit: m
+    note: ''
+  - name: internal width
+    value: 0.51
+    unit: m
+    note: ''
+  - name: internal depth
+    value: 0.49
+    unit: m
+    note: ''
+  - name: shelves supplied
+    value: 4.0
+    unit: pcs
+    note: ''
+  - name: weight
+    value: 100.0
+    unit: kg
+    note: ''
+  - name: power rating
+    value: 900.0
+    unit: W
+    note: ''
+- model: PL3 / SL3
+  kind: plant growth / germination cabinet (SL3 is sealed high-humidity version)
+  stages:
+  - lab
+  figures:
+  - name: chamber capacity
+    value: 320.0
+    unit: L
+    note: ''
+  - name: external height
+    value: 1.745
+    unit: m
+    note: ''
+  - name: external width
+    value: 0.635
+    unit: m
+    note: ''
+  - name: external depth
+    value: 0.66
+    unit: m
+    note: ''
+  - name: internal height
+    value: 1.275
+    unit: m
+    note: ''
+  - name: internal width
+    value: 0.51
+    unit: m
+    note: ''
+  - name: internal depth
+    value: 0.49
+    unit: m
+    note: ''
+  - name: shelves supplied
+    value: 6.0
+    unit: pcs
+    note: ''
+  - name: weight
+    value: 145.0
+    unit: kg
+    note: ''
+  - name: power rating
+    value: 900.0
+    unit: W
+    note: ''
+- model: PL33
+  kind: plant growth / germination cabinet
+  stages:
+  - lab
+  figures:
+  - name: chamber capacity
+    value: 730.0
+    unit: L
+    note: ''
+  - name: external height
+    value: 1.745
+    unit: m
+    note: ''
+  - name: external width
+    value: 1.27
+    unit: m
+    note: ''
+  - name: external depth
+    value: 0.66
+    unit: m
+    note: ''
+  - name: internal height
+    value: 1.275
+    unit: m
+    note: ''
+  - name: internal width
+    value: 1.14
+    unit: m
+    note: ''
+  - name: internal depth
+    value: 0.49
+    unit: m
+    note: ''
+  - name: shelves supplied
+    value: 6.0
+    unit: pcs
+    note: ''
+  - name: weight
+    value: 250.0
+    unit: kg
+    note: ''
+  - name: power rating
+    value: 1250.0
+    unit: W
+    note: ''
+- model: LT601L
+  kind: plant growth / germination cabinet
+  stages:
+  - lab
+  figures:
+  - name: temperature range, lights off (min)
+    value: 0.0
+    unit: °C
+    note: ''
+  - name: temperature range, lights off (max)
+    value: 50.0
+    unit: °C
+    note: ''
+  - name: temperature range, lights on (min)
+    value: 5.0
+    unit: °C
+    note: ''
+  - name: temperature range, lights on (max)
+    value: 50.0
+    unit: °C
+    note: ''
+  - name: chamber capacity
+    value: 600.0
+    unit: L
+    note: ''
+  - name: external height
+    value: 1.98
+    unit: m
+    note: ''
+  - name: external width
+    value: 0.71
+    unit: m
+    note: ''
+  - name: external depth
+    value: 0.8
+    unit: m
+    note: ''
+  - name: internal height
+    value: 1.48
+    unit: m
+    note: ''
+  - name: internal width
+    value: 0.59
+    unit: m
+    note: ''
+  - name: internal depth
+    value: 0.65
+    unit: m
+    note: ''
+  - name: shelves supplied
+    value: 5.0
+    unit: pcs
+    note: ''
+  - name: weight
+    value: 125.0
+    unit: kg
+    note: ''
+  - name: power rating
+    value: 900.0
+    unit: W
+    note: ''
+- model: LT1201L
+  kind: plant growth / germination cabinet
+  stages:
+  - lab
+  figures:
+  - name: chamber capacity
+    value: 1275.0
+    unit: L
+    note: ''
+  - name: external height
+    value: 1.98
+    unit: m
+    note: ''
+  - name: external width
+    value: 1.42
+    unit: m
+    note: ''
+  - name: external depth
+    value: 0.8
+    unit: m
+    note: ''
+  - name: internal height
+    value: 1.48
+    unit: m
+    note: ''
+  - name: internal width
+    value: 1.3
+    unit: m
+    note: ''
+  - name: internal depth
+    value: 0.65
+    unit: m
+    note: ''
+  - name: shelves supplied
+    value: 10.0
+    unit: pcs
+    note: ''
+  - name: weight
+    value: 190.0
+    unit: kg
+    note: ''
+  - name: power rating
+    value: 1700.0
+    unit: W
+    note: ''
+- model: SFC2C/RH
+  kind: humidity cabinet, ultrasonic RH control, directly cooled
+  stages:
+  - lab
+  figures:
+  - name: temperature range (min)
+    value: 5.0
+    unit: °C
+    note: ''
+  - name: temperature range (max)
+    value: 50.0
+    unit: °C
+    note: ''
+  - name: humidity range (min)
+    value: 30.0
+    unit: '% RH'
+    note: at 20 °C operating temperature
+  - name: humidity range (max)
+    value: 98.0
+    unit: '% RH'
+    note: at 20 °C operating temperature
+  - name: chamber capacity
+    value: 150.0
+    unit: L
+    note: ''
+  - name: external height
+    value: 1.075
+    unit: m
+    note: ''
+  - name: external width
+    value: 0.635
+    unit: m
+    note: ''
+  - name: external depth
+    value: 0.66
+    unit: m
+    note: ''
+  - name: internal height
+    value: 0.59
+    unit: m
+    note: ''
+  - name: internal width
+    value: 0.51
+    unit: m
+    note: ''
+  - name: internal depth
+    value: 0.49
+    unit: m
+    note: ''
+  - name: shelves supplied
+    value: 4.0
+    unit: pcs
+    note: ''
+  - name: weight
+    value: 100.0
+    unit: kg
+    note: ''
+  - name: power rating
+    value: 800.0
+    unit: W
+    note: ''
+- model: SFC3C/RH
+  kind: humidity cabinet, ultrasonic RH control, directly cooled
+  stages:
+  - lab
+  figures:
+  - name: temperature range (min)
+    value: 5.0
+    unit: °C
+    note: ''
+  - name: temperature range (max)
+    value: 50.0
+    unit: °C
+    note: ''
+  - name: humidity range (min)
+    value: 30.0
+    unit: '% RH'
+    note: at 20 °C operating temperature
+  - name: humidity range (max)
+    value: 98.0
+    unit: '% RH'
+    note: at 20 °C operating temperature
+  - name: chamber capacity
+    value: 320.0
+    unit: L
+    note: ''
+  - name: external height
+    value: 1.745
+    unit: m
+    note: ''
+  - name: external width
+    value: 0.635
+    unit: m
+    note: ''
+  - name: external depth
+    value: 0.66
+    unit: m
+    note: ''
+  - name: internal height
+    value: 1.275
+    unit: m
+    note: ''
+  - name: internal width
+    value: 0.51
+    unit: m
+    note: ''
+  - name: internal depth
+    value: 0.49
+    unit: m
+    note: ''
+  - name: shelves supplied
+    value: 6.0
+    unit: pcs
+    note: ''
+  - name: weight
+    value: 145.0
+    unit: kg
+    note: ''
+  - name: power rating
+    value: 850.0
+    unit: W
+    note: ''
+- model: LT601/RH
+  kind: humidity cabinet, ultrasonic RH control, directly cooled (unsealed)
+  stages:
+  - lab
+  figures:
+  - name: temperature range (min)
+    value: 5.0
+    unit: °C
+    note: ''
+  - name: temperature range (max)
+    value: 50.0
+    unit: °C
+    note: ''
+  - name: humidity range (min)
+    value: 40.0
+    unit: '% RH'
+    note: at 20 °C operating temperature; page order suggests this pairs with LT models
+  - name: humidity range (max)
+    value: 95.0
+    unit: '% RH'
+    note: at 20 °C operating temperature
+  - name: chamber capacity
+    value: 600.0
+    unit: L
+    note: ''
+  - name: external height
+    value: 1.98
+    unit: m
+    note: ''
+  - name: external width
+    value: 0.71
+    unit: m
+    note: ''
+  - name: external depth
+    value: 0.95
+    unit: m
+    note: ''
+  - name: internal height
+    value: 1.48
+    unit: m
+    note: ''
+  - name: internal width
+    value: 0.59
+    unit: m
+    note: ''
+  - name: internal depth
+    value: 0.65
+    unit: m
+    note: ''
+  - name: shelves supplied
+    value: 5.0
+    unit: pcs
+    note: ''
+  - name: weight
+    value: 125.0
+    unit: kg
+    note: ''
+  - name: power rating
+    value: 600.0
+    unit: W
+    note: ''
+- model: LT1201/RH
+  kind: humidity cabinet, ultrasonic RH control, directly cooled (unsealed)
+  stages:
+  - lab
+  figures:
+  - name: temperature range (min)
+    value: 5.0
+    unit: °C
+    note: ''
+  - name: temperature range (max)
+    value: 50.0
+    unit: °C
+    note: ''
+  - name: humidity range (min)
+    value: 40.0
+    unit: '% RH'
+    note: at 20 °C operating temperature; page order suggests this pairs with LT models
+  - name: humidity range (max)
+    value: 95.0
+    unit: '% RH'
+    note: at 20 °C operating temperature
+  - name: chamber capacity
+    value: 1275.0
+    unit: L
+    note: ''
+  - name: external height
+    value: 1.98
+    unit: m
+    note: ''
+  - name: external width
+    value: 1.42
+    unit: m
+    note: ''
+  - name: external depth
+    value: 0.8
+    unit: m
+    note: ''
+  - name: internal height
+    value: 1.48
+    unit: m
+    note: ''
+  - name: internal width
+    value: 1.3
+    unit: m
+    note: ''
+  - name: internal depth
+    value: 0.65
+    unit: m
+    note: ''
+  - name: shelves supplied
+    value: 10.0
+    unit: pcs
+    note: ''
+  - name: weight
+    value: 190.0
+    unit: kg
+    note: ''
+  - name: power rating
+    value: 1275.0
+    unit: W
+    note: ''
+- model: SFC2
+  kind: humidity cabinet, saturated salt solution control, directly cooled
+  stages:
+  - lab
+  figures:
+  - name: temperature range (min)
+    value: 5.0
+    unit: °C
+    note: ''
+  - name: temperature range (max)
+    value: 60.0
+    unit: °C
+    note: ''
+  - name: humidity range (min)
+    value: 0.0
+    unit: '% RH'
+    note: using appropriate saturated salt solution
+  - name: humidity range (max)
+    value: 98.0
+    unit: '% RH'
+    note: using appropriate saturated salt solution
+  - name: chamber capacity
+    value: 150.0
+    unit: L
+    note: ''
+  - name: external height
+    value: 0.88
+    unit: m
+    note: ''
+  - name: external width
+    value: 0.635
+    unit: m
+    note: ''
+  - name: external depth
+    value: 0.66
+    unit: m
+    note: ''
+  - name: internal height
+    value: 0.59
+    unit: m
+    note: ''
+  - name: internal width
+    value: 0.51
+    unit: m
+    note: ''
+  - name: internal depth
+    value: 0.49
+    unit: m
+    note: ''
+  - name: shelves supplied
+    value: 4.0
+    unit: pcs
+    note: ''
+  - name: weight
+    value: 75.0
+    unit: kg
+    note: ''
+  - name: power rating
+    value: 200.0
+    unit: W
+    note: ''
+- model: SFC3
+  kind: humidity cabinet, saturated salt solution control, directly cooled
+  stages:
+  - lab
+  figures:
+  - name: temperature range (min)
+    value: 5.0
+    unit: °C
+    note: ''
+  - name: temperature range (max)
+    value: 60.0
+    unit: °C
+    note: ''
+  - name: humidity range (min)
+    value: 0.0
+    unit: '% RH'
+    note: using appropriate saturated salt solution
+  - name: humidity range (max)
+    value: 98.0
+    unit: '% RH'
+    note: using appropriate saturated salt solution
+  - name: chamber capacity
+    value: 320.0
+    unit: L
+    note: ''
+  - name: external height
+    value: 1.55
+    unit: m
+    note: ''
+  - name: external width
+    value: 0.635
+    unit: m
+    note: ''
+  - name: external depth
+    value: 0.66
+    unit: m
+    note: ''
+  - name: internal height
+    value: 1.275
+    unit: m
+    note: ''
+  - name: internal width
+    value: 0.51
+    unit: m
+    note: ''
+  - name: internal depth
+    value: 0.49
+    unit: m
+    note: ''
+  - name: shelves supplied
+    value: 6.0
+    unit: pcs
+    note: ''
+  - name: weight
+    value: 120.0
+    unit: kg
+    note: ''
+  - name: power rating
+    value: 250.0
+    unit: W
+    note: ''
+- model: SFC3C
+  kind: humidity cabinet, saturated salt solution control, directly cooled
+  stages:
+  - lab
+  figures:
+  - name: temperature range (min)
+    value: 5.0
+    unit: °C
+    note: ''
+  - name: temperature range (max)
+    value: 60.0
+    unit: °C
+    note: ''
+  - name: humidity range (min)
+    value: 0.0
+    unit: '% RH'
+    note: using appropriate saturated salt solution
+  - name: humidity range (max)
+    value: 98.0
+    unit: '% RH'
+    note: using appropriate saturated salt solution
+  - name: chamber capacity
+    value: 150.0
+    unit: L
+    note: ''
+  - name: external height
+    value: 1.075
+    unit: m
+    note: ''
+  - name: external width
+    value: 0.635
+    unit: m
+    note: ''
+  - name: external depth
+    value: 0.66
+    unit: m
+    note: ''
+  - name: internal height
+    value: 0.59
+    unit: m
+    note: ''
+  - name: internal width
+    value: 0.51
+    unit: m
+    note: ''
+  - name: internal depth
+    value: 0.49
+    unit: m
+    note: ''
+  - name: shelves supplied
+    value: 4.0
+    unit: pcs
+    note: ''
+  - name: weight
+    value: 100.0
+    unit: kg
+    note: ''
+  - name: power rating
+    value: 800.0
+    unit: W
+    note: ''
+notes: 'Laboratory-scale equipment only: plant growth/germination cabinets and humidity cabinets (about
+  150 L to 1275 L chambers), not seed-processing machinery. Relevant to a seed lab/germination test room,
+  not to the 0.5-5 t/h line. No ATEX or hazardous-area rating stated. Not included due to the 12-product
+  limit: SFC30 (salt-solution humidity cabinet, 320 L, 1745 mm external height, 850 W; its other figures
+  are on the page). Gaps: the page''s table layout is garbled, so PL3/SL3 and PL33 temperature ranges
+  are not clearly stated (the page gives them only for PL2/SL2 and LT601L/LT1201L); the humidity control
+  figure for the RH models reads ''Typically ±30% RH'', which is likely a typo and was not copied as a
+  number; the humidity range pairing (30–98% vs 40–95%) for SFC/RH and LT/RH models is inferred from the
+  page''s order. Page says the rooms are ''custom built'' with ±1 °C stability and walk-in/reach-in options,
+  but gives no model sizes or power. Prices are a placeholder (''$0 to $0''); delivery is stated as CIF
+  Europe, 6–8 weeks. Supplier offices listed in Florida and Texas.'
+id: u-s-global-resources-pl2-sl2-c86f231d
+url: https://usgr.com/propagation/seed-germination_cabinets/
+title: Plant Growth / Germination Cabinets
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 8
+agent_id: S-CTRL
+pdf: false

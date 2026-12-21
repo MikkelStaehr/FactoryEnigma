@@ -1,0 +1,47 @@
+supplier: Schaeffler (medias, Schaeffler Group USA)
+products:
+- model: OPTIME-GATEWAY-V2
+  kind: gateway (condition monitoring communication unit)
+  stages:
+  - automation
+  figures:
+  - name: weight
+    value: 0.9
+    unit: kg
+    note: ''
+  - name: length
+    value: 207.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 180.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 77.0
+    unit: mm
+    note: ''
+  - name: ingress protection
+    value: 66.0
+    unit: IP
+    note: IP66 rating
+  - name: power supply
+    value: 100.0
+    unit: V
+    note: wide range 100-250 V, 50/60 Hz (AC); alternative supply 12 VDC
+notes: 'This is a product page for a condition-monitoring gateway (part of OPTIME Solutions), not a seed
+  processing machine. Wirepas radio, cellular (2G/3G/4G), Wi-Fi and LAN; communicates with local access
+  point. Outdoor use: yes; optional external LTE antenna. Explosion protection: none (this variant). Variant
+  data: SIM card included (Y), resale: No, region global-selective. Page gives no power consumption (kW),
+  no price, and no lead time. Additional products and recurring charges per active sensor apply. Related
+  variants listed: OPTIME-GATEWAY-V2-EX-GLB1, OPTIME-GATEWAY-V2-EX-NA, OPTIME-GATEWAY-V2-NOSIM. Not relevant
+  to the seed plant''s process equipment; it is only a plant-monitoring data gateway, so it is not suited
+  to the process lines (seed lines 0.5-5 t/h) and only has value for monitoring the utilities or lines.'
+id: schaeffler-medias-sc-optime-gateway-v2-102c96cb
+url: https://medias.schaeffler.us/en/product/condition-monitoring-solutions/optime/optime-gateway-v2/p/2299581
+title: 'OPTIME-GATEWAY-V2 Gateway: inform yourself & order online on Schaeffler medias'
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 20
+agent_id: S-OT
+pdf: false

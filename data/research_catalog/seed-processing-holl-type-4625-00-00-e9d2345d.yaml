@@ -1,0 +1,44 @@
+supplier: Seed Processing Holland BV
+products:
+- model: Type 4625.00.00
+  kind: polisher/brushing machine (single machine)
+  stages:
+  - cleaning_calibration
+  figures: []
+- model: Type 14000.002.2
+  kind: complete brushing installation (includes seed containers, supporting frame, buffer bin, vibratory
+    feeder, brushing machine)
+  stages:
+  - cleaning_calibration
+  figures: []
+- model: Type 4100.10.00
+  kind: laboratory polisher/brushing machine
+  stages:
+  - lab
+  figures: []
+- model: Type 4600.00.00
+  kind: polisher/brushing machine (laboratory/small scale)
+  stages:
+  - cleaning_calibration
+  figures: []
+- model: Type 5310.00.00
+  kind: laboratory de-awner (de-bearding/polishing)
+  stages:
+  - lab
+  figures: []
+notes: 'This is a product listing page for polishers from Seed Processing Holland BV, as shown on SeedQuest.
+  It gives no technical data: no capacities, kW, dimensions, weights, or prices. The page mentions larger
+  types 4625.10.00 and 4625.20.00 without data. Scale: the 4100.10.00, 4600.00.00 and 5310.00.00 units
+  are laboratory/breeding-station machines; 4625.00.00 and 14000.002.2 are production-type brushing machines
+  for flower, vegetable, field and grass seeds, but no capacity is stated. Uses described: removing hairs,
+  ears and wings, threshing seeds from pods, splitting double seeds, de-bearding carrot/spinach/beet/tomato
+  seed. No ATEX information. Details are on the linked pages (seedprocessing.nl fine cleaning and lab
+  equipment pages), not fetched here. Contact via info@seedprocessing.nl.'
+id: seed-processing-holl-type-4625-00-00-e9d2345d
+url: https://www.seedquest.com/machinery/expo/from/seedprocessingholland/polishers.htm
+title: SeedQuest - Seed Machinery EXPO - Seed Processing Holland BV
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 13
+agent_id: S-PE
+pdf: false

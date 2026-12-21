@@ -1,0 +1,411 @@
+supplier: KAESER KOMPRESSOREN GmbH
+products:
+- model: SK 21
+  kind: rotary screw compressor (single-stage, V-belt drive, 11 kW)
+  stages:
+  - utilities
+  figures:
+  - name: rated motor power
+    value: 11.0
+    unit: kW
+    note: ''
+  - name: FAD, working pressure 7.5 bar
+    value: 1.8
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 8 bar
+  - name: FAD, working pressure 10 bar
+    value: 1.53
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 11 bar
+  - name: FAD, working pressure 13 bar
+    value: 1.14
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 15 bar
+  - name: sound level
+    value: 64.0
+    unit: dB(A)
+    note: at 1 m, free-field
+  - name: width
+    value: 1010.0
+    unit: mm
+    note: ''
+  - name: depth
+    value: 704.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 1200.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 320.0
+    unit: kg
+    note: ''
+- model: SK 24
+  kind: rotary screw compressor (single-stage, V-belt drive, 15 kW)
+  stages:
+  - utilities
+  figures:
+  - name: rated motor power
+    value: 15.0
+    unit: kW
+    note: ''
+  - name: FAD, working pressure 7.5 bar
+    value: 2.2
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 8 bar
+  - name: FAD, working pressure 10 bar
+    value: 1.86
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 11 bar
+  - name: FAD, working pressure 13 bar
+    value: 1.4
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 15 bar
+  - name: sound level
+    value: 65.0
+    unit: dB(A)
+    note: at 1 m, free-field
+  - name: width
+    value: 1010.0
+    unit: mm
+    note: ''
+  - name: depth
+    value: 704.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 1200.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 320.0
+    unit: kg
+    note: ''
+- model: SK 21 T
+  kind: rotary screw compressor with integrated refrigeration dryer (11 kW)
+  stages:
+  - utilities
+  figures:
+  - name: rated motor power
+    value: 11.0
+    unit: kW
+    note: ''
+  - name: FAD, working pressure 7.5 bar
+    value: 1.8
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 8 bar
+  - name: FAD, working pressure 10 bar
+    value: 1.53
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 11 bar
+  - name: FAD, working pressure 13 bar
+    value: 1.14
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 15 bar
+  - name: dryer power consumption
+    value: 0.43
+    unit: kW
+    note: ''
+  - name: sound level
+    value: 64.0
+    unit: dB(A)
+    note: at 1 m, free-field
+  - name: width
+    value: 1335.0
+    unit: mm
+    note: ''
+  - name: depth
+    value: 704.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 1200.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 380.0
+    unit: kg
+    note: ''
+- model: SK 24 T
+  kind: rotary screw compressor with integrated refrigeration dryer (15 kW)
+  stages:
+  - utilities
+  figures:
+  - name: rated motor power
+    value: 15.0
+    unit: kW
+    note: ''
+  - name: FAD, working pressure 7.5 bar
+    value: 2.2
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 8 bar
+  - name: FAD, working pressure 10 bar
+    value: 1.86
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 11 bar
+  - name: FAD, working pressure 13 bar
+    value: 1.4
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 15 bar
+  - name: dryer power consumption
+    value: 0.43
+    unit: kW
+    note: ''
+  - name: sound level
+    value: 65.0
+    unit: dB(A)
+    note: at 1 m, free-field
+  - name: width
+    value: 1335.0
+    unit: mm
+    note: ''
+  - name: depth
+    value: 704.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 1200.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 380.0
+    unit: kg
+    note: ''
+- model: SK 21 SFC
+  kind: variable speed rotary screw compressor (SFC frequency control, 11 kW)
+  stages:
+  - utilities
+  figures:
+  - name: rated motor power
+    value: 11.0
+    unit: kW
+    note: ''
+  - name: FAD range, working pressure 7.5 bar
+    value: 0.51
+    unit: m3/min
+    note: minimum of range; max working pressure 8 bar; maximum of range is 1.95 m3/min
+  - name: FAD range, working pressure 10 bar
+    value: 0.55
+    unit: m3/min
+    note: minimum of range; max working pressure 11 bar; maximum of range is 1.61 m3/min
+  - name: FAD range, working pressure 13 bar
+    value: 0.43
+    unit: m3/min
+    note: minimum of range; max working pressure 15 bar; maximum of range is 1.24 m3/min
+  - name: sound level
+    value: 66.0
+    unit: dB(A)
+    note: at 1 m, free-field
+  - name: width
+    value: 1010.0
+    unit: mm
+    note: ''
+  - name: depth
+    value: 704.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 1200.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 330.0
+    unit: kg
+    note: ''
+- model: SK 21 T SFC
+  kind: variable speed rotary screw compressor with integrated refrigeration dryer (SFC, 11 kW class)
+  stages:
+  - utilities
+  figures:
+  - name: FAD range, working pressure 7.5 bar
+    value: 0.51
+    unit: m3/min
+    note: minimum of range; max working pressure 8 bar; maximum of range is 1.95 m3/min
+  - name: FAD range, working pressure 10 bar
+    value: 0.55
+    unit: m3/min
+    note: minimum of range; max working pressure 11 bar; maximum of range is 1.61 m3/min
+  - name: FAD range, working pressure 13 bar
+    value: 0.43
+    unit: m3/min
+    note: minimum of range; max working pressure 15 bar; maximum of range is 1.24 m3/min
+  - name: dryer power consumption
+    value: 0.43
+    unit: kW
+    note: ''
+  - name: sound level
+    value: 66.0
+    unit: dB(A)
+    note: at 1 m, free-field
+  - name: width
+    value: 1335.0
+    unit: mm
+    note: ''
+  - name: depth
+    value: 704.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 1200.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 390.0
+    unit: kg
+    note: ''
+- model: AIRCENTER 21
+  kind: compressor, refrigeration dryer and 350-litre air receiver in one housing (11 kW)
+  stages:
+  - utilities
+  - storage
+  figures:
+  - name: rated motor power
+    value: 11.0
+    unit: kW
+    note: ''
+  - name: FAD, working pressure 7.5 bar
+    value: 1.8
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 8 bar
+  - name: FAD, working pressure 10 bar
+    value: 1.53
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 11 bar
+  - name: FAD, working pressure 13 bar
+    value: 1.14
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 15 bar
+  - name: dryer power consumption
+    value: 0.43
+    unit: kW
+    note: ''
+  - name: air receiver capacity
+    value: 350.0
+    unit: litre
+    note: ''
+  - name: sound level
+    value: 64.0
+    unit: dB(A)
+    note: at 1 m, free-field
+  - name: width
+    value: 1440.0
+    unit: mm
+    note: ''
+  - name: depth
+    value: 795.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 1827.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 515.0
+    unit: kg
+    note: ''
+- model: AIRCENTER 24
+  kind: compressor, refrigeration dryer and 350-litre air receiver in one housing (15 kW)
+  stages:
+  - utilities
+  - storage
+  figures:
+  - name: rated motor power
+    value: 15.0
+    unit: kW
+    note: ''
+  - name: FAD, working pressure 7.5 bar
+    value: 2.2
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 8 bar
+  - name: FAD, working pressure 10 bar
+    value: 1.86
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 11 bar
+  - name: FAD, working pressure 13 bar
+    value: 1.4
+    unit: m3/min
+    note: FAD to ISO 1217; max working pressure 15 bar
+  - name: dryer power consumption
+    value: 0.43
+    unit: kW
+    note: ''
+  - name: air receiver capacity
+    value: 350.0
+    unit: litre
+    note: ''
+  - name: sound level
+    value: 65.0
+    unit: dB(A)
+    note: at 1 m, free-field
+  - name: width
+    value: 1440.0
+    unit: mm
+    note: ''
+  - name: depth
+    value: 795.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 1827.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 515.0
+    unit: kg
+    note: ''
+- model: AIRCENTER 21 SFC
+  kind: variable speed compressor with refrigeration dryer and air receiver in one housing
+  stages:
+  - utilities
+  - storage
+  figures:
+  - name: FAD range, working pressure 7.5 bar
+    value: 0.51
+    unit: m3/min
+    note: minimum of range; max working pressure 8 bar; maximum of range is 1.95 m3/min
+  - name: FAD range, working pressure 10 bar
+    value: 0.55
+    unit: m3/min
+    note: minimum of range; max working pressure 11 bar; maximum of range is 1.61 m3/min
+  - name: FAD range, working pressure 13 bar
+    value: 0.43
+    unit: m3/min
+    note: minimum of range; max working pressure 15 bar; maximum of range is 1.24 m3/min
+  - name: sound level
+    value: 66.0
+    unit: dB(A)
+    note: at 1 m, free-field
+  - name: width
+    value: 1440.0
+    unit: mm
+    note: ''
+  - name: depth
+    value: 795.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 1827.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 525.0
+    unit: kg
+    note: ''
+notes: Brochure (KAESER SK Series rotary screw compressors, document P-651/10ED.11/08), not a product
+  page with prices. Industrial-scale compressors, 0.43 to 2.20 m3/min FAD at 7.5/10/13 bar working pressure
+  (max 8/11/15 bar). FAD is to ISO 1217:1996 Annex C; sound level to PN8NTC 2.3 at 1 m. Page also gives
+  a KAESER air-treatment chart (filter classes to ISO 8573-1, refrigeration dryer to +3 °C pressure dew
+  point, desiccant dryer to -70 °C) but no ATEX rating, no price, no lead time, no regional availability,
+  and no oil-free or cooling-water data. Dimensions are given in mm as on the page. The FAD ranges for
+  SFC models are the variable-speed operating ranges. Figures are from a 2008-era brochure; check current
+  versions with the supplier. Page does not state the dryer type for SK 21 SFC, so no dryer power is given
+  for it.
+id: kaeser-kompressoren-sk-21-2e34367a
+url: https://www.fornaes.com/media/jvfltcxf/lc475.pdf
+title: null
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 8
+agent_id: S-PE
+pdf: true

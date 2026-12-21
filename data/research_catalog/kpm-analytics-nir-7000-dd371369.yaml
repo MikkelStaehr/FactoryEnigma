@@ -1,0 +1,85 @@
+supplier: KPM Analytics
+products:
+- model: NIR-7000
+  kind: online NIR moisture sensor (in-line analyzer)
+  stages:
+  - automation
+  - sampling
+  figures:
+  - name: moisture accuracy
+    value: 0.1
+    unit: '% moisture (±)'
+    note: subject to application
+  - name: moisture measurement range
+    value: 0.0
+    unit: '% moisture (min)'
+    note: range 0 to 95%
+  - name: moisture measurement range
+    value: 95.0
+    unit: '% moisture (max)'
+    note: range 0 to 95%
+  - name: measurement interval
+    value: 4.0
+    unit: ms
+    note: captures a measurement every four milliseconds
+  - name: rotating filter wheel speed
+    value: 2000.0
+    unit: RPM
+    note: ''
+  - name: recommended measurement distance
+    value: 0.2
+    unit: m
+    note: min, 200-450 mm
+  - name: recommended measurement distance
+    value: 0.45
+    unit: m
+    note: max, 200-450 mm
+  - name: dimensions W x D x H
+    value: 0.2159
+    unit: m
+    note: width
+  - name: dimensions W x D x H
+    value: 0.447
+    unit: m
+    note: depth
+  - name: dimensions W x D x H
+    value: 0.2819
+    unit: m
+    note: height
+  - name: weight
+    value: 9.5
+    unit: kg
+    note: ''
+  - name: power
+    value: 42.0
+    unit: W
+    note: 100-240 VAC, 50/60 Hz; 24 VDC upon request
+  - name: ambient temperature operating range, min
+    value: 0.0
+    unit: °C
+    note: 0 to 55°C; heating option extends down to -20°C
+  - name: ambient temperature operating range, max
+    value: 55.0
+    unit: °C
+    note: up to 85°C with cooling option
+  - name: calibration codes
+    value: 100.0
+    unit: codes
+    note: ''
+notes: 'Industrial-scale product page for an in-line NIR moisture sensor (not a lab or pilot unit). No
+  ATEX rating stated. IP65 powder-coated sheet metal housing. No capacity, price, or lead time given.
+  Mounting options: top or rear mount over belts, augers/screw conveyors, or sight glass windows. Interfaces:
+  standard Ethernet TCP/IP and isolated 4-20 mA; optional EtherIP, EtherCAT, ProfiNet, ProfiBus, Modbus
+  TCP, DeviceNet, OPC-DDE. Warranty 2 years parts/labor, 3 years lamp. Page states -4°F (-20°C) for heating
+  option; that conversion is from the page''s text. Regional availability not stated. Page also mentions
+  a Sensortech NIR-6000 predecessor and accessories (snorkel sampler, IR product temperature sensor, vortex
+  air cooler, cal check standard, external product loss sensor, local display) without figures. The FAQ
+  references MCT460 sensors (a different product) for a 250 mm mounting distance; not included.'
+id: kpm-analytics-nir-7000-dd371369
+url: https://www.kpmanalytics.com/products/moisture-compositional/nir-7000-online-moisture-sensor
+title: NIR-7000 Industrial In-Line NIR Moisture Sensor
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 15
+agent_id: S-OT
+pdf: false

@@ -1,0 +1,184 @@
+supplier: Bühler AG (Optical Sorting Division)
+products:
+- model: SORTEX A1
+  kind: optical sorter (one module)
+  stages:
+  - optical_sorting
+  figures:
+  - name: width
+    value: 1.0
+    unit: m
+    note: 1000 mm as printed
+  - name: depth, doors open
+    value: 2.333
+    unit: m
+    note: 2333 mm as printed
+  - name: depth, doors shut
+    value: 1.708
+    unit: m
+    note: 1708 mm as printed
+  - name: height
+    value: 2.088
+    unit: m
+    note: 2088 mm as printed
+  - name: weight, unpacked
+    value: 500.0
+    unit: kg
+    note: figures vary with machine specification
+  - name: typical air requirement
+    value: 8.0
+    unit: L/s
+    note: 72-102 psi (5-7 bar); varies with contamination level
+  - name: typical power consumption
+    value: 1.5
+    unit: kW
+    note: 200-240 V, 50/60 Hz single phase; varies with machine specification
+- model: SORTEX A2
+  kind: optical sorter (two modules)
+  stages:
+  - optical_sorting
+  figures:
+  - name: width
+    value: 1.788
+    unit: m
+    note: 1788 mm as printed
+  - name: depth, doors open
+    value: 2.333
+    unit: m
+    note: 2333 mm as printed
+  - name: depth, doors shut
+    value: 1.708
+    unit: m
+    note: 1708 mm as printed
+  - name: height
+    value: 2.088
+    unit: m
+    note: 2088 mm as printed
+  - name: weight, unpacked
+    value: 927.0
+    unit: kg
+    note: figures vary with machine specification
+  - name: typical air requirement
+    value: 16.0
+    unit: L/s
+    note: 72-102 psi (5-7 bar); varies with contamination level
+  - name: typical power consumption
+    value: 2.3
+    unit: kW
+    note: 200-240 V, 50/60 Hz single phase; varies with machine specification
+- model: SORTEX A3
+  kind: optical sorter (three modules)
+  stages:
+  - optical_sorting
+  figures:
+  - name: width
+    value: 1.788
+    unit: m
+    note: 1788 mm as printed
+  - name: depth, doors open
+    value: 2.333
+    unit: m
+    note: 2333 mm as printed
+  - name: depth, doors shut
+    value: 1.708
+    unit: m
+    note: 1708 mm as printed
+  - name: height
+    value: 2.088
+    unit: m
+    note: 2088 mm as printed
+  - name: weight, unpacked
+    value: 970.0
+    unit: kg
+    note: figures vary with machine specification
+  - name: typical air requirement
+    value: 24.0
+    unit: L/s
+    note: 72-102 psi (5-7 bar); varies with contamination level
+  - name: typical power consumption
+    value: 3.1
+    unit: kW
+    note: 200-240 V, 50/60 Hz single phase; varies with machine specification
+- model: SORTEX A4
+  kind: optical sorter (four modules)
+  stages:
+  - optical_sorting
+  figures:
+  - name: width
+    value: 2.387
+    unit: m
+    note: 2387 mm as printed
+  - name: depth, doors open
+    value: 2.333
+    unit: m
+    note: 2333 mm as printed
+  - name: depth, doors shut
+    value: 1.708
+    unit: m
+    note: 1708 mm as printed
+  - name: height
+    value: 2.088
+    unit: m
+    note: 2088 mm as printed
+  - name: weight, unpacked
+    value: 1107.0
+    unit: kg
+    note: figures vary with machine specification
+  - name: typical air requirement
+    value: 32.0
+    unit: L/s
+    note: 72-102 psi (5-7 bar); varies with contamination level
+  - name: typical power consumption
+    value: 3.4
+    unit: kW
+    note: 200-240 V, 50/60 Hz single phase; varies with machine specification
+- model: SORTEX A5
+  kind: optical sorter (five modules)
+  stages:
+  - optical_sorting
+  figures:
+  - name: width
+    value: 2.387
+    unit: m
+    note: 2387 mm as printed
+  - name: depth, doors open
+    value: 2.333
+    unit: m
+    note: 2333 mm as printed
+  - name: depth, doors shut
+    value: 1.708
+    unit: m
+    note: 1708 mm as printed
+  - name: height
+    value: 2.088
+    unit: m
+    note: 2088 mm as printed
+  - name: weight, unpacked
+    value: 1150.0
+    unit: kg
+    note: figures vary with machine specification
+  - name: typical air requirement
+    value: 40.0
+    unit: L/s
+    note: 72-102 psi (5-7 bar); varies with contamination level
+  - name: typical power consumption
+    value: 4.5
+    unit: kW
+    note: 200-240 V, 50/60 Hz single phase; varies with machine specification
+notes: 'Brochure (industrial-scale colour/defect optical sorter range), not a lab or pilot unit. The SORTEX
+  A family has four variants (SORTEX A, DualVision, ColorVision InGaAs, MultiVision), 1 to 5 modules,
+  three frame sizes. Page gives no throughput capacity in t/h, no price, no lead time, and no per-variant
+  power or air figures. Options: ATEX certification and remote access are optional; CE is standard on
+  the base models. Lighting: LED standard, InGaAs/IR optional on some variants. Dimensions, air and power
+  are typical values with footnotes that they vary by specification and contamination. Regional availability:
+  contact local Bühler representative (Optical Sorting Division, London; Uzwil, Switzerland). Air figures
+  are given in L/s as printed; no conversion applied. Page 9 has a dimension diagram only; page 10 and
+  11 give service network and TotalCare contracts, no technical figures. Supplier is manufacturer.'
+id: b-hler-ag-optical-so-sortex-a1-a468efda
+url: https://dam.buhlergroup.com/asset/68effbd26bb6424693b14a8bc681323e
+title: null
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 32
+agent_id: S-PE
+pdf: true

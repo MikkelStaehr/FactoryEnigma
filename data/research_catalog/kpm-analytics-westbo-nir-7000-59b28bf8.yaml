@@ -1,0 +1,104 @@
+supplier: KPM Analytics (Westborough, MA, USA)
+products:
+- model: NIR-7000
+  kind: online NIR moisture analyzer (non-contact sensor)
+  stages:
+  - automation
+  figures:
+  - name: moisture accuracy
+    value: 0.1
+    unit: '% moisture'
+    note: ±, subject to application
+  - name: moisture range
+    value: 0.0
+    unit: '% moisture'
+    note: minimum
+  - name: moisture range
+    value: 95.0
+    unit: '% moisture'
+    note: maximum
+  - name: recommended measurement distance
+    value: 0.2
+    unit: m
+    note: minimum (200 mm)
+  - name: recommended measurement distance
+    value: 0.45
+    unit: m
+    note: maximum (450 mm)
+  - name: calibration codes
+    value: 100.0
+    unit: codes
+    note: ''
+  - name: ambient temperature
+    value: 0.0
+    unit: °C
+    note: minimum, standard
+  - name: ambient temperature
+    value: 55.0
+    unit: °C
+    note: maximum, standard
+  - name: ambient temperature, with heating option
+    value: -20.0
+    unit: °C
+    note: minimum
+  - name: ambient temperature, with cooling option
+    value: 85.0
+    unit: °C
+    note: maximum
+  - name: dimensions W x D x H
+    value: 0.2159
+    unit: m
+    note: width (215.9 mm)
+  - name: dimensions W x D x H
+    value: 0.447
+    unit: m
+    note: depth (447.0 mm)
+  - name: dimensions W x D x H
+    value: 0.2819
+    unit: m
+    note: height (281.9 mm)
+  - name: sensor weight
+    value: 9.5
+    unit: kg
+    note: ''
+  - name: power
+    value: 42.0
+    unit: W
+    note: ''
+  - name: input voltage
+    value: 100.0
+    unit: VAC
+    note: minimum, 50/60 Hz; 240 VAC maximum; 24 VDC on request
+  - name: input voltage
+    value: 240.0
+    unit: VAC
+    note: maximum, 50/60 Hz
+  - name: analog outputs
+    value: 4.0
+    unit: 4-20 mA
+    note: up to four, per product text; standard isolated 4-20 mA outputs
+  - name: warranty parts and labor
+    value: 24.0
+    unit: months
+    note: ''
+  - name: warranty lamp replacement
+    value: 36.0
+    unit: months
+    note: ''
+notes: 'Product page for an online moisture analyzer (KPM NIR-7000, next generation of Sensortech NIR-6000),
+  not seed processing equipment. Non-contact NIR sensor mounted over conveyors, augers or behind sight
+  glasses; it measures moisture and can feed 4-20 mA outputs to a PLC for feed-forward/back control. Industrial
+  scale, IP65 rating; no ATEX/explosion-protection rating is stated. Not given: capacity, price, lead
+  time, lamp life, regional availability beyond the US HQ address. Optional accessories listed without
+  data: IR product temperature sensor (240-021A-7000), air cooling (240-010A-7000), snorkel sampler for
+  chutes (250-000A-7000), Cal Check standard (230-000A-S), touch display (210-720A-1-7000). Optional fieldbus
+  interfaces: EtherNet/IP, EtherCAT, PROFINET, PROFIBUS, Modbus TCP, DeviceNet, OPC-DDE. Page is copyright
+  2026, document 05.005.0370.EN.v4.'
+id: kpm-analytics-westbo-nir-7000-59b28bf8
+url: https://cdn.prod.website-files.com/63cf34956bc59159af577c42/69ab10d0fb9b3d660e45d3ce_KPM%20NIR7000%20v4%20English%20(Fibox).pdf
+title: null
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 26
+agent_id: S-OT
+pdf: true

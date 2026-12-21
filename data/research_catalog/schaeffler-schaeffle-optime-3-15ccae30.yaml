@@ -1,0 +1,168 @@
+supplier: Schaeffler (Schaeffler Monitoring Services GmbH / Schaeffler Technologies AG & Co. KG)
+products:
+- model: OPTIME-3
+  kind: wireless vibration and temperature condition monitoring sensor
+  stages:
+  - automation
+  figures:
+  - name: vibration bandwidth
+    value: 3.0
+    unit: kHz
+    note: 10 Hz to 3 kHz
+  - name: vibration bandwidth lower limit
+    value: 10.0
+    unit: Hz
+    note: ''
+  - name: amplitude range
+    value: 2.0
+    unit: g
+    note: selectable ±2/±4/±8/±16 g
+  - name: amplitude range maximum
+    value: 16.0
+    unit: g
+    note: selectable ±2/±4/±8/±16 g
+  - name: temperature trend measurement range
+    value: -40.0
+    unit: °C
+    note: to +85 °C
+  - name: temperature trend measurement range maximum
+    value: 85.0
+    unit: °C
+    note: ''
+  - name: KPI measurement cycle
+    value: 4.0
+    unit: h
+    note: ''
+  - name: time waveform cycle
+    value: 24.0
+    unit: h
+    note: ''
+  - name: calculated battery life
+    value: 5.0
+    unit: years
+    note: at -10 to 50 °C
+  - name: sensor transmission range
+    value: 100.0
+    unit: m
+    note: line of sight
+  - name: operating temperature range
+    value: -40.0
+    unit: °C
+    note: to +85 °C
+  - name: recommended storage temperature
+    value: 0.0
+    unit: °C
+    note: to 30 °C, for optimum battery life
+  - name: typical maximum machine speed
+    value: 3000.0
+    unit: rpm
+    note: motors, generators, fans, pillow block bearings
+- model: OPTIME-5
+  kind: wireless vibration and temperature condition monitoring sensor
+  stages:
+  - automation
+  figures:
+  - name: vibration bandwidth
+    value: 5.0
+    unit: kHz
+    note: 10 Hz to 5 kHz
+  - name: vibration bandwidth lower limit
+    value: 10.0
+    unit: Hz
+    note: ''
+  - name: amplitude range
+    value: 2.0
+    unit: g
+    note: selectable ±2/±4/±8/±16 g
+  - name: amplitude range maximum
+    value: 16.0
+    unit: g
+    note: selectable ±2/±4/±8/±16 g
+  - name: temperature trend measurement range
+    value: -40.0
+    unit: °C
+    note: to +85 °C
+  - name: temperature trend measurement range maximum
+    value: 85.0
+    unit: °C
+    note: ''
+  - name: KPI measurement cycle
+    value: 4.0
+    unit: h
+    note: ''
+  - name: time waveform cycle
+    value: 24.0
+    unit: h
+    note: ''
+  - name: calculated battery life
+    value: 5.0
+    unit: years
+    note: at -10 to 50 °C
+  - name: sensor transmission range
+    value: 100.0
+    unit: m
+    note: line of sight
+  - name: operating temperature range
+    value: -40.0
+    unit: °C
+    note: to +85 °C
+  - name: recommended storage temperature
+    value: 0.0
+    unit: °C
+    note: to 30 °C, for optimum battery life
+  - name: typical maximum machine speed
+    value: 5000.0
+    unit: rpm
+    note: pumps, geared motors, small gearboxes, compressors, HVAC
+- model: OPTIME Gateway
+  kind: wireless sensor gateway to cloud (2G/LTE CAT M1, Wi-Fi, Ethernet)
+  stages:
+  - automation
+  figures:
+  - name: power consumption maximum
+    value: 30.0
+    unit: VA
+    note: ''
+  - name: supply voltage range
+    value: 85.0
+    unit: VAC
+    note: to 264 VAC, 47-440 Hz
+  - name: operating temperature range
+    value: -20.0
+    unit: °C
+    note: to 50 °C
+  - name: storage temperature range
+    value: -40.0
+    unit: °C
+    note: to 85 °C
+  - name: overall height
+    value: 0.2175
+    unit: m
+    note: drawing dimension 217.50 mm
+  - name: overall width
+    value: 0.1675
+    unit: m
+    note: drawing dimension 167.50 mm
+  - name: overall depth
+    value: 0.0811
+    unit: m
+    note: drawing dimension 81.10 mm
+notes: 'This is not seed processing equipment. It is a product specification for Schaeffler OPTIME, a
+  wireless condition monitoring system for rotating machines (vibration and temperature sensors, a gateway,
+  and a cloud digital service). Scale: industrial condition monitoring of drive units; no process capacity
+  data. Relevance to a seed plant: could monitor motors, fans, pumps and gearboxes. Sensors use Wirepas
+  mesh at 2.4 GHz and NFC commissioning. Hazardous area: OPTIME-3 Zone 1 and OPTIME-5 Zone 0, both ''planned
+  for 09/2020'', so not certified as of this document (July 2020); no ATEX certificate is stated. Certification:
+  CE (RED 2014/53/EU) only; other countries per manual. The sensor battery is non-replaceable Li-SOCl2.
+  The page gives no price, lead time, or sensor power draw. Gateway IP 66/67; sensor IP 69K. Gateway dimensions
+  are read from drawing callouts and are approximate in mapping. Sensor drawing callouts (30.64, 16.00,
+  90.04, 32.58 mm) are not assigned to axes, so they are omitted. Document dated July 2020, Version 2;
+  the regional availability of the product is not stated.'
+id: schaeffler-schaeffle-optime-3-15ccae30
+url: https://meggroup.com.au/wp-content/uploads/sites/2/2022/05/OPTIME-specifications.pdf
+title: null
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 17
+agent_id: S-OT
+pdf: true

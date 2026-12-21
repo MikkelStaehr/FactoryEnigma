@@ -1,0 +1,133 @@
+supplier: Videometer A/S (Herlev, Denmark)
+products:
+- model: VideometerLab 4
+  kind: spectral imaging instrument (laboratory benchtop)
+  stages:
+  - lab
+  figures:
+  - name: light sources
+    value: 19.0
+    unit: LED sources
+    note: high power LEDs, 365 nm to 970 nm; one optional external light source
+  - name: image size
+    value: 4096.0
+    unit: pixels (horizontal)
+    note: 4096 x 3000 pixels
+  - name: image size, vertical
+    value: 3000.0
+    unit: pixels
+    note: ''
+  - name: resolution
+    value: 30.0
+    unit: µm/pixel
+    note: ''
+  - name: sample free height, max
+    value: 90.0
+    unit: mm
+    note: ''
+  - name: field of view
+    value: 0.09
+    unit: m
+    note: 90 x 123 mm; this is the 90 mm side
+  - name: field of view, long side
+    value: 0.123
+    unit: m
+    note: ''
+  - name: time of complete analysis
+    value: 5.0
+    unit: s/sample
+    note: range 5-10 s per sample
+  - name: time of complete analysis, max
+    value: 10.0
+    unit: s/sample
+    note: ''
+  - name: calibration wizard duration
+    value: 3.0
+    unit: min
+    note: ''
+  - name: instrument height
+    value: 0.46
+    unit: m
+    note: range 460-560 mm
+  - name: instrument height, max
+    value: 0.56
+    unit: m
+    note: ''
+  - name: instrument width
+    value: 0.43
+    unit: m
+    note: ''
+  - name: instrument depth
+    value: 0.6
+    unit: m
+    note: ''
+  - name: flight case height
+    value: 0.57
+    unit: m
+    note: ''
+  - name: flight case width
+    value: 0.5
+    unit: m
+    note: ''
+  - name: flight case depth
+    value: 0.71
+    unit: m
+    note: ''
+  - name: weight, net
+    value: 13.2
+    unit: kg
+    note: ''
+  - name: weight, gross
+    value: 25.1
+    unit: kg
+    note: ''
+  - name: power supply
+    value: 110.0
+    unit: VAC
+    note: range 110-240 VAC, 50/60 Hz; power in kW not given
+  - name: power supply, max
+    value: 240.0
+    unit: VAC
+    note: ''
+  - name: ambient temperature, operation, min
+    value: 5.0
+    unit: °C
+    note: ''
+  - name: ambient temperature, operation, max
+    value: 40.0
+    unit: °C
+    note: ''
+  - name: ambient temperature, storage, min
+    value: -5.0
+    unit: °C
+    note: ''
+  - name: ambient temperature, storage, max
+    value: 50.0
+    unit: °C
+    note: ''
+  - name: ambient humidity
+    value: 20.0
+    unit: '% RH'
+    note: range 20-90 % RH, non-condensing
+  - name: ambient humidity, max
+    value: 90.0
+    unit: '% RH'
+    note: ''
+notes: 'This is a brochure for a laboratory spectral imaging instrument (VideometerLab 4), not a seed
+  processing machine. It has no capacity (t/h), no ATEX rating, no power in kW, no price and no lead time.
+  Its use is quality analysis on samples (color, texture, chemical composition, e.g. Fusarium in cereals,
+  coating analysis of granular products) on surfaces up to 90 x 123 mm, so it fits lab QC of seed samples,
+  not the 0.5-5 t/h line. The page also lists options: brightfield and darkfield, filter changer, autofeeder
+  for granular products, deep UV 270-340 nm source, and software (MSI, Blob toolbox, CDT). Regional availability
+  is not stated; the supplier is in Denmark. The page also contains a ''Videometer offers a wide range''
+  note covering other on-line and in-line systems, which the page does not give data for. Figures are
+  given as the page states them, with mm converted to m. The ''Figures'' list repeats some ranges as separate
+  min and max entries.'
+id: videometer-a-s-herle-videometerlab-4-f724bb1e
+url: https://videometer.com/media/2025/10/VideometerLab2025Web.pdf
+title: null
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 10
+agent_id: S-CTRL
+pdf: true

@@ -1,0 +1,205 @@
+supplier: IMP.A.C. srl (Impac), Noceto (PR), Italy
+products:
+- model: IMP.A.C. ROBOTEX 11 AV
+  kind: high-level robotic palletizer for bags (high speed, with layer compacting platform)
+  stages:
+  - palletizing
+  figures:
+  - name: operational capacity
+    value: 1100.0
+    unit: bags/h
+    note: maximum production
+  - name: bag length, max
+    value: 1000.0
+    unit: mm
+    note: bag dimensions, max 1000 x 300 x h 250 mm
+  - name: bag width, max
+    value: 300.0
+    unit: mm
+    note: bag dimensions, max 1000 x 300 x h 250 mm
+  - name: bag height, max
+    value: 250.0
+    unit: mm
+    note: bag dimensions, max 1000 x 300 x h 250 mm
+  - name: bag length, min
+    value: 500.0
+    unit: mm
+    note: bag dimensions, min 500 x 300 x h 80 mm
+  - name: bag width, min
+    value: 300.0
+    unit: mm
+    note: bag dimensions, min 500 x 300 x h 80 mm
+  - name: bag height, min
+    value: 80.0
+    unit: mm
+    note: bag dimensions, min 500 x 300 x h 80 mm
+  - name: paddle size, max length
+    value: 1200.0
+    unit: mm
+    note: paddle max 1200 x 1000 x h 140 mm
+  - name: paddle size, max width
+    value: 1000.0
+    unit: mm
+    note: paddle max 1200 x 1000 x h 140 mm
+  - name: paddle size, max height
+    value: 140.0
+    unit: mm
+    note: paddle max 1200 x 1000 x h 140 mm
+  - name: paddle size, min length
+    value: 1000.0
+    unit: mm
+    note: paddle min 1000 x 800 x h 100 mm
+  - name: paddle size, min width
+    value: 800.0
+    unit: mm
+    note: paddle min 1000 x 800 x h 100 mm
+  - name: paddle size, min height
+    value: 100.0
+    unit: mm
+    note: paddle min 1000 x 800 x h 100 mm
+  - name: maximum layer size, length
+    value: 1400.0
+    unit: mm
+    note: ''
+  - name: maximum layer size, width
+    value: 1300.0
+    unit: mm
+    note: ''
+  - name: standard full pallet height
+    value: 1600.0
+    unit: mm
+    note: ''
+  - name: max full pallet weight
+    value: 2000.0
+    unit: kg
+    note: ''
+  - name: installed power
+    value: 15.0
+    unit: kW
+    note: ''
+  - name: operating pressure
+    value: 6.0
+    unit: bar
+    note: ''
+  - name: compressed air consumption
+    value: 100.0
+    unit: Nl/min
+    note: ''
+  - name: control voltage
+    value: 24.0
+    unit: V
+    note: ''
+  - name: indicative weight
+    value: 9500.0
+    unit: kg
+    note: ''
+- model: IMP.A.C. ROBOTEX 11 A
+  kind: high-level robotic palletizer for bags (with conventional compacting system, top feed, mobile
+    pallet)
+  stages:
+  - palletizing
+  figures:
+  - name: operational capacity
+    value: 550.0
+    unit: bags/h
+    note: maximum production
+  - name: bag length, max
+    value: 1000.0
+    unit: mm
+    note: bag dimensions, max 1000 x 500 x h 250 mm
+  - name: bag width, max
+    value: 500.0
+    unit: mm
+    note: bag dimensions, max 1000 x 500 x h 250 mm
+  - name: bag height, max
+    value: 250.0
+    unit: mm
+    note: bag dimensions, max 1000 x 500 x h 250 mm
+  - name: bag length, min
+    value: 300.0
+    unit: mm
+    note: bag dimensions, min 300 x 200 x h 60 mm
+  - name: bag width, min
+    value: 200.0
+    unit: mm
+    note: bag dimensions, min 300 x 200 x h 60 mm
+  - name: bag height, min
+    value: 60.0
+    unit: mm
+    note: bag dimensions, min 300 x 200 x h 60 mm
+  - name: paddle size, max length
+    value: 1200.0
+    unit: mm
+    note: paddle max 1200 x 1000 x h 140 mm
+  - name: paddle size, max width
+    value: 1000.0
+    unit: mm
+    note: paddle max 1200 x 1000 x h 140 mm
+  - name: paddle size, max height
+    value: 140.0
+    unit: mm
+    note: paddle max 1200 x 1000 x h 140 mm
+  - name: paddle size, min length
+    value: 800.0
+    unit: mm
+    note: paddle min 800 x 600 x h 100 mm
+  - name: paddle size, min width
+    value: 600.0
+    unit: mm
+    note: paddle min 800 x 600 x h 100 mm
+  - name: paddle size, min height
+    value: 100.0
+    unit: mm
+    note: paddle min 800 x 600 x h 100 mm
+  - name: maximum layer size, length
+    value: 1300.0
+    unit: mm
+    note: ''
+  - name: maximum layer size, width
+    value: 1100.0
+    unit: mm
+    note: ''
+  - name: standard full pallet height
+    value: 1600.0
+    unit: mm
+    note: ''
+  - name: max full pallet weight
+    value: 2000.0
+    unit: kg
+    note: ''
+  - name: installed power
+    value: 12.0
+    unit: kW
+    note: ''
+  - name: operating pressure
+    value: 6.0
+    unit: bar
+    note: ''
+  - name: compressed air consumption
+    value: 100.0
+    unit: Nl/min
+    note: ''
+  - name: control voltage
+    value: 24.0
+    unit: V
+    note: ''
+  - name: indicative weight
+    value: 8000.0
+    unit: kg
+    note: ''
+notes: 'Product page for two high-level robotic bag palletizers (ROBOTEX 11 AV and ROBOTEX 11 A), with
+  a Italian-language sentence in the AV description. Industrial-scale equipment for sacks/bags at the
+  end of a bagging line: 550 and 1100 bags/h, not a seed-scale or lab unit. The page says nothing about
+  ATEX or dust-explosion rating, and gives no price, lead time, or regional availability. Bag and paddle
+  dimensions are given as max/min ranges and are copied in mm as written. Not seed-specific; it lists
+  compatibility with bagging and wrapping machines from the same supplier, not with seed cleaners or treaters.
+  The page is one of the palletizer product pages; the other palletizers on the site (boxes, drums, cartesian,
+  anthropomorphic) are not covered here.'
+id: imp-a-c-srl-impac-no-imp-a-c-robotex-11-av-522c0a60
+url: https://www.impac.it/en/page_category/high-level-robot-palletizing-system-for-bags/
+title: High level robot palletizing system for bags – Impac
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 8
+agent_id: S-OT
+pdf: false

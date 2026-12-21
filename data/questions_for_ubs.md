@@ -225,6 +225,34 @@ teamet med sit estimat og får svaret i briefingen.
 - Påvirker: ingen tal i modellen endnu (en grænse for modtagelsen)
 - Svar fra UBS:
 
+### Q-036: Hvilken rumvægt (t/m3) har renset roefrø og færdige piller i UBS' siloer og bins?
+
+- Først stillet: kørsel `20261221-1402-greenfield_start-s1-ca78`, runde 10
+- Teamets estimat imens: Renset frø ca. 0,3 t/m3, piller ca. 0,65 t/m3 (eget skøn, ikke kildebelagt); det dimensionerer kun bin-volumen.
+- Påvirker: ingen tal i modellen
+- Svar fra UBS:
+
+### Q-037: Ejer UBS allerede røntgen- eller multispektralinstrumenter til frø, og hvor mange spireskabe og m² laboratorium bruger I i dag?
+
+- Først stillet: kørsel `20261221-1402-greenfield_start-s1-ca78`, runde 13
+- Teamets estimat imens: Ingen eksisterende instrumenter; nyt lab på 40-60 m² med røntgen (40.000 EUR), multispektral (75.000 EUR) og ca. 6 spireskabe, i alt 450.000 EUR (priskatalog, lav sikkerhed).
+- Påvirker: ingen tal i modellen
+- Svar fra UBS:
+
+### Q-038: Tillader UBS' IT-politik cloudbaseret tilstandsovervågning (fx Schaeffler OPTIME IoT-hub), eller skal maskindata blive on-premise (OPC UA til MES)?
+
+- Først stillet: kørsel `20261221-1402-greenfield_start-s1-ca78`, runde 17
+- Teamets estimat imens: Edge-analyse med OPC UA til MES er acceptabelt; sky antages ikke. Grundlag: holdets faglige skøn, ikke kildebelagt.
+- Påvirker: ingen tal i modellen
+- Svar fra UBS:
+
+### Q-039: Hvilke parametre betragter UBS som nøgleparametre for inline-kvalitet ved rensning og slibning: størrelse, renhed, fugt eller farve?
+
+- Først stillet: kørsel `20261221-1402-greenfield_start-s1-ca78`, runde 17
+- Teamets estimat imens: Størrelse og renhed ved rensning, fugt ved slibning; den nuværende NIR-sensor dækker kun fugt. Grundlag: holdets skøn, ikke kildebelagt.
+- Påvirker: `sim_params.industry45_effects.inline_quality_loss_cut` (nu 0.1)
+- Svar fra UBS:
+
 ## Besvaret
 
 ### Q-001: Hvad er råvarens værdi pr. ton?

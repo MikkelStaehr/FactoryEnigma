@@ -1,0 +1,342 @@
+supplier: ENDÜSTRİ GM (Endüstri GM, Pendik, Istanbul, Turkey)
+products:
+- model: DC 3000
+  kind: dust collector (cartridge filter, EGM series)
+  stages:
+  - other
+  figures:
+  - name: capacity
+    value: 3000.0
+    unit: m3/h
+    note: ''
+  - name: total pressure
+    value: 120.0
+    unit: mmCA
+    note: ''
+  - name: fan speed
+    value: 2850.0
+    unit: rpm
+    note: ''
+  - name: fan motor power
+    value: 3.0
+    unit: kW
+    note: ''
+  - name: number of cartridge filters
+    value: 3.0
+    unit: pieces
+    note: ''
+  - name: cartridge filter diameter
+    value: 0.32
+    unit: m
+    note: ''
+  - name: cartridge filter length
+    value: 0.8
+    unit: m
+    note: ''
+  - name: filter surface
+    value: 24.0
+    unit: m2
+    note: ''
+  - name: number of pulse valves
+    value: 2.0
+    unit: pieces
+    note: ''
+  - name: height
+    value: 2.14
+    unit: m
+    note: ''
+  - name: width
+    value: 0.95
+    unit: m
+    note: ''
+  - name: length
+    value: 1.84
+    unit: m
+    note: ''
+- model: DC 9000
+  kind: dust collector (cartridge filter, EGM series)
+  stages:
+  - other
+  figures:
+  - name: capacity
+    value: 9000.0
+    unit: m3/h
+    note: ''
+  - name: total pressure
+    value: 230.0
+    unit: mmCA
+    note: ''
+  - name: fan speed
+    value: 2850.0
+    unit: rpm
+    note: ''
+  - name: fan motor power
+    value: 7.5
+    unit: kW
+    note: ''
+  - name: number of cartridge filters
+    value: 9.0
+    unit: pieces
+    note: ''
+  - name: cartridge filter diameter
+    value: 0.32
+    unit: m
+    note: ''
+  - name: cartridge filter length
+    value: 1.0
+    unit: m
+    note: ''
+  - name: filter surface
+    value: 117.0
+    unit: m2
+    note: ''
+  - name: number of pulse valves
+    value: 3.0
+    unit: pieces
+    note: ''
+  - name: height
+    value: 2.6
+    unit: m
+    note: ''
+  - name: width
+    value: 1.65
+    unit: m
+    note: ''
+  - name: length
+    value: 1.65
+    unit: m
+    note: ''
+- model: DC 12000
+  kind: dust collector (cartridge filter, EGM series)
+  stages:
+  - other
+  figures:
+  - name: capacity
+    value: 12000.0
+    unit: m3/h
+    note: ''
+  - name: total pressure
+    value: 250.0
+    unit: mmCA
+    note: ''
+  - name: fan speed
+    value: 1450.0
+    unit: rpm
+    note: ''
+  - name: fan motor power
+    value: 11.0
+    unit: kW
+    note: ''
+  - name: number of cartridge filters
+    value: 12.0
+    unit: pieces
+    note: ''
+  - name: cartridge filter diameter
+    value: 0.32
+    unit: m
+    note: ''
+  - name: cartridge filter length
+    value: 1.0
+    unit: m
+    note: ''
+  - name: filter surface
+    value: 156.0
+    unit: m2
+    note: ''
+  - name: number of pulse valves
+    value: 4.0
+    unit: pieces
+    note: ''
+  - name: height
+    value: 2.6
+    unit: m
+    note: ''
+  - name: width
+    value: 1.65
+    unit: m
+    note: ''
+  - name: length
+    value: 2.15
+    unit: m
+    note: ''
+- model: DC 15000
+  kind: dust collector (cartridge filter, EGM series)
+  stages:
+  - other
+  figures:
+  - name: capacity
+    value: 15000.0
+    unit: m3/h
+    note: ''
+  - name: total pressure
+    value: 270.0
+    unit: mmCA
+    note: ''
+  - name: fan speed
+    value: 1500.0
+    unit: rpm
+    note: ''
+  - name: fan motor power
+    value: 15.0
+    unit: kW
+    note: ''
+  - name: number of cartridge filters
+    value: 12.0
+    unit: pieces
+    note: ''
+  - name: cartridge filter diameter
+    value: 0.32
+    unit: m
+    note: ''
+  - name: cartridge filter length
+    value: 1.0
+    unit: m
+    note: ''
+  - name: filter surface
+    value: 208.0
+    unit: m2
+    note: ''
+  - name: number of pulse valves
+    value: 4.0
+    unit: pieces
+    note: ''
+  - name: height
+    value: 2.6
+    unit: m
+    note: ''
+  - name: width
+    value: 2.15
+    unit: m
+    note: ''
+  - name: length
+    value: 2.15
+    unit: m
+    note: ''
+- model: DC 21000
+  kind: dust collector (cartridge filter, EGM series)
+  stages:
+  - other
+  figures:
+  - name: capacity
+    value: 21000.0
+    unit: m3/h
+    note: ''
+  - name: total pressure
+    value: 300.0
+    unit: mmCA
+    note: ''
+  - name: fan speed
+    value: 1450.0
+    unit: rpm
+    note: ''
+  - name: fan motor power
+    value: 22.0
+    unit: kW
+    note: ''
+  - name: number of cartridge filters
+    value: 16.0
+    unit: pieces
+    note: ''
+  - name: cartridge filter diameter
+    value: 0.32
+    unit: m
+    note: ''
+  - name: cartridge filter length
+    value: 1.0
+    unit: m
+    note: ''
+  - name: filter surface
+    value: 208.0
+    unit: m2
+    note: ''
+  - name: number of pulse valves
+    value: 4.0
+    unit: pieces
+    note: ''
+  - name: height
+    value: 2.6
+    unit: m
+    note: ''
+  - name: width
+    value: 2.15
+    unit: m
+    note: ''
+  - name: length
+    value: 2.65
+    unit: m
+    note: ''
+- model: DC 30000
+  kind: dust collector (cartridge filter, EGM series)
+  stages:
+  - other
+  figures:
+  - name: capacity
+    value: 30000.0
+    unit: m3/h
+    note: ''
+  - name: total pressure
+    value: 300.0
+    unit: mmCA
+    note: ''
+  - name: fan speed
+    value: 1650.0
+    unit: rpm
+    note: ''
+  - name: fan motor power
+    value: 30.0
+    unit: kW
+    note: ''
+  - name: number of cartridge filters
+    value: 24.0
+    unit: pieces
+    note: ''
+  - name: cartridge filter diameter
+    value: 0.32
+    unit: m
+    note: ''
+  - name: cartridge filter length
+    value: 1.0
+    unit: m
+    note: ''
+  - name: filter surface
+    value: 312.0
+    unit: m2
+    note: ''
+  - name: number of pulse valves
+    value: 4.0
+    unit: pieces
+    note: ''
+  - name: height
+    value: 2.6
+    unit: m
+    note: ''
+  - name: width
+    value: 2.15
+    unit: m
+    note: ''
+  - name: length
+    value: 3.15
+    unit: m
+    note: ''
+notes: 'Product page for six EGM-series dust collectors (Model 1 to Model 6 selector; the page shows them
+  one by one, and all six are included). Scale: industrial ventilation equipment for sandblasting/painting
+  and general dusty environments; no laboratory or pilot scale. The page says the machines come in two
+  types, with optional vibration-motor or jet-pulse cleaning; filter is cartridge or bag depending on
+  the dust. It does not say which cleaning type each model uses, the filter media, the filter area per
+  cartridge, the collection efficiency or emission value, weight, noise, ATEX/explosion rating, price,
+  lead time, or materials. Electric supply is given as ''380V 60Hz-230/380V 50Hz (for the vessels)'' for
+  all models; this is ambiguous and should be confirmed with the supplier. The page does not state regional
+  availability; it is a Turkish company (Istanbul) with an English site. Surface-area figures are as published;
+  the page''s cartridge dimensions are given in mm and converted to m (320 mm = 0.32 m; 800 mm = 0.8 m;
+  1000 mm = 1.0 m). The page is not clear on whether the ''Total Pressure'' values are fan pressure at
+  a given condition. Only ''Request Offer'' is offered; no data sheet beyond the page. Plant fit: the
+  smaller models (DC 3000 at 3000 m3/h) are the closest to a seed line''s dust load, but the page gives
+  no dust loading or grain-specific data.'
+id: end-stri-gm-end-stri-dc-3000-04c864a3
+url: https://en.endustrigm.com.tr/dust-collector-machine/dust-collector-machine/
+title: Dust Collector Machine
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 13
+agent_id: S-OT
+pdf: false

@@ -1,0 +1,171 @@
+supplier: Viessmann Werke GmbH & Co. KG (Viessmann Limited, UK)
+products:
+- model: Vitoplex 200 Type SX2A
+  kind: low temperature oil/gas boiler (three-pass, 90 to 560 kW)
+  stages:
+  - utilities
+  figures:
+  - name: rated heating output
+    value: 90.0
+    unit: kW
+    note: smallest size; largest size is 560 kW
+  - name: rated heating output
+    value: 560.0
+    unit: kW
+    note: largest size; smallest size is 90 kW
+  - name: rated heat input
+    value: 98.0
+    unit: kW
+    note: 90 kW size
+  - name: rated heat input
+    value: 609.0
+    unit: kW
+    note: 560 kW size
+  - name: capacity boiler water
+    value: 180.0
+    unit: litres
+    note: 90 kW size
+  - name: capacity boiler water
+    value: 635.0
+    unit: litres
+    note: 560 kW size
+  - name: total weight (boiler incl. insulation and control unit)
+    value: 360.0
+    unit: kg
+    note: 90 kW size
+  - name: total weight (boiler incl. insulation and control unit)
+    value: 1170.0
+    unit: kg
+    note: 560 kW size
+  - name: standard seasonal efficiency (DIN), fuel oil
+    value: 89.0
+    unit: '% (Hs, gross cv)'
+    note: heating system 75/60 °C
+  - name: permissible flow temperature (safety temperature)
+    value: 110.0
+    unit: °C
+    note: up to 120 °C on request
+  - name: permissible operating pressure
+    value: 4.0
+    unit: bar
+    note: ''
+  - name: flue gas connection
+    value: 180.0
+    unit: mm diameter
+    note: 90 and 120 kW sizes; 250 mm for 440 and 560 kW
+  - name: flue gas temperature at rated output (60 °C boiler water)
+    value: 180.0
+    unit: °C
+    note: ''
+  - name: flue gas temperature at 80 °C boiler water
+    value: 195.0
+    unit: °C
+    note: ''
+  - name: boiler flow and return connection
+    value: 65.0
+    unit: DN (PN 6)
+    note: 90 to 200 kW; DN 100 for 440 and 560 kW
+  - name: total length
+    value: 1260.0
+    unit: mm
+    note: 90 kW size; 2030 mm for 560 kW
+  - name: total width
+    value: 755.0
+    unit: mm
+    note: 90 kW size; 1040 mm for 440 and 560 kW
+  - name: total height
+    value: 1315.0
+    unit: mm
+    note: 90 kW size; 1625 mm for 440 and 560 kW
+  - name: pressure drop on hot gas side
+    value: 60.0
+    unit: Pa
+    note: 90 kW size; 400 Pa for 560 kW
+  - name: standby loss qB,70
+    value: 0.4
+    unit: '%'
+    note: 90 kW size; 0.20 % for 560 kW
+- model: Vitotrans 300 (Z010326 to Z010333)
+  kind: flue gas/water heat exchanger (optional stainless steel condensing unit) for Vitoplex 200
+  stages:
+  - utilities
+  figures:
+  - name: rated boiler heating output matched
+    value: 90.0
+    unit: kW
+    note: range 90-125 kW for Z010326/Z010330
+  - name: rated boiler heating output matched
+    value: 560.0
+    unit: kW
+    note: range 380-560 kW for Z010329/Z010333
+  - name: boiler with Vitotrans 300 rated heating output, gas operation
+    value: 98.7
+    unit: kW
+    note: 90 kW size
+  - name: boiler with Vitotrans 300 rated heating output, gas operation
+    value: 608.9
+    unit: kW
+    note: 560 kW size
+  - name: boiler with Vitotrans 300 rated heating output, oil operation
+    value: 95.8
+    unit: kW
+    note: 90 kW size
+  - name: boiler with Vitotrans 300 rated heating output, oil operation
+    value: 593.5
+    unit: kW
+    note: 560 kW size
+  - name: pressure drop on hot gas side, boiler with Vitotrans 300
+    value: 125.0
+    unit: Pa
+    note: 90 kW size; 505 Pa for 560 kW
+  - name: total length, boiler with Vitotrans 300 excl. burner
+    value: 1990.0
+    unit: mm
+    note: 90 kW size; 2950 mm for 560 kW
+  - name: heat exchanger weight
+    value: 94.0
+    unit: kg
+    note: Z010326; 234 kg for Z010329
+  - name: total weight
+    value: 125.0
+    unit: kg
+    note: Z010326; 284 kg for Z010329
+  - name: heating water capacity
+    value: 70.0
+    unit: litres
+    note: Z010326; 181 litres for Z010329
+  - name: permissible operating pressure
+    value: 4.0
+    unit: bar
+    note: 6 bar for Z010329/Z010333
+  - name: permissible flow temperature (safety temperature)
+    value: 110.0
+    unit: °C
+    note: ''
+  - name: flue gas mass flow rate
+    value: 136.0
+    unit: kg/h
+    note: Z010326; 954 kg/h for Z010329 upper bound
+  - name: condensate drain
+    value: 0.5
+    unit: inch (R ½)
+    note: ''
+notes: Datasheet 5797332 GB 4/2020 for the Vitoplex 200 Type SX2A low temperature oil/gas boiler, 90 to
+  560 kW. This is a heating boiler for utilities (space heating and hot water), not seed processing equipment;
+  it is relevant only as plant heat supply, and at the upper end (350-560 kW) it fits a plant of a few
+  MW. The page is industrial-scale hot water boiler data; no ATEX information. The 90-350 kW sizes are
+  restricted within the EU under the Ecodesign Directive for space heating and domestic hot water use.
+  Burner not included; burner must suit rated output and hot gas pressure drop; pressure-jet oil burner
+  to EN 267, gas burner to EN 676. Sound levels are given only for 90-270 kW. Prices and part numbers
+  are in the pricelist (not on this page). Permissible flow temperature up to 110 °C (120 °C on request,
+  with extra safety equipment and inspection above 110 °C). Only for fully pumped hot water systems. Standard
+  seasonal efficiency 89% is stated for fuel oil only. Figures for intermediate sizes (120, 150, 200,
+  270, 350, 440 kW) are on the page but not listed individually here.
+id: viessmann-werke-gmbh-vitoplex-200-type-sx2a-4aaa3302
+url: https://cdn0.scrvt.com/2828ebc457efab95be01dd36047e3b52/c1756138330d2e2d/c0347468b6f9/5797332VDP00003_1_vitoplex_200_datasheet_950-560kw.PDF
+title: null
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 13
+agent_id: S-OT
+pdf: true

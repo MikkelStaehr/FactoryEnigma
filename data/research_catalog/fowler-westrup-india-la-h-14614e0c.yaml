@@ -1,0 +1,170 @@
+supplier: Fowler Westrup (India) Pvt. Limited, Malur, Kolar, Karnataka (listed as retailer/service provider;
+  joint venture of John Fowler and Westrup, Denmark)
+products:
+- model: LA-H
+  kind: brushing/polishing machine (beater type, seed cleaning)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: length
+    value: 1.08
+    unit: m
+    note: ''
+  - name: width
+    value: 0.7
+    unit: m
+    note: ''
+  - name: height
+    value: 1.385
+    unit: m
+    note: page shows 1385 with ** footnote that is not explained
+  - name: mantle
+    value: 0.4
+    unit: m
+    note: ''
+  - name: number of brushes
+    value: 2.0
+    unit: pcs
+    note: ''
+  - name: net weight
+    value: 230.0
+    unit: kg
+    note: ''
+  - name: capacity
+    value: 0.2
+    unit: t/h
+    note: on rye grass basis; page marks with * without explanation
+  - name: power
+    value: 1.55
+    unit: kW
+    note: ''
+- model: HA-400
+  kind: brushing/polishing machine (beater type, seed cleaning)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: length
+    value: 1.68
+    unit: m
+    note: ''
+  - name: width
+    value: 0.625
+    unit: m
+    note: ''
+  - name: height
+    value: 0.985
+    unit: m
+    note: ''
+  - name: mantle
+    value: 0.8
+    unit: m
+    note: ''
+  - name: number of brushes
+    value: 6.0
+    unit: pcs
+    note: ''
+  - name: net weight
+    value: 300.0
+    unit: kg
+    note: ''
+  - name: capacity
+    value: 0.5
+    unit: t/h
+    note: on rye grass basis
+  - name: power
+    value: 3.0
+    unit: kW
+    note: ''
+- model: HA-600
+  kind: brushing/polishing machine (beater type, seed cleaning)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: length
+    value: 1.98
+    unit: m
+    note: ''
+  - name: width
+    value: 1.41
+    unit: m
+    note: ''
+  - name: height
+    value: 1.835
+    unit: m
+    note: ''
+  - name: mantle
+    value: 1.245
+    unit: m
+    note: ''
+  - name: number of brushes
+    value: 4.0
+    unit: pcs
+    note: ''
+  - name: net weight
+    value: 606.0
+    unit: kg
+    note: ''
+  - name: capacity
+    value: 1.0
+    unit: t/h
+    note: on rye grass basis
+  - name: power
+    value: 5.5
+    unit: kW
+    note: ''
+- model: HA-800
+  kind: brushing/polishing machine (beater type, seed cleaning)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: length
+    value: 1.98
+    unit: m
+    note: ''
+  - name: width
+    value: 1.585
+    unit: m
+    note: ''
+  - name: height
+    value: 2.035
+    unit: m
+    note: ''
+  - name: mantle
+    value: 1.245
+    unit: m
+    note: ''
+  - name: number of brushes
+    value: 4.0
+    unit: pcs
+    note: ''
+  - name: net weight
+    value: 704.0
+    unit: kg
+    note: ''
+  - name: capacity
+    value: 1.5
+    unit: t/h
+    note: on rye grass basis
+  - name: power
+    value: 7.5
+    unit: kW
+    note: ''
+notes: 'Product page for a brushing/polishing machine (beaters instead of brushes, with variable speed
+  drive, end outlet with aspiration, fan and cyclone) used as first step of fine cleaning for flower,
+  vegetable and grass seeds; also hair/awn removal, threshing, twin-seed splitting, and edible-oil dehulling.
+  Scale: industrial/commercial, with a small-lot research-institute use mentioned; the page gives no throughput
+  basis beyond ryegrass. Capacities are in t/h on a ryegrass basis; the page does not state capacities
+  for other crops. Not stated: price (Get Latest Price only), ATEX rating, materials of construction,
+  electrical supply, lead time, feed/outlet sizes, or aspiration air flow. Preferred buyer: India only.
+  Seller is a retailer/service provider per the page''s business type, with a ''Manufacturer'' supply
+  type listed too; the manufacturer behind the machine is not named on the page. Company overview lists
+  other Fowler Westrup machines (gravity separators, fine cleaners, pre cleaner DP, destoner) with no
+  data on this page. Membership: 9 years on the platform.'
+id: fowler-westrup-india-la-h-14614e0c
+url: https://www.exportersindia.com/product-detail/brushing-machine-4736422.htm
+title: 'FOWLER WESTRUP Brushing Machine at Best Price in Kolar - ID: 4736422'
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 9
+agent_id: S-CTRL
+pdf: false
