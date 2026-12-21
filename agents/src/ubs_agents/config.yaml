@@ -20,6 +20,7 @@ effort:                             # output_config.effort per stage
   discussion: low
   decision: high
   review: medium
+  retro: medium                     # the project manager's campaign retro (rounds 19, 31, 38)
   summarizer: low
   covered_research: medium          # research the catalog already covers (limits below)
   roles:                            # per role and stage, over the stage's effort above
@@ -36,6 +37,7 @@ limits:
   decision_reserve_usd: 0.6         # kept free in a round for decision, review and log
   discussion_reserve_usd: 0.6       # research leaves this too, so the discussion runs
   review_reserve_usd: 0.15          # the decision leaves this for the controller's review
+  retro_reserve_usd: 0.15           # also kept free in a campaign's retro round
   max_web_searches_per_agent: 6     # per agent call (each retry gets its own)
   max_web_fetches_per_agent: 6      # per agent call
   max_research_tasks: 6             # research tasks the project manager hands out per round
@@ -46,6 +48,8 @@ limits:
   notebook_max_plan: 10             # plan items in the notebook; the PM closes the rest
   notebook_max_open_questions: 10
   notebook_max_facts: 10            # known facts, the ones below included
+  notebook_max_lessons: 10          # lessons from the campaign retros; older ones compressed
+  retro_max_points: 10              # points in a campaign retro, all three lists together
   catalog_briefing_entries: 30      # research catalog entries shown in the briefing
   catalog_briefing_figures: 6       # figures shown per product (the file has them all)
   # A compressor brochure of many models ran into the summarizer's 8,000 tokens (round 3).
@@ -62,6 +66,9 @@ limits:
   max_continuations: 3              # pause_turn resumes per call
   agent_max_tokens: 16000
   summarizer_max_tokens: 8000
+  # The month log's call was cut off at 8,000 tokens in rounds 6 and 9 of run 1; it now
+  # also translates alternatives, assumptions, the look back and the retro.
+  log_max_tokens: 16000
   spec_max_tokens: 16000            # the one-off SPEC compression
   log_max_questions: 8              # open questions shown in the month log
 

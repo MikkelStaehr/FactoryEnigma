@@ -8,6 +8,7 @@ from typing import TypeVar
 from pydantic import BaseModel
 
 from ubs_agents.store.records import (
+    DecisionLogRecord,
     DecisionRecord,
     LogEntryRecord,
     MessageRecord,
@@ -98,6 +99,15 @@ class JsonStore:
     def add_sources(self, records: list[SourceRecord]) -> None:
         for run_id in {r.run_id for r in records}:
             self._append(run_id, "sources", [r for r in records if r.run_id == run_id])
+
+    def add_decision_logs(self, records: list[DecisionLogRecord]) -> None:
+        for run_id in {r.run_id for r in records}:
+            self._append(run_id, "decision_log", [r for r in records if r.run_id == run_id])
+
+    def list_decision_logs(self, run_id: str, round_: int | None = None) -> list[DecisionLogRecord]:
+        """The rows, a round's newest last (a backfill appends a newer row)."""
+        rows = self._read(run_id, "decision_log", DecisionLogRecord)
+        return [r for r in rows if round_ is None or r.round == round_]
 
     def list_messages(self, run_id: str, round_: int | None = None) -> list[MessageRecord]:
         rows = self._read(run_id, "messages", MessageRecord)

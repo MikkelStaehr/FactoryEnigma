@@ -374,7 +374,18 @@ class MockLLM:
                 for p in MOCK_PLAN.get(request.round, {}).get(request.agent_id, [])
             }
         decisions = [
-            {"decision": d, "proposed_by": [ref], "rationale": p["rationale"]}
+            {
+                "decision": d,
+                "proposed_by": [ref],
+                "rationale": p["rationale"],
+                "alternatives": [
+                    {"option": "Wait a month", "why_not": "Mock: the lead time leaves no slack."}
+                ],
+                "key_assumption": {
+                    "assumption": "Mock: delivery in 4 months",
+                    "would_change_if": "Mock: a lead time over 6 months",
+                },
+            }
             for ref, p in proposals.items()
             for d in p["decisions"]
         ]
@@ -389,7 +400,18 @@ class MockLLM:
                     "why": "Mock: slack until campaign 2.",
                 }
             )
+        review = (
+            {
+                "expected": "Mock: last round's orders placed on time.",
+                "happened": "Mock: the report shows no delay.",
+                "assumptions": "Mock: delivery in 4 months still holds.",
+                "adjust": "Mock: nothing to adjust.",
+            }
+            if request.round > 1
+            else None
+        )
         return {
+            "last_round_review": review,
             "decisions": decisions,
             "rejected": [],
             "disagreements": disagreements,
@@ -433,9 +455,50 @@ class MockLLM:
                 for q in material.get("ubs_questions", [])
             ],
             "disagreements": [
-                {"topic": d["topic"], "text": f"(da) {d['outcome']}"}
+                {
+                    "index": d["index"],
+                    "topic": f"(da) {d['topic']}",
+                    "positions": [
+                        {"agent": p["agent"], "text": f"(da) {p['position']}"}
+                        for p in d["positions"]
+                    ],
+                    "outcome": f"(da) {d['outcome']}",
+                    "winner": d.get("winner"),
+                    "why": f"(da) {d['why']}",
+                }
                 for d in material.get("disagreements", [])
             ],
+            "controller_reasons": [
+                {"index": d["index"], "text": f"(da) {d['controller']}"}
+                for d in material.get("decisions", [])
+                if d.get("controller")
+            ],
+            "decision_choices": [
+                {
+                    "index": d["index"],
+                    "alternatives": [
+                        {"option": f"(da) {a['option']}", "why_not": f"(da) {a['why_not']}"}
+                        for a in d.get("alternatives", [])
+                    ],
+                    "key_assumption": (
+                        {k: f"(da) {v}" for k, v in d["key_assumption"].items()}
+                        if d.get("key_assumption")
+                        else None
+                    ),
+                }
+                for d in material.get("decisions", [])
+                if d.get("alternatives") or d.get("key_assumption")
+            ],
+            "last_round_review": (
+                {k: f"(da) {v}" for k, v in material["last_round_review"].items()}
+                if material.get("last_round_review")
+                else None
+            ),
+            "retro": (
+                {k: [f"(da) {x}" for x in v] for k, v in material["retro"].items()}
+                if material.get("retro")
+                else None
+            ),
             "summary": f"(da) Runde {request.round} er afsluttet.",
             "decision_rationales": translated("decisions"),
             "rejection_reasons": translated("rejections"),
@@ -457,6 +520,14 @@ class MockLLM:
                 }
                 for r in material.get("research", [])
             ],
+        }
+
+    def _default_retro(self, request: LLMRequest) -> dict[str, Any]:
+        campaign = request.meta.get("campaign", 1)
+        return {
+            "went_well": [f"Mock: campaign {campaign} pelleted on time."],
+            "do_differently": ["Mock: order utilities a month earlier."],
+            "learned": ["Mock: legacy pelleting runs at about 1 raw t/h."],
         }
 
     def _default_answers(self, request: LLMRequest) -> dict[str, Any]:
@@ -510,9 +581,17 @@ class MockLLM:
     def _default_notebook(self, request: LLMRequest) -> dict[str, Any]:
         notebook = dict(request.meta.get("notebook", {}))
         decisions = list(notebook.get("decisions", [])) + request.meta.get("new_decisions", [])
+        room = request.meta.get("compress_lessons")
+        older = request.meta.get("lessons", [])
         return {
             "plan": request.meta.get("notes", []) or notebook.get("plan", []),
             "open_questions": request.meta.get("questions", []),
             "assumptions": notebook.get("assumptions", []),
             "decisions": decisions,
+            # Asked to compress the older lessons: merge them pairwise.
+            "lessons": (
+                ["; ".join(older[i : i + 2]) for i in range(0, len(older), 2)][:room]
+                if room
+                else []
+            ),
         }

@@ -206,3 +206,36 @@ def test_a_missing_run_is_an_error(tmp_path: Path, capsys: pytest.CaptureFixture
     code = main(["export-web", "nope", "--runs-dir", str(tmp_path), "--out", str(tmp_path)])
     assert code == 1
     assert "no run directory" in capsys.readouterr().err
+
+
+def _log_row(round_: int, note: str) -> str:
+    data = {"format_version": 1, "round": round_, "language": "da", "summary": note}
+    return json.dumps({"run_id": RUN_ID, "round": round_, "data": data})
+
+
+def test_the_decision_log_is_exported_newest_row_per_round(
+    tmp_path: Path, populated_data: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_run(tmp_path / "runs", populated_data)
+    rows = [_log_row(1, "live"), _log_row(2, "live"), _log_row(1, "backfilled"), _log_row(12, "x")]
+    (tmp_path / "runs" / RUN_ID / "db" / "decision_log.jsonl").write_text("\n".join(rows) + "\n")
+    out = tmp_path / "web"
+    assert (
+        main(["export-web", RUN_ID, "--runs-dir", str(tmp_path / "runs"), "--out", str(out)]) == 0
+    )
+    assert "decision log: 2 rounds" in capsys.readouterr().out
+
+    data = json.loads((out / RUN_ID / "decisions.json").read_text(encoding="utf-8"))
+    assert data["run_id"] == RUN_ID
+    assert [(r["round"], r["summary"]) for r in data["rounds"]] == [(1, "backfilled"), (2, "live")]
+    manifest = json.loads((out / RUN_ID / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["decision_log_rounds"] == [1, 2]
+
+
+def test_without_a_decision_log_the_export_says_how_to_build_one(
+    capsys: pytest.CaptureFixture[str], exported: Path
+) -> None:
+    assert not (exported / RUN_ID / "decisions.json").exists()
+    manifest = json.loads((exported / RUN_ID / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["decision_log_rounds"] == []
+    assert "backfill-decision-log test-run" in capsys.readouterr().out

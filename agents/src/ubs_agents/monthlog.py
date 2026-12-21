@@ -8,6 +8,9 @@
    rationales, reasons, estimates and research results.
 3. ``render`` builds the markdown and the database rows. Decisions, sources, numbers,
    staff, the report and costs always come from the material, never from the model.
+
+The material also feeds the structured decision log (``decision_log``), with the same
+indexes as the translations.
 """
 
 from __future__ import annotations
@@ -21,9 +24,20 @@ from typing import Any
 from ubs_agents.budget import BudgetExceeded
 from ubs_agents.calls import AgentCaller
 from ubs_agents.scenario_values import ScenarioValue, format_number
-from ubs_agents.schemas import DisagreementText, LogNarrative, UbsQuestionText
+from ubs_agents.schemas import (
+    DecisionItem,
+    DisagreementText,
+    LogNarrative,
+    PositionText,
+    UbsQuestionText,
+)
 from ubs_agents.sources import RetrievedSource, SourceRegistry
-from ubs_agents.stages import RoundWork, dump_decision
+from ubs_agents.stages import (
+    Escalation,
+    RoundWork,
+    decision_price,
+    dump_decision,
+)
 from ubs_agents.store.records import (
     DecisionRecord,
     LogEntryRecord,
@@ -38,6 +52,7 @@ from ubs_sim.enums import StaffRole
 
 SECTIONS = (
     "decisions",
+    "choices",
     "rejected",
     "steering",
     "research",
@@ -146,6 +161,26 @@ LABELS: dict[str, dict[str, str]] = {
             "stoppet under salgsminimum ({minimum:g} %): {stopped}"
         ),
         "r_stopped": "efter {stage} {lots} lots, {raw:,.1f} t, {eur}",
+        "look_back": "Tilbageblik på sidste runde",
+        "lb_expected": "Forventede",
+        "lb_happened": "Skete",
+        "lb_assumptions": "Antagelser",
+        "lb_adjust": "Justering",
+        "choices": "Alternativer og antagelser",
+        "rests_on": "Hviler på",
+        "would_change": "Ville vælge anderledes, hvis",
+        "not_taken": "Fravalgt",
+        "approved": "godkendt",
+        "not_approved": "afvist",
+        "outcome": "Udfald",
+        "winner": "Vinder",
+        "retro": "Kampagne-retro",
+        "retro_title": "Kampagne-retro: kampagne {c} (efter runde {round})",
+        "retro_ref": "Projektlederens retro over kampagne {c} står i `{file}`.",
+        "went_well": "Gik godt",
+        "do_differently": "Ville gøre anderledes",
+        "learned": "Lært om fabrikken",
+        "untranslated": "Ikke oversat: projektlederens egen (engelske) tekst.",
     },
     "en": {
         "title": "Month log: round {round} ({month}, year {year})",
@@ -241,6 +276,26 @@ LABELS: dict[str, dict[str, str]] = {
             "stopped under the sales minimum ({minimum:g} %): {stopped}"
         ),
         "r_stopped": "after {stage} {lots} lots, {raw:,.1f} t, {eur}",
+        "look_back": "Last round in review",
+        "lb_expected": "Expected",
+        "lb_happened": "Happened",
+        "lb_assumptions": "Assumptions",
+        "lb_adjust": "Adjustment",
+        "choices": "Alternatives and assumptions",
+        "rests_on": "Rests on",
+        "would_change": "Would decide otherwise if",
+        "not_taken": "Not taken",
+        "approved": "approved",
+        "not_approved": "rejected",
+        "outcome": "Outcome",
+        "winner": "Winner",
+        "retro": "Campaign retro",
+        "retro_title": "Campaign retro: campaign {c} (after round {round})",
+        "retro_ref": "The project manager's retro of campaign {c} is in `{file}`.",
+        "went_well": "Went well",
+        "do_differently": "Would do differently",
+        "learned": "Learned about the plant",
+        "untranslated": "",
     },
 }
 
@@ -275,9 +330,18 @@ The material is JSON below, after the SPEC and the briefing the team had.
   those the SPEC or the briefing already answers, and those that ask the same as one of
   the questions already in the UBS list below. `affects`: the paths (from the model
   values below) of the numbers UBS's answer would change; empty if it changes none.
-- `disagreements`: one item per real disagreement: who meant what, who won and why.
+- `disagreements`: one item per real disagreement. For each item in material
+  `disagreements` keep its index and translate the topic, each party's position (one line
+  each, keep the agent), the outcome and why; keep the winner. A disagreement you find only
+  in `discussion` has index null.
 - `decision_rationales`, `rejection_reasons`, `estimate_rationales`: translate each item's
   text, keeping its index; be concise.
+- `controller_reasons`: for each decision with a `controller` text, translate it (keep the
+  decision's index).
+- `decision_choices`: for each decision with `alternatives` or a `key_assumption`, translate
+  them (keep the decision's index, and the alternatives' order).
+- `last_round_review`: if the material has one, translate its four points.
+- `retro`: if the material has one, translate its three lists item by item, in order.
 - `research`: for each task id, translate what, why and the result (findings, or why
   nothing was found); be concise.
 - `steering`: for each item (keep the index), translate the project manager's and the
@@ -359,14 +423,13 @@ class Material:
     disagreements: list[dict[str, Any]] = field(default_factory=list)
     discussion: list[dict[str, Any]] = field(default_factory=list)
     steering: list[dict[str, Any]] = field(default_factory=list)
+    review: dict[str, Any] | None = None  # the project manager's look back on last round
+    retro: dict[str, Any] | None = None  # the campaign retro (set by the orchestrator)
 
     def for_model(self) -> dict[str, Any]:
         """What the summarizer needs: the texts to translate and prioritize."""
         return {
-            "decisions": [
-                {"index": d["index"], "decision": d["text"], "text": d["rationale"]}
-                for d in self.decisions
-            ],
+            "decisions": [_decision_for_model(d) for d in self.decisions],
             "rejections": [
                 {"index": r["index"], "by": r["by"], "text": r["reason"]} for r in self.rejections
             ],
@@ -397,16 +460,66 @@ class Material:
                 }
                 for s in self.steering
             ],
+            "last_round_review": self.review,
+            "retro": (
+                {k: self.retro[k] for k in ("went_well", "do_differently", "learned")}
+                if self.retro
+                else None
+            ),
         }
 
 
-def gather(work: RoundWork, report: RoundReport) -> Material:
+def _decision_for_model(d: dict[str, Any]) -> dict[str, Any]:
+    out = {"index": d["index"], "decision": d["text"], "text": d["rationale"]}
+    if d.get("controller"):
+        out["controller"] = d["controller"]["reason"]
+    if d.get("alternatives"):
+        out["alternatives"] = d["alternatives"]
+    if d.get("key_assumption"):
+        out["key_assumption"] = d["key_assumption"]
+    return out
+
+
+def _figure(figure: Any) -> dict[str, Any] | None:
+    return figure.model_dump(mode="json", exclude_none=True) if figure is not None else None
+
+
+def _log_price(work: RoundWork, item: DecisionItem, state: FactoryState | None) -> Any:
+    """The price a decision commits, or a new spec's list price (for the decision log)."""
+    if state is None:
+        return None
+    items = list(work.reviewed) or list(work.final)
+    if item.decision.action == "add_machine_spec":
+        return _figure(item.decision.spec.price_eur)
+    return _figure(decision_price(state, item, items))
+
+
+def _choices(item: DecisionItem | None) -> dict[str, Any]:
+    if item is None:
+        return {"alternatives": [], "key_assumption": None}
+    return {
+        "alternatives": [a.model_dump() for a in item.alternatives],
+        "key_assumption": item.key_assumption.model_dump() if item.key_assumption else None,
+    }
+
+
+def _steering_of(work: RoundWork, item: DecisionItem | None) -> dict[str, Any] | None:
+    esc: Escalation | None = next((e for e in work.escalations if e.item is item), None)
+    if item is None or esc is None or esc.answer is None:
+        return None
+    return {"answer": esc.answer, "reason": esc.reason}
+
+
+def gather(work: RoundWork, report: RoundReport, state: FactoryState | None = None) -> Material:
+    """The round's material. ``state`` is the state before the round (for the prices)."""
     m = Material()
     accepted = {d.index: d.detail for d in report.accepted_decisions}
     sim_rejected = {d.index: d.detail for d in report.rejected_decisions}
     for i, item in enumerate(work.final):
         if i in sim_rejected:
             continue
+        reviewed = work.reviewed_index(item)
+        review = work.review.get(reviewed) if reviewed is not None else None
         m.decisions.append(
             {
                 "index": len(m.decisions),
@@ -414,6 +527,15 @@ def gather(work: RoundWork, report: RoundReport) -> Material:
                 "proposed_by": ", ".join(item.proposed_by),
                 "rationale": item.rationale,
                 "seq": i,
+                "action": item.decision.action,
+                "payload": dump_decision(item.decision),
+                "refs": list(item.proposed_by),
+                "controller": (
+                    {"approve": review.approve, "reason": review.reason} if review else None
+                ),
+                "price": _log_price(work, item, state),
+                "steering": _steering_of(work, item),
+                **_choices(item),
             }
         )
     for e in work.escalations:
@@ -429,9 +551,22 @@ def gather(work: RoundWork, report: RoundReport) -> Material:
                 "free": e.free_after_reserve_eur,
                 "answer": e.answer,
                 "reason": e.reason,
+                "key": e.key,
+                "payload": dump_decision(e.item.decision),
             }
         )
-    for r in work.rejected:
+    for j, r in enumerate(work.rejected):
+        proposal = None
+        ref = r.payload.get("proposal_ref") if r.item is None else None
+        if ref and ref in work.proposals:
+            p = work.proposals[ref]
+            proposal = {
+                "ref": ref,
+                "title": p.title,
+                "rationale": p.rationale,
+                "decisions": [dump_decision(d) for d in p.decisions],
+                "est_cost_eur": p.est_cost_eur,
+            }
         m.rejections.append(
             {
                 "index": len(m.rejections),
@@ -439,6 +574,13 @@ def gather(work: RoundWork, report: RoundReport) -> Material:
                 "action": r.action or "-",
                 "proposed_by": ", ".join(r.proposed_by),
                 "reason": r.reason,
+                "seq": len(work.final) + j,
+                "payload": r.payload,
+                "refs": list(r.proposed_by),
+                "proposal": proposal,
+                "price": _log_price(work, r.item, state) if r.item else None,
+                "steering": _steering_of(work, r.item),
+                **_choices(r.item),
             }
         )
     for i, detail in sim_rejected.items():
@@ -451,6 +593,13 @@ def gather(work: RoundWork, report: RoundReport) -> Material:
                     "action": item.decision.action,
                     "proposed_by": ", ".join(item.proposed_by),
                     "reason": detail,
+                    "seq": i,
+                    "payload": dump_decision(item.decision),
+                    "refs": list(item.proposed_by),
+                    "proposal": None,
+                    "price": _log_price(work, item, state),
+                    "steering": _steering_of(work, item),
+                    **_choices(item),
                 }
             )
     seen_estimates: set[tuple[str, str]] = set()
@@ -459,19 +608,24 @@ def gather(work: RoundWork, report: RoundReport) -> Material:
         if f.source:
             if f.source.startswith("http"):  # SPEC.md# references are rules, not sources
                 seen_sources.setdefault(
-                    (f.source, f.name), {"url": f.source, "used_for": f.name, "agent": f.agent_id}
+                    (f.source, f.name),
+                    {
+                        "url": f.source,
+                        "used_for": f.name,
+                        "agent": f.agent_id,
+                        "value": f.value,
+                        "unit": f.unit,
+                    },
                 )
         elif f.estimate and (f.name, f.estimate) not in seen_estimates:
             seen_estimates.add((f.name, f.estimate))
-            unit = f" {f.unit}" if f.unit else ""
             m.estimates.append(
                 {
                     "index": len(m.estimates),
                     "name": f.name,
-                    "value": f"{_num(f.value)}{unit}",
-                    "interval": (
-                        f"{_num(f.interval[0])}-{_num(f.interval[1])}{unit}" if f.interval else "-"
-                    ),
+                    "value": f.value,
+                    "unit": f.unit,
+                    "interval": list(f.interval) if f.interval else None,
                     "confidence": f.confidence,
                     "rationale": f.estimate,
                     "agent": f.agent_id,
@@ -498,6 +652,9 @@ def gather(work: RoundWork, report: RoundReport) -> Material:
                 "sources": used if usable else [],
                 "queries": result.queries if result else [],
                 "searches": o.searches,
+                "stage": o.task.stage,
+                "for_order": o.task.for_order,
+                "equipment": o.task.equipment,
             }
         )
     m.sources = list(seen_sources.values())
@@ -509,7 +666,12 @@ def gather(work: RoundWork, report: RoundReport) -> Material:
         {"index": i, "question": q.question, "estimate": q.estimate}
         for i, q in enumerate(sub.ubs_questions if sub else [])
     ]
-    m.disagreements = [d.model_dump() for d in sub.disagreements] if sub else []
+    m.disagreements = (
+        [{"index": i, **d.model_dump()} for i, d in enumerate(sub.disagreements)] if sub else []
+    )
+    m.review = (
+        sub.last_round_review.model_dump() if sub and sub.last_round_review is not None else None
+    )
     m.discussion = [
         {
             "kind": e.kind,
@@ -534,7 +696,14 @@ def _fallback(material: Material, max_questions: int) -> LogNarrative:
         ubs_questions=[UbsQuestionText(**q) for q in material.ubs_questions],
         disagreements=[
             DisagreementText(
-                topic=d["topic"], text=f"{d['outcome']} ({d.get('winner') or '-'}: {d['why']})"
+                index=d["index"],
+                topic=d["topic"],
+                positions=[
+                    PositionText(agent=p["agent"], text=p["position"]) for p in d["positions"]
+                ],
+                outcome=d["outcome"],
+                winner=d.get("winner"),
+                why=d["why"],
             )
             for d in material.disagreements
         ],
@@ -556,6 +725,7 @@ def narrative(
     values = values or {}
     n_ubs = len(material.ubs_questions)
     n_steering = len(material.steering)
+    n_disagreements = len(material.disagreements)
 
     def check(story: LogNarrative) -> list[str]:
         problems = []
@@ -573,10 +743,19 @@ def narrative(
             ("decision_rationales", story.decision_rationales, len(material.decisions)),
             ("rejection_reasons", story.rejection_reasons, len(material.rejections)),
             ("estimate_rationales", story.estimate_rationales, len(material.estimates)),
+            ("controller_reasons", story.controller_reasons, len(material.decisions)),
+            ("decision_choices", story.decision_choices, len(material.decisions)),
         ):
             bad = [i.index for i in items if not 0 <= i.index < size]
             if bad:
                 problems.append(f"{name}: unknown indexes {bad}")
+        bad_dis = [
+            d.index
+            for d in story.disagreements
+            if d.index is not None and not 0 <= d.index < n_disagreements
+        ]
+        if bad_dis:
+            problems.append(f"disagreements: unknown indexes {bad_dis}")
         bad_steering = [s.index for s in story.steering if not 0 <= s.index < n_steering]
         if bad_steering:
             problems.append(f"steering: unknown indexes {bad_steering}")
@@ -609,6 +788,7 @@ def narrative(
             effort=caller.config.effort.summarizer,
             system=(LOG_SYSTEM,),
             include_briefing=False,
+            max_tokens=caller.config.limits.log_max_tokens,
             meta={"material": payload, "max_questions": max_questions},
             validate=check,
         )
@@ -625,6 +805,15 @@ def narrative(
         ]
         story.estimate_rationales = [
             i for i in story.estimate_rationales if 0 <= i.index < len(material.estimates)
+        ]
+        story.controller_reasons = [
+            i for i in story.controller_reasons if 0 <= i.index < len(material.decisions)
+        ]
+        story.decision_choices = [
+            i for i in story.decision_choices if 0 <= i.index < len(material.decisions)
+        ]
+        story.disagreements = [
+            d for d in story.disagreements if d.index is None or 0 <= d.index < n_disagreements
         ]
         story.research = [r for r in story.research if r.task_id in task_ids]
         story.steering = [s for s in story.steering if 0 <= s.index < n_steering]
@@ -697,6 +886,92 @@ def _steering_section(material: Material, story: LogNarrative, t: dict[str, str]
     return _table(headers, rows)
 
 
+def _value(value: float, unit: str | None) -> str:
+    return f"{_num(value)} {unit}" if unit else _num(value)
+
+
+def _interval(interval: list[float] | None, unit: str | None) -> str:
+    if not interval:
+        return "-"
+    span = f"{_num(interval[0])}-{_num(interval[1])}"
+    return f"{span} {unit}" if unit else span
+
+
+def _disagreement_line(d: DisagreementText, t: dict[str, str]) -> str:
+    """One disagreement: the parties' arguments, the outcome, the winner and why."""
+    parts = [f"- **{d.topic}**:"]
+    parts += [f"{p.agent}: {p.text}." for p in d.positions]
+    if d.outcome:
+        parts.append(f"{t['outcome']}: {d.outcome}.")
+    if d.winner:
+        parts.append(f"{t['winner']}: {d.winner}.")
+    if d.why:
+        parts.append(d.why)
+    return " ".join(part.replace("..", ".") for part in parts)
+
+
+def _choices_section(material: Material, choices: dict[int, Any], t: dict[str, str]) -> str:
+    """Each decision's alternatives and key assumption (translated where available)."""
+    lines = []
+    for d in material.decisions:
+        translated = choices.get(d["index"])
+        alternatives = (
+            [(a.option, a.why_not) for a in translated.alternatives]
+            if translated and translated.alternatives
+            else [(a["option"], a["why_not"]) for a in d.get("alternatives") or []]
+        )
+        key = (
+            translated.key_assumption
+            if translated and translated.key_assumption
+            else d.get("key_assumption")
+        )
+        if not alternatives and not key:
+            continue
+        line = f"- **#{d['index'] + 1}**"
+        if key:
+            assumption = key.assumption if hasattr(key, "assumption") else key["assumption"]
+            change = (
+                key.would_change_if if hasattr(key, "would_change_if") else key["would_change_if"]
+            )
+            line += f" {t['rests_on']}: {assumption}. {t['would_change']}: {change}."
+        if alternatives:
+            line += f" {t['not_taken']}: " + "; ".join(f"{o} ({w})" for o, w in alternatives)
+        lines.append(line.replace("..", "."))
+    return "\n".join(lines) or t["none"]
+
+
+def _look_back_section(material: Material, story: LogNarrative, t: dict[str, str]) -> str:
+    """The project manager's look back on last round's decisions (top of the log)."""
+    review = story.last_round_review.model_dump() if story.last_round_review else material.review
+    if not review:
+        return ""
+    keys = (
+        ("expected", "lb_expected"),
+        ("happened", "lb_happened"),
+        ("assumptions", "lb_assumptions"),
+        ("adjust", "lb_adjust"),
+    )
+    return "\n".join(f"- **{t[label]}:** {review[k]}" for k, label in keys if review.get(k))
+
+
+def render_retro(
+    *, run_id: str, language: str, retro: dict[str, Any], translated: Any | None
+) -> str:
+    """The campaign retro as markdown (runs/<run_id>/log/retro_campaign_X.md)."""
+    t = LABELS[language]
+    parts = [
+        f"# {t['retro_title'].format(c=retro['campaign'], round=retro['round'])}",
+        f"`{run_id}`",
+    ]
+    if translated is None and t["untranslated"]:
+        parts.append(f"*{t['untranslated']}*")
+    for key in ("went_well", "do_differently", "learned"):
+        items = getattr(translated, key) if translated is not None else retro[key]
+        items = items or retro[key]
+        parts += [f"## {t[key]}", "\n".join(f"- {x}" for x in items) or t["none"]]
+    return "\n\n".join(parts) + "\n"
+
+
 def render(
     *,
     run_id: str,
@@ -725,16 +1000,34 @@ def render(
     why = {i.index: i.text for i in story.decision_rationales}
     reason = {i.index: i.text for i in story.rejection_reasons}
     est = {i.index: i.text for i in story.estimate_rationales}
+    controller = {i.index: i.text for i in story.controller_reasons}
+    choices = {c.index: c for c in story.decision_choices}
     research_text = {r.task_id: r for r in story.research}
     sections: dict[str, str] = {}
 
+    def assessment(d: dict[str, Any]) -> str:
+        c = d.get("controller")
+        if not c:
+            return "-"
+        verdict = t["approved"] if c["approve"] else t["not_approved"]
+        return f"{verdict}: {controller.get(d['index'], c['reason'])}"
+
     rows = [
-        [d["index"] + 1, d["text"], d["proposed_by"], why.get(d["index"], d["rationale"])]
+        [
+            d["index"] + 1,
+            d["text"],
+            d["proposed_by"],
+            why.get(d["index"], d["rationale"]),
+            assessment(d),
+        ]
         for d in material.decisions
     ]
     sections["decisions"] = (
-        _table(["#", t["col_decision"], t["col_by"], t["col_why"]], rows) if rows else t["none"]
+        _table(["#", t["col_decision"], t["col_by"], t["col_why"], t["col_controller"]], rows)
+        if rows
+        else t["none"]
     )
+    sections["choices"] = _choices_section(material, choices, t)
 
     rows = [
         [t[f"by_{r['by']}"], r["action"], r["proposed_by"], reason.get(r["index"], r["reason"])]
@@ -799,7 +1092,7 @@ def render(
         + t["ubs_added"].format(file=ubs_file, n=sum(1 for _, _, new in ubs if new))
     )
     sections["disagreements"] = (
-        "\n".join(f"- **{d.topic}**: {d.text}" for d in story.disagreements) or t["none"]
+        "\n".join(_disagreement_line(d, t) for d in story.disagreements) or t["none"]
     )
 
     rows = [
@@ -813,8 +1106,8 @@ def render(
     rows = [
         [
             e["name"],
-            e["value"],
-            e["interval"],
+            _value(e["value"], e["unit"]),
+            _interval(e["interval"], e["unit"]),
             t[f"conf_{e['confidence']}"] if e["confidence"] else "-",
             est.get(e["index"], e["rationale"]),
             e["agent"],
@@ -946,10 +1239,17 @@ def render(
         f"# {t['title'].format(round=round_, month=month_name, year=year)}",
         t["meta"].format(run=run_id, mode=t[work.mode], reason=work.mode_reason, cost=cost),
     ]
+    look_back = _look_back_section(material, story, t)
+    if look_back:
+        parts += [f"## {t['look_back']}", look_back]
     if story.summary:
         parts += [f"## {t['summary']}", story.summary]
     for key in SECTIONS:
         parts += [f"## {t[key]}", sections[key]]
+    retro_ref = ""
+    if material.retro:
+        retro_ref = t["retro_ref"].format(c=material.retro["campaign"], file=material.retro["file"])
+        parts += [f"## {t['retro']}", retro_ref]
     if work.notes:
         parts += [f"## {t['notes']}", "\n".join(f"- {n}" for n in work.notes)]
     markdown = "\n\n".join(parts) + "\n"
@@ -960,16 +1260,21 @@ def render(
         )
         for key in SECTIONS
     ]
-    if story.summary:
-        entries.append(
-            LogEntryRecord(
-                run_id=run_id,
-                round=round_,
-                section="summary",
-                language=language,
-                content=story.summary,
+    for section, content in (
+        ("summary", story.summary),
+        ("look_back", look_back),
+        ("retro", retro_ref),
+    ):
+        if content:
+            entries.append(
+                LogEntryRecord(
+                    run_id=run_id,
+                    round=round_,
+                    section=section,
+                    language=language,
+                    content=content,
+                )
             )
-        )
 
     sim_rejected = {d.index: d.detail for d in report.rejected_decisions}
     decisions = [

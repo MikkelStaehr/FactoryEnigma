@@ -33,7 +33,14 @@ decisions (newest last, one line each, with the round). The items the project ma
 closed this round ("closed" above) are already removed: do not bring them back. Merge
 duplicates. At most {max_plan} plan items and {max_questions} open questions, most
 important first. No plan item may wait for a supplier quote (there are none in this
-simulation). Keep the whole notebook under {words} words. Call submit_notebook."""
+simulation). Keep the whole notebook under {words} words.{lessons} Call submit_notebook."""
+
+LESSONS_TASK = """
+
+Lessons: a campaign retro added new lessons this round. Merge and shorten these earlier
+lessons into at most {room} items, keeping each item's campaign tag (e.g. "C1 learned:"),
+and return them in `lessons` (the new ones are added by the code):
+{older}"""
 
 
 def apply_closures(notebook: Notebook, work: RoundWork) -> tuple[Notebook, list[str]]:
@@ -133,11 +140,31 @@ def trim(notebook: Notebook, max_tokens: int, chars_per_token: float) -> Noteboo
     return nb
 
 
+def next_lessons(
+    older: list[str], new: list[str], max_lessons: int, compressed: list[str] | None
+) -> list[str]:
+    """The lessons after a retro: the older ones (compressed by the summarizer, or else
+    the newest of them) within what the new ones leave, then the new ones."""
+    new = new[:max_lessons]
+    room = max_lessons - len(new)
+    if len(older) <= room:
+        return [*older, *new]
+    kept = compressed[:room] if compressed else (older[-room:] if room else [])
+    return [*kept, *new]
+
+
 def update_notebook(
-    caller: AgentCaller, notebook: Notebook, work: RoundWork, report: RoundReport
+    caller: AgentCaller,
+    notebook: Notebook,
+    work: RoundWork,
+    report: RoundReport,
+    new_lessons: list[str] | None = None,
 ) -> Notebook:
     config = caller.config
     limits = config.limits
+    new_lessons = new_lessons or []
+    room = max(limits.notebook_max_lessons - len(new_lessons), 0)
+    compress = bool(new_lessons) and len(notebook.lessons) > room and room > 0
     notebook, closed = apply_closures(notebook, work)
     if closed:
         work.notes.append(f"notebook: the project manager closed {'; '.join(closed)}"[:1500])
@@ -179,6 +206,13 @@ def update_notebook(
                 words=words,
                 max_plan=limits.notebook_max_plan,
                 max_questions=limits.notebook_max_open_questions,
+                lessons=(
+                    LESSONS_TASK.format(
+                        room=room, older="\n".join(f"- {x}" for x in notebook.lessons)
+                    )
+                    if compress
+                    else ""
+                ),
             ),
             submission=Notebook,
             tool_name="submit_notebook",
@@ -191,6 +225,8 @@ def update_notebook(
                 "new_decisions": digest["decisions"],
                 "questions": digest["open_questions"],
                 "notes": digest["plan_notes"],
+                "compress_lessons": room if compress else None,
+                "lessons": notebook.lessons,
             },
             validate=check,
         )
@@ -201,4 +237,16 @@ def update_notebook(
     updated = cap(updated, limits.notebook_max_plan, limits.notebook_max_open_questions)
     updated = trim(updated, limits.notebook_max_tokens, config.estimates.chars_per_token)
     updated.facts = facts  # kept by the code, never by the summarizer, and not trimmed
+    updated.lessons = (
+        next_lessons(
+            notebook.lessons,
+            new_lessons,
+            limits.notebook_max_lessons,
+            sub.lessons if compress and sub is not None else None,
+        )
+        if new_lessons
+        else notebook.lessons
+    )
+    if new_lessons:
+        work.notes.append(f"notebook: {len(new_lessons)} lesson(s) from the campaign retro added")
     return updated

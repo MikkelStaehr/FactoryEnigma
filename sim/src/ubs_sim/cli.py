@@ -113,6 +113,13 @@ def export_web(run_dir: Path, out: Path) -> int:
     )
     for round_, why in sorted(summary.skipped.items()):
         print(f"round {round_} skipped: {why}")
+    if summary.decision_log_rounds:
+        print(f"decision log: {len(summary.decision_log_rounds)} rounds -> decisions.json")
+    else:
+        print(
+            "no decision log in this run: the GUI's log view stays empty. Build it with "
+            f"`uv run --project agents ubs-agents backfill-decision-log {summary.run_id}`"
+        )
     return 0
 
 

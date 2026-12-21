@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
 from ubs_agents.store.records import (
+    DecisionLogRecord,
     DecisionRecord,
     LogEntryRecord,
     MessageRecord,
@@ -24,7 +25,7 @@ from ubs_sim import FactoryState
 SCHEMA = Path(__file__).with_name("schema.sql")
 R = TypeVar("R", bound=BaseModel)
 
-_JSON_FIELDS = {"config", "notebook", "report", "content", "payload", "proposed_by"}
+_JSON_FIELDS = {"config", "notebook", "report", "content", "payload", "proposed_by", "data"}
 
 
 def _values(record: BaseModel) -> dict[str, Any]:
@@ -123,6 +124,22 @@ class PostgresStore:
 
     def add_sources(self, records: list[SourceRecord]) -> None:
         self._insert("sources", records)
+
+    def add_decision_logs(self, records: list[DecisionLogRecord]) -> None:
+        self._insert("decision_log", records, conflict="run_id, round")
+
+    def list_decision_logs(self, run_id: str, round_: int | None = None) -> list[DecisionLogRecord]:
+        if round_ is None:
+            return self._select(
+                "select * from decision_log where run_id = %s order by round",
+                (run_id,),
+                DecisionLogRecord,
+            )
+        return self._select(
+            "select * from decision_log where run_id = %s and round = %s",
+            (run_id, round_),
+            DecisionLogRecord,
+        )
 
     def _list(self, table: str, model: type[R], run_id: str, round_: int | None) -> list[R]:
         if round_ is None:

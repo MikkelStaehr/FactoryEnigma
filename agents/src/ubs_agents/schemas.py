@@ -233,12 +233,42 @@ class Disagreement(BaseModel):
     why: str
 
 
+class Alternative(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    option: str = Field(description="An option the team did not take")
+    why_not: str = Field(description="Why not, in one line")
+
+
+class KeyAssumption(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    assumption: str = Field(
+        description="The number or assumption the decision rests on most, with its value"
+    )
+    would_change_if: str = Field(
+        description="What would have to change for the team to decide otherwise"
+    )
+
+
 class DecisionItem(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     decision: Decision
     proposed_by: list[str] = Field(description="Proposal refs or staff ids behind it")
     rationale: str
+    # Defaults: answers saved before these fields still parse, and a missing one is noted
+    # in the round's notes rather than retried.
+    alternatives: list[Alternative] = Field(
+        default=[],
+        description="The options not taken (doing nothing or waiting counts), each with why "
+        "not in one line; for a free, reversible step one alternative is enough",
+    )
+    key_assumption: KeyAssumption | None = Field(
+        default=None,
+        description="The number or assumption this decision rests on most, and what would "
+        "have to change to decide otherwise",
+    )
 
 
 class RejectedProposal(BaseModel):
@@ -267,7 +297,25 @@ class NotebookClosure(BaseModel):
     reason: str = Field(description="Done, answered (with the answer), out of date, or merged")
 
 
+class LastRoundReview(BaseModel):
+    """A look back at last round's decisions: four points, one short sentence each."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    expected: str = Field(description="What we expected from last round's decisions")
+    happened: str = Field(description="What happened (last month's report)")
+    assumptions: str = Field(
+        description="Which key assumptions of last round's decisions were confirmed or "
+        "refuted, and by what"
+    )
+    adjust: str = Field(description="What we adjust because of it")
+
+
 class DecisionSubmission(Submission):
+    last_round_review: LastRoundReview | None = Field(
+        default=None,
+        description="From round 2: a look back at last round's decisions, four short points",
+    )
     decisions: list[DecisionItem] = []
     rejected: list[RejectedProposal] = []
     disagreements: list[Disagreement] = []
@@ -314,6 +362,18 @@ class TextSubmission(Submission):
     text: str
 
 
+class RetroSubmission(Submission):
+    """The project manager's look back at a campaign (at most 10 points in all)."""
+
+    went_well: list[str] = Field(default=[], description="What went well, one line each")
+    do_differently: list[str] = Field(
+        default=[], description="What the team would do differently, one line each"
+    )
+    learned: list[str] = Field(
+        default=[], description="What the team learned about the plant, one line each"
+    )
+
+
 class Notebook(Submission):
     """The team's shared memory across rounds (kept in English)."""
 
@@ -324,13 +384,32 @@ class Notebook(Submission):
     # Known facts: kept by the code (the project manager adds and closes them in the
     # decision; the agent config's known_facts are always kept), not by the summarizer.
     facts: list[str] = []
+    # Lessons from the campaign retros ("learned" and "do differently"): kept by the
+    # code, at most notebook_max_lessons; the summarizer only compresses the older ones
+    # when a retro adds new ones past the cap.
+    lessons: list[str] = []
+
+
+class PositionText(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    agent: str
+    text: str = Field(description="The party's argument, translated, in one line")
 
 
 class DisagreementText(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
+    index: int | None = Field(
+        default=None,
+        description="Index in the material's disagreements; null for one found only in "
+        "the discussion",
+    )
     topic: str
-    text: str = Field(description="Who meant what, who won and why")
+    positions: list[PositionText] = []
+    outcome: str = ""
+    winner: str | None = None
+    why: str = ""
 
 
 class IndexedText(BaseModel):
@@ -355,6 +434,31 @@ class ResearchText(BaseModel):
     what: str
     why: str
     result: str
+
+
+class AlternativeText(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    option: str
+    why_not: str
+
+
+class ChoiceText(BaseModel):
+    """A decision's alternatives and key assumption, translated (keeps the index)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    index: int
+    alternatives: list[AlternativeText] = []
+    key_assumption: KeyAssumption | None = None
+
+
+class RetroText(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    went_well: list[str] = []
+    do_differently: list[str] = []
+    learned: list[str] = []
 
 
 class UbsQuestionText(BaseModel):
@@ -382,6 +486,12 @@ class LogNarrative(Submission):
     estimate_rationales: list[IndexedText] = []
     research: list[ResearchText] = []
     steering: list[SteeringText] = []
+    controller_reasons: list[IndexedText] = Field(
+        default=[], description="The controller's assessment of a decision, translated"
+    )
+    decision_choices: list[ChoiceText] = []
+    last_round_review: LastRoundReview | None = None
+    retro: RetroText | None = None
 
 
 class AnswerChange(BaseModel):

@@ -437,6 +437,11 @@ def notebook_text(notebook: Notebook) -> str:
             f"- [{prefix}{i}] {item}" if prefix else f"- {item}"
             for i, item in enumerate(items, start=1)
         ] or ["- (empty)"]
+    if notebook.lessons:
+        lines.append(
+            "### Lessons from earlier campaigns (the campaign retros; use them in this campaign)"
+        )
+        lines += [f"- {item}" for item in notebook.lessons]
     return "\n".join(lines)
 
 

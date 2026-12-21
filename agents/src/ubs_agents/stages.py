@@ -37,6 +37,7 @@ from ubs_agents.schemas import (
     ResearchPlanSubmission,
     ResearchResult,
     ResearchTask,
+    ReviewItem,
     ReviewSubmission,
     TriageSubmission,
 )
@@ -75,6 +76,7 @@ class RejectedItem:
     action: str | None
     payload: dict[str, Any]
     proposed_by: list[str]
+    item: DecisionItem | None = None  # the decision, when the project manager decided it
 
 
 @dataclass
@@ -134,6 +136,12 @@ class RoundWork:
     reviewed: list[DecisionItem] = field(default_factory=list)  # the list the review saw
     controller_rejected: dict[int, RejectedItem] = field(default_factory=dict)
     escalations: list[Escalation] = field(default_factory=list)
+    # The controller's own assessment of each spending decision (index in `reviewed`).
+    review: dict[int, ReviewItem] = field(default_factory=dict)
+
+    def reviewed_index(self, item: DecisionItem) -> int | None:
+        """The index of a final decision in the list the review saw."""
+        return next((i for i, it in enumerate(self.reviewed) if it is item), None)
 
     @property
     def decisions(self) -> list[Any]:
@@ -169,6 +177,30 @@ def dump_decision(decision: Any) -> dict[str, Any]:
 
 def agent_of(ref: str) -> str:
     return ref.split("/", 1)[0]
+
+
+def decision_specs(state: FactoryState, items: list[DecisionItem]) -> dict[str, Any]:
+    """The machine specs known to a decision list: the state's catalog and the list's own."""
+    specs: dict[str, Any] = {s.id: s for s in state.machine_catalog}
+    for other in items:
+        if other.decision.action == "add_machine_spec":
+            specs[other.decision.spec.id] = other.decision.spec
+    return specs
+
+
+def decision_price(state: FactoryState, item: DecisionItem, items: list[DecisionItem]) -> Any:
+    """The price Figure a spending decision commits (None for hires and free steps)."""
+    d = item.decision
+    if d.action == "order_machine":
+        spec = decision_specs(state, items).get(d.spec_id)
+        return spec.price_eur if spec else None
+    if d.action == "add_buffer":
+        return d.buffer.price_eur
+    if d.action == "add_building":
+        return d.building.price_eur
+    if d.action == "order_utility_unit":
+        return d.unit.price_eur
+    return None
 
 
 DEPENDENCY = "ordered equipment:"  # marks the plan problems that do not void the plan
@@ -346,9 +378,9 @@ Proposals:
 {discussion}
 Questions the team could not answer:
 {questions}
-Decide the final decision list, in the order it must be applied (a spec before a machine
+{look_back}Decide the final decision list, in the order it must be applied (a spec before a machine
 ordered from it, a line before machines on it). For each decision say which proposal refs
-(or staff ids) it comes from. Reject the proposals you do not take, with a reason. Record
+(or staff ids) it comes from. {choices} Reject the proposals you do not take, with a reason. Record
 real disagreements honestly (who argued what, who won, why). List open questions and plan
 points for the team notebook. {notebook_rule}
 Questions only UBS (the plant's owner) can answer go in `ubs_questions`, each with the
@@ -358,9 +390,21 @@ every decision that costs money, and keeps a reserve for prices that are estimat
 Call submit_decisions."""
 
 LIGHT_DECISION_TASK = """# Your task: light round {round} ({reason})
-No research and no discussion this round. Decide only what cannot wait; an empty list is
-fine. Add open questions and plan points for the notebook, and new questions for UBS
-with the team's working estimate. {notebook_rule} Call submit_decisions."""
+No research and no discussion this round. {look_back}Decide only what cannot wait; an empty
+list is fine. {choices} Add open questions and plan points for the notebook, and new
+questions for UBS with the team's working estimate. {notebook_rule} Call submit_decisions."""
+
+CHOICES_RULE = """For each decision also give `alternatives` (the options not taken, waiting or
+doing nothing included, each with why not in one line; for a free, reversible step one is
+enough) and `key_assumption` (the number or assumption it rests on most, and what would
+have to change to decide otherwise)."""
+
+LOOK_BACK = """Last round's decisions (round {previous_round}), with the assumptions they rested on:
+{previous}
+Start with `last_round_review`: four short points, one sentence each: what we expected
+from last round's decisions, what happened (last month's report in the briefing), which
+of their key assumptions were confirmed or refuted, and what we adjust.
+"""
 
 REVIEW_TASK = """# Your task: approve or reject spending (round {round})
 Budget: {budget}
@@ -403,8 +447,12 @@ class TeamRound:
         first_round_of_run: bool,
         notebook: Notebook | None = None,
         catalog: ResearchCatalog | None = None,
+        previous: str | None = None,
+        retro_round: bool = False,
     ) -> None:
         self.caller = caller
+        # Last round's decisions with their key assumptions (None in round 1).
+        self.previous = previous
         self.notebook = notebook or Notebook()
         self.catalog = catalog
         self.state = state
@@ -419,9 +467,13 @@ class TeamRound:
         limits = config.limits
         # What each stage leaves for the later ones: research the discussion's and the
         # decision's reserves, the discussion the decision's, the decision the review's.
-        self.reserve = limits.decision_reserve_usd
-        self.research_reserve = limits.decision_reserve_usd + limits.discussion_reserve_usd
-        self.review_reserve = limits.review_reserve_usd
+        # In a campaign's retro round every stage also leaves the retro's reserve.
+        self.retro_reserve = limits.retro_reserve_usd if retro_round else 0.0
+        self.reserve = limits.decision_reserve_usd + self.retro_reserve
+        self.research_reserve = (
+            limits.decision_reserve_usd + limits.discussion_reserve_usd + self.retro_reserve
+        )
+        self.review_reserve = limits.review_reserve_usd + self.retro_reserve
         self.pm_id = self.pm.staff_id if self.pm else ""
 
     def run(self) -> RoundWork:
@@ -1133,17 +1185,29 @@ class TeamRound:
             max_questions=limits.notebook_max_open_questions,
             max_facts=limits.notebook_max_facts,
         )
+        round_ = self.state.current_round
+        look_back = (
+            LOOK_BACK.format(previous_round=round_ - 1, previous=self.previous or "(none)")
+            if round_ > 1
+            else ""
+        )
         task = (
             LIGHT_DECISION_TASK.format(
-                round=self.state.current_round, reason=self.work.mode_reason, notebook_rule=rule
+                round=round_,
+                reason=self.work.mode_reason,
+                notebook_rule=rule,
+                look_back=look_back,
+                choices=CHOICES_RULE,
             )
             if light
             else DECISION_TASK.format(
-                round=self.state.current_round,
+                round=round_,
                 proposals=self._digest(),
                 discussion=self._discussion_text(),
                 questions=questions,
                 notebook_rule=rule,
+                look_back=look_back,
+                choices=CHOICES_RULE,
             )
         )
         meta = {
@@ -1179,6 +1243,20 @@ class TeamRound:
         if sub is None:
             self.work.notes.append("the project manager's decision failed: no decisions")
             return []
+        if round_ == 1:
+            sub.last_round_review = None  # nothing to look back on
+        elif sub.last_round_review is None:
+            self.work.notes.append("the project manager gave no look back on last round")
+        missing = [
+            i + 1
+            for i, item in enumerate(sub.decisions)
+            if not item.alternatives or item.key_assumption is None
+        ]
+        if missing:
+            self.work.notes.append(
+                "the project manager gave no alternatives or no key assumption for "
+                f"decision(s) {', '.join(map(str, missing))}"
+            )
         self.work.submission = sub
         for r in sub.rejected:
             proposal = self.work.proposals.get(r.proposal_ref)
@@ -1213,6 +1291,7 @@ class TeamRound:
                         item.decision.action,
                         dump_decision(item.decision),
                         item.proposed_by,
+                        item,
                     )
                 )
             else:
@@ -1222,25 +1301,11 @@ class TeamRound:
     # ------------------------------------------------------------------ review
 
     def _specs(self, items: list[DecisionItem]) -> dict[str, Any]:
-        specs: dict[str, Any] = {s.id: s for s in self.state.machine_catalog}
-        for other in items:
-            if other.decision.action == "add_machine_spec":
-                specs[other.decision.spec.id] = other.decision.spec
-        return specs
+        return decision_specs(self.state, items)
 
     def _price(self, item: DecisionItem, items: list[DecisionItem]) -> Any:
         """The price Figure a spending decision commits (None for hires)."""
-        d = item.decision
-        if d.action == "order_machine":
-            spec = self._specs(items).get(d.spec_id)
-            return spec.price_eur if spec else None
-        if d.action == "add_buffer":
-            return d.buffer.price_eur
-        if d.action == "add_building":
-            return d.building.price_eur
-        if d.action == "order_utility_unit":
-            return d.unit.price_eur
-        return None
+        return decision_price(self.state, item, items)
 
     def _commitment_eur(self, item: DecisionItem, items: list[DecisionItem]) -> float | None:
         d = item.decision
@@ -1278,6 +1343,7 @@ class TeamRound:
                     item.decision.action,
                     dump_decision(item.decision),
                     item.proposed_by,
+                    item,
                 )
                 self.work.rejected.append(entry)
                 self.work.controller_rejected[index] = entry
@@ -1393,6 +1459,7 @@ class TeamRound:
                 tool_name="submit_review",
                 tool_description="Submit approve/reject with a reason for every index.",
                 effort=self.config.effort.review,
+                reserve=self.retro_reserve,
                 meta={"spending": spending},
                 validate=check,
             )
@@ -1402,6 +1469,7 @@ class TeamRound:
         if sub is None:
             return {i: "not approved: the controller's review failed" for i in spending}, set()
         decided = {item.index: item for item in sub.items}
+        self.work.review = {i: decided[i] for i in spending if i in decided}
         rejected = {}
         own = set()
         for i in spending:

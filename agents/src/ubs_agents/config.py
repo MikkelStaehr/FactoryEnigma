@@ -29,6 +29,7 @@ AGENT_STAGES = (
     "risk",
     "decision",
     "review",
+    "retro",
 )
 
 
@@ -65,6 +66,7 @@ class EffortConfig(_Model):
     discussion: str
     decision: str
     review: str
+    retro: str  # the project manager's campaign retro
     summarizer: str
     covered_research: str  # research calls the catalog covers (else as for the role)
     # Per role and stage, over the stage's effort, e.g. {process_engineer: {proposals: high}}.
@@ -88,6 +90,7 @@ class Limits(_Model):
     decision_reserve_usd: float  # kept free for the decision, the review and the log
     discussion_reserve_usd: float  # research also leaves this, so the discussion runs
     review_reserve_usd: float  # the decision leaves this for the controller's review
+    retro_reserve_usd: float  # kept free in addition in a campaign's retro round
     max_web_searches_per_agent: int
     max_web_fetches_per_agent: int
     max_research_tasks: int
@@ -98,6 +101,8 @@ class Limits(_Model):
     notebook_max_plan: int
     notebook_max_open_questions: int
     notebook_max_facts: int  # known facts, the agent config's known_facts included
+    notebook_max_lessons: int  # lessons from the campaign retros (not plan items)
+    retro_max_points: int  # points in a campaign retro, all three lists together
     catalog_briefing_entries: int
     catalog_briefing_figures: int
     catalog_max_tokens: int  # output cap of one research catalog extract
@@ -112,6 +117,7 @@ class Limits(_Model):
     max_continuations: int
     agent_max_tokens: int
     summarizer_max_tokens: int
+    log_max_tokens: int  # output cap of the month log's summarizer call
     spec_max_tokens: int
     log_max_questions: int
 

@@ -32,6 +32,10 @@ uv run --project agents ubs-agents apply-answers --apply
 uv run --project agents ubs-agents diagnose-web
 uv run --project agents ubs-agents diagnose-web --url https://www.petkus.com/
 
+# The structured decision log of a run saved before it existed (no API calls), for the
+# web GUI's log view; --force builds it again
+uv run --project agents ubs-agents backfill-decision-log <run_id>
+
 # Build the price catalog once (real API calls); --dry-run shows the worst case first
 uv run --project agents ubs-agents build-price-catalog --dry-run
 uv run --project agents ubs-agents build-price-catalog --max-usd 6
@@ -39,7 +43,9 @@ uv run --project agents ubs-agents build-price-catalog --max-usd 6
 
 Each round writes `runs/<run_id>/log/round_XX.md`. This is the month log:
 
-- decisions and who proposed them
+- at the top, from round 2: the project manager's look back on last round's decisions (what was expected, what happened, which key assumptions held, what is adjusted)
+- decisions, who proposed them, and the controller's assessment
+- each decision's alternatives (not taken, with why) and key assumption (and what would change the decision)
 - rejections
 - research tasks: status (found, partial, nothing found, not done), result, search queries and sources
 - open questions (at most 8)
@@ -47,8 +53,19 @@ Each round writes `runs/<run_id>/log/round_XX.md`. This is the month log:
 - disagreements
 - sources, and estimates with interval and confidence
 - staff, the reserve for estimated prices, and costs
+- in rounds 19, 31 and 38: a pointer to the campaign retro, `runs/<run_id>/log/retro_campaign_X.md` (what went well, what the team would do differently, what it learned about the plant; at most 10 points)
 
-The log language is set with `log_language` (`da` by default) or `--language`.
+The log language is set with `log_language` (`da` by default) or `--language`. The summarizer translates the agents' texts in one call (output cap `log_max_tokens`, 16,000).
+
+### The decision log
+
+Each round also saves a structured row in the `decision_log` table (`decision_log.py`): the decisions with their payload, rationale, controller assessment, price Figure, alternatives and key assumption; the rejections with who rejected them and why; the steering committee's cases; the disagreements (topic, each party's position, outcome, winner, why); the research tasks with their sources; the estimates and the sourced numbers; the questions for UBS; the look back and the retro. Every agent text is kept as written (`original`) with its translation (`translated`, null where there is none). `ubs-sim export-web` copies the rows to `decisions.json` for the web GUI's log view.
+
+`backfill-decision-log` builds the rows for a run saved before the table existed, from the rows it saved (the decisions, the agents' answers in `messages`, the sources and the round records). A test checks that a backfill of a mock run gives exactly the rows the run saved. Run 1 has no alternatives, key assumptions, look backs or retros (they did not exist), and its disagreements and the controller's approvals are in English.
+
+### The campaign retro and the lessons
+
+After the round in which a campaign's result is final (19, 31 and 38: the round before the next campaign's raw seed arrives, and the game's last round), the project manager writes the retro in one extra call (`retro.py`). It gets each round's key figures since the previous retro, the decisions and their key assumptions, the disagreements and the notebook, not the full briefing. The code keeps at most 10 points (taking the three lists in turn). "Learned" and "do differently" go into the notebook's lessons, a fixed section the briefing shows to every agent: at most 10 lessons, not counted against the plan items; when a retro adds new ones past the cap, the summarizer compresses the older ones in the notebook call (else the oldest drop). In retro rounds every stage leaves `retro_reserve_usd` (0.15) more of the round's budget.
 
 ## Questions for UBS
 
@@ -79,14 +96,15 @@ The briefing shows the catalog, with prices UBS has answered above it. The team 
 - the price catalog build (`price_catalog`: model, effort, web quota per category)
 - research the catalog covers (`effort.covered_research`, `limits.catalog_covered_entries`, `covered_web_searches`, `covered_web_fetches`) and the output cap of research calls (`proposals_max_tokens`)
 - discussion length
-- notebook size, and at most 10 plan items and 10 open questions
+- notebook size, and at most 10 plan items, 10 open questions and 10 lessons
+- the campaign retro (`effort.retro`, `limits.retro_reserve_usd`, `limits.retro_max_points`) and the month log's output cap (`limits.log_max_tokens`)
 - prices
 
 Pass your own file with `--config`.
 
 ## Storage
 
-- **Default:** JSON files under `runs/<run_id>/db/`, one file per table: runs, rounds, round_reports, messages, decisions, log_entries and sources. Saved states go in `runs/<run_id>/state/`.
+- **Default:** JSON files under `runs/<run_id>/db/`, one file per table: runs, rounds, round_reports, messages, decisions, decision_log, log_entries and sources. Saved states go in `runs/<run_id>/state/`.
 - A message keeps the raw web tool blocks of its call under `content.web` (searches, fetches and their results, with long texts cut) and the failures under `content.web_errors`, with error codes. Failures are also noted in the month log.
 - **Postgres (Supabase):** set `SUPABASE_DB_URL` to the connection string and run `uv run --project agents ubs-agents db init` once. After that, every run uses the database.
 
@@ -104,6 +122,8 @@ Pass your own file with `--config`.
 | `diagnose.py` | `diagnose-web`: one search or fetch on each web tool version, side by side |
 | `llm/` | Anthropic client (Messages API with web search and fetch), mock LLM, prices |
 | `briefing.py`, `notebook.py`, `monthlog.py`, `sources.py`, `roles.py`, `prompts/` | Briefing, notebook, month log, source registry, roles and system prompts |
+| `decision_log.py` | The structured decision log: the row, its assembly from the month log's material, and `backfill-decision-log` |
+| `retro.py` | The campaign retro: its rounds, its input, the call and the cap |
 | `store/` | JSON and Postgres stores, `schema.sql` |
 
 ## Tests
@@ -120,3 +140,4 @@ The whole loop is tested on the mock LLM:
 - budget stops and resume
 - that roles which are not employed take no part
 - that the log has every section
+- the decision log (live and backfilled), the look back, alternatives and key assumptions, the campaign retro in round 19 and the notebook's lessons

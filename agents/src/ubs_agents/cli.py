@@ -263,6 +263,46 @@ def steer(args: argparse.Namespace) -> int:
     return 0
 
 
+def backfill_decision_log(args: argparse.Namespace) -> int:
+    """Build the structured decision log of a run saved before the table existed."""
+    from ubs_agents.decision_log import backfill, record, stored_registry
+    from ubs_agents.research_catalog import ResearchCatalog
+
+    store = open_store(args.runs_dir)
+    if store.get_run(args.run_id) is None:
+        sys.exit(f"ukendt kørsel {args.run_id}")
+    have = {r.round for r in store.list_decision_logs(args.run_id)}
+    if have and not args.force:
+        sys.exit(
+            f"kørslen har allerede en beslutningslog for runde {min(have)}-{max(have)}; "
+            "brug --force for at bygge den igen"
+        )
+    run_questions = args.runs_dir / args.run_id / "questions_for_ubs.md"
+    questions = QuestionsFile.load(run_questions if run_questions.exists() else QUESTIONS_PATH)
+    run_catalog = args.runs_dir / args.run_id / "research_catalog"
+    research = ResearchCatalog.load(run_catalog if run_catalog.exists() else CATALOG_PATH)
+    logs = backfill(
+        store,
+        args.run_id,
+        args.runs_dir,
+        registry=stored_registry(store, args.run_id, research),
+        questions=questions,
+    )
+    store.add_decision_logs([record(args.run_id, log) for log in logs])
+    for log in logs:
+        translated = sum(1 for d in log.decisions if d.rationale.translated) + sum(
+            1 for r in log.rejections if r.reason.translated
+        )
+        print(
+            f"runde {log.round:>2}: {len(log.decisions)} beslutninger, "
+            f"{len(log.rejections)} afvist, {len(log.disagreements)} uenigheder, "
+            f"{len(log.research)} research, {len(log.estimates)} estimater "
+            f"({translated} begrundelser på {log.language})"
+        )
+    print(f"{len(logs)} runder skrevet til beslutningsloggen for {args.run_id}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ubs-agents", description="UBS Greenfield Sim agents")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -351,6 +391,14 @@ def main(argv: list[str] | None = None) -> int:
     steer_cmd.add_argument("--item", help="the question's key, when several wait")
     steer_cmd.add_argument("--runs-dir", type=Path, default=Path("runs"))
 
+    backfill_cmd = commands.add_parser(
+        "backfill-decision-log",
+        help="build the structured decision log of an older run from its saved rows (no API calls)",
+    )
+    backfill_cmd.add_argument("run_id")
+    backfill_cmd.add_argument("--runs-dir", type=Path, default=Path("runs"))
+    backfill_cmd.add_argument("--force", action="store_true", help="build it again")
+
     db_cmd = commands.add_parser("db", help="database commands")
     db_cmd.add_argument("action", choices=["init"])
 
@@ -374,6 +422,8 @@ def main(argv: list[str] | None = None) -> int:
         return build_price_catalog(args)
     if args.command == "steer":
         return steer(args)
+    if args.command == "backfill-decision-log":
+        return backfill_decision_log(args)
 
     config = AgentConfig.load(args.config)
     if args.language:

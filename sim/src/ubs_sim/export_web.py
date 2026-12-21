@@ -5,7 +5,10 @@ A run directory (written by the agent team, ``runs/<run_id>/``) holds
 * ``state/after_round_XX.json`` - the factory state after each round,
 * ``db/round_reports.jsonl``    - the round reports,
 * ``log/round_XX.md``           - the month logs (Danish),
-* ``db/rounds.jsonl``           - the round records (mode, cost, the controller's reserve).
+* ``db/rounds.jsonl``           - the round records (mode, cost, the controller's reserve),
+* ``db/decision_log.jsonl``     - the agents' structured decision log, one row per round
+  (``ubs_agents.decision_log``; ``ubs-agents backfill-decision-log`` writes it for runs
+  saved before it existed). The rows are copied as they are.
 
 ``invalid/`` (rounds moved out of a run) is not read.
 
@@ -17,7 +20,9 @@ The export writes to ``<out>/<run_id>/``:
   plant once and keep each element in its place over the timeline);
 * ``round_XX.json``  - the state, the report, the month log, the round record's numbers
   and what the simulator's rules derive for the round (status of each machine, legacy
-  line, building, buffer and utility unit; the flow order).
+  line, building, buffer and utility unit; the flow order);
+* ``decisions.json`` - the decision log of the exported rounds, oldest first (only when
+  the run has one).
 
 ``<out>/index.json`` lists the exported runs. Nothing here changes a state or a report.
 """
@@ -50,6 +55,7 @@ class ExportSummary:
     rounds: list[int]
     skipped: dict[int, str] = field(default_factory=dict)  # round -> why it was left out
     bytes_written: int = 0
+    decision_log_rounds: list[int] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------- reading
@@ -387,8 +393,8 @@ def export_run(run_dir: Path, out_root: Path) -> ExportSummary:
         raise ValueError(f"run {run_id} has no round with both a state and a report")
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    for old in out_dir.glob("round_*.json"):  # rounds from an earlier export
-        old.unlink()
+    for old in [*out_dir.glob("round_*.json"), out_dir / "decisions.json"]:  # an earlier export
+        old.unlink(missing_ok=True)
 
     elements: dict[str, dict[str, Any]] = {}
     for r, (state, report) in loaded.items():
@@ -418,6 +424,16 @@ def export_run(run_dir: Path, out_root: Path) -> ExportSummary:
         summary.bytes_written += _write(out_dir / f"round_{r:02d}.json", data)
         summary.rounds.append(r)
 
+    # The decision log: a round's newest row wins (a backfill appends a newer one).
+    log_rows = _by_round(_read_jsonl(run_dir / "db" / "decision_log.jsonl"))
+    log_rounds = [log_rows[r]["data"] for r in summary.rounds if r in log_rows]
+    if log_rounds:
+        summary.bytes_written += _write(
+            out_dir / "decisions.json",
+            {"format_version": FORMAT_VERSION, "run_id": run_id, "rounds": log_rounds},
+        )
+        summary.decision_log_rounds = [d["round"] for d in log_rounds]
+
     first_state = loaded[summary.rounds[0]][0]
     manifest = {
         "format_version": FORMAT_VERSION,
@@ -436,6 +452,7 @@ def export_run(run_dir: Path, out_root: Path) -> ExportSummary:
             "depth_m": first_state.site.plot.depth_m.value,
         },
         "elements": sorted(elements.values(), key=lambda e: (e["kind"], e["id"])),
+        "decision_log_rounds": summary.decision_log_rounds,
         "exported_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     summary.bytes_written += _write(out_dir / "manifest.json", manifest, indent=2)

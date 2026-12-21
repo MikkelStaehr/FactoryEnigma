@@ -12,8 +12,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
-from ubs_agents import monthlog
+from ubs_agents import decision_log, monthlog
 from ubs_agents.briefing import briefing, research_sections
 from ubs_agents.budget import BudgetExceeded, BudgetGuard
 from ubs_agents.calls import AgentCaller
@@ -23,9 +24,16 @@ from ubs_agents.llm.types import AccountBlocked, LLMClient
 from ubs_agents.notebook import update_notebook, with_known_facts
 from ubs_agents.price_catalog import PriceCatalog, catalog_file
 from ubs_agents.research_catalog import ResearchCatalog
+from ubs_agents.retro import (
+    retro_campaign,
+    retro_digest,
+    retro_lessons,
+    retro_since,
+    write_retro,
+)
 from ubs_agents.roles import active_agents
 from ubs_agents.scenario_values import ScenarioValue, catalog, format_number
-from ubs_agents.schemas import Notebook, TextSubmission
+from ubs_agents.schemas import Notebook, RetroSubmission, TextSubmission
 from ubs_agents.sources import RetrievedSource, SourceRegistry, normalize
 from ubs_agents.stages import RoundWork, TeamRound, apply_steering
 from ubs_agents.steering import Steering
@@ -255,6 +263,85 @@ class Orchestrator:
             work.notes.append(f"steering committee {verdict} {esc.key}: {esc.reason}")
         apply_steering(work)
 
+    def _previous(self, run_id: str, round_: int) -> str | None:
+        """Last round's decisions for the project manager's look back (None in round 1)."""
+        if round_ <= 1:
+            return None
+        lines = decision_log.round_summary(self.store, run_id, round_ - 1)
+        if lines is None:
+            return "(not recorded in this run)"
+        return "\n".join(f"- {line}" for line in lines) or "(no decisions)"
+
+    def _retro(
+        self,
+        run: RunRecord,
+        caller: AgentCaller,
+        team: TeamRound,
+        campaign: int,
+        material: monthlog.Material,
+        report: RoundReport,
+        notebook: Notebook,
+    ) -> RetroSubmission | None:
+        """The project manager's retro of the campaign whose result is final now."""
+        r = report.round
+        since = retro_since(campaign)
+        reports = [report]
+        rounds: dict[int, list[str]] = {}
+        for x in range(since, r):
+            row = self.store.get_report(run.id, x)
+            if row is not None:
+                reports.append(RoundReport.model_validate(row.report))
+            lines = decision_log.round_summary(self.store, run.id, x)
+            if lines:
+                rounds[x] = lines
+        now_log = decision_log.assemble(
+            round_=r,
+            language=run.log_language,
+            material=decision_log.material_dict(material),
+            story=None,
+            titles={},
+            ubs=[],
+            mode=None,
+            mode_reason=None,
+            cost_usd=None,
+        ).model_dump(mode="json")
+        rounds[r] = decision_log.summary_lines(now_log)
+        disagreements = decision_log.disagreement_lines(self.store, run.id, range(since, r))
+        disagreements += [
+            f"round {r}: {d['topic']} -> {d.get('winner') or 'no winner'}: {d['why']}"
+            for d in material.disagreements
+        ]
+        digest = retro_digest(reports, rounds, disagreements, notebook)
+        return write_retro(caller, team.pm, campaign, r, digest, team.work.notes)
+
+    def _save_decision_log(
+        self,
+        run: RunRecord,
+        r: int,
+        work: RoundWork,
+        material: monthlog.Material,
+        story: Any,
+        ubs: list[Any],
+        registry: SourceRegistry,
+        cost: float,
+    ) -> None:
+        data = decision_log.material_dict(material)
+        urls = {u for x in data["research"] for u in x["sources"]} | {
+            s["url"] for s in data["sources"]
+        }
+        log = decision_log.assemble(
+            round_=r,
+            language=run.log_language,
+            material=data,
+            story=story.model_dump(mode="json"),
+            titles={u: registry.title(u) for u in urls},
+            ubs=decision_log.ubs_rows(ubs),
+            mode=work.mode,
+            mode_reason=work.mode_reason,
+            cost_usd=cost,
+        )
+        self.store.add_decision_logs([decision_log.record(run.id, log)])
+
     def _caller(
         self,
         run: RunRecord,
@@ -304,6 +391,7 @@ class Orchestrator:
         caller = self._caller(run, r, budget, registry, spec_text, brief)
         caller.research_briefing = extra
         agents = active_agents(state)
+        campaign = retro_campaign(r)
         team = TeamRound(
             caller,
             state,
@@ -313,6 +401,8 @@ class Orchestrator:
             first_round_of_run=first,
             notebook=notebook,
             catalog=research,
+            previous=self._previous(run.id, r),
+            retro_round=campaign is not None,
         )
         try:
             work = team.run()
@@ -323,8 +413,18 @@ class Orchestrator:
         self._escalate(run, work)
         new_state, new_report = simulate_round(state, work.decisions, seed=run.seed)
 
-        material = monthlog.gather(work, new_report)
+        material = monthlog.gather(work, new_report, state)
         try:
+            retro = None
+            if campaign is not None:
+                retro = self._retro(run, caller, team, campaign, material, new_report, notebook)
+            if retro is not None:
+                material.retro = {
+                    "campaign": campaign,
+                    "round": r,
+                    "file": f"log/retro_campaign_{campaign}.md",
+                    **retro.model_dump(include={"went_well", "do_differently", "learned"}),
+                }
             story = monthlog.narrative(
                 caller,
                 material,
@@ -333,7 +433,13 @@ class Orchestrator:
                 existing=[q.text for q in questions.all],
                 values=values,
             )
-            new_notebook = update_notebook(caller, notebook, work, new_report)
+            new_notebook = update_notebook(
+                caller,
+                notebook,
+                work,
+                new_report,
+                retro_lessons(campaign, retro) if retro is not None and campaign else None,
+            )
         finally:  # recorded even if the round stops here (nothing else is saved)
             self.store.add_messages(caller.records)
             caller.records = []
@@ -374,6 +480,16 @@ class Orchestrator:
         log_dir.mkdir(parents=True, exist_ok=True)
         log_path = log_dir / f"round_{r:02d}.md"
         log_path.write_text(markdown, encoding="utf-8")
+        if material.retro:
+            (self.runs_dir / run.id / material.retro["file"]).write_text(
+                monthlog.render_retro(
+                    run_id=run.id,
+                    language=run.log_language,
+                    retro=material.retro,
+                    translated=story.retro,
+                ),
+                encoding="utf-8",
+            )
 
         cost = sum(m.cost_usd for m in messages)
         self.store.save_round(
@@ -401,6 +517,7 @@ class Orchestrator:
         self.store.add_decisions(decisions)
         self.store.add_log_entries(entries)
         self.store.add_sources(sources)
+        self._save_decision_log(run, r, work, material, story, ubs, registry, cost)
         if self.on_round:
             self.on_round(
                 RoundSummary(

@@ -100,3 +100,12 @@ create table if not exists sources (
     used_for text
 );
 create index if not exists sources_run on sources (run_id);
+
+-- The structured decision log, one row per round (ubs_agents.decision_log).
+create table if not exists decision_log (
+    run_id text not null references runs (id) on delete cascade,
+    round integer not null,
+    data jsonb not null,
+    created_at timestamptz not null,
+    primary key (run_id, round)
+);

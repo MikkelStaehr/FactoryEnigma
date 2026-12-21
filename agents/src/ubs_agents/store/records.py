@@ -107,6 +107,15 @@ class LogEntryRecord(Record):
     content: str
 
 
+class DecisionLogRecord(Record):
+    """A round's structured decision log (ubs_agents.decision_log.DecisionLog)."""
+
+    run_id: str
+    round: int
+    data: dict[str, Any]
+    created_at: datetime = Field(default_factory=now)
+
+
 class SourceRecord(Record):
     run_id: str
     round: int
