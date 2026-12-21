@@ -84,7 +84,7 @@ BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 
 - **Research catalog filled (21 December, outside a run, no API calls):** 30 new pages (85 in all) for every step and area: pre-cleaning, optical sorting, calibration, priming, pelleting and coating (Petkus MultiCoater CM, NoroGard R800), packing, palletizing, silos, sampling, laboratory (X-ray, multispectral) and utilities (transformer, heat pumps, compressor, ATEX filter). Every figure is copied from its page; the notes compare with the legacy lines and mark laboratory and pilot scale. Eight older polishing and priming pages were retagged to `grinding` and `priming`.
   - [data/research_catalog/GAPS.md](data/research_catalog/GAPS.md) lists what is still missing per step, and why: industrial pelleting, steeping/priming and grinding of sugar beet seed have no public data.
   - New questions for UBS: Q-031 (current pelleting and dryer), Q-032 (steeping/priming), Q-033 (grinding): who supplied UBS's equipment and what it can do.
-  - **Open:** the briefing shows at most 30 catalog entries (`catalog_briefing_entries`), ordered by the earliest step. The new pre-cleaning, optical sorting and priming pages push most pelleting (7 to 1) and coating (5 to 1) entries out of the briefing at the start. Fix before the next run (for example a few entries per step in turn, with the same cap).
+  - **The briefing's choice (fixed 21 December):** within the same cap of 30 entries, steps take turns (round-robin): the bottleneck and steps with no slack left first, then steps without ordered equipment, then the rest; within a step industrial scale and datasheets first; at most 3 models per entry. The section stays about 30,800 characters. A test keeps pelleting and coating in it.
 
 - **Registers in the log view (21 December, see web/README.md#the-registers):** tabs "Feed | Bestillinger | Research | Personale".
   - `export-web` also writes `registers.json` (`sim/src/ubs_sim/export_registers.py`): the orders with dates, status, price, final price and overrun; the staff with monthly cost, cost to date and capex or opex, and the shift crews; the research catalog's pages, the price catalog with the benchmarks, and the UBS answers on prices.
@@ -142,7 +142,7 @@ BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 
     - a camera that opens on the hall (about 70 % of the free screen), a switch to the whole plot, and a double-click zoom into a zone (Esc goes back).
   - The agents now save the controller's reserve and the free budget after it in each round record (`reserve_eur`, `free_after_reserve_eur`); export-web reads them from there. Run 1 has none, so the GUI shows "–".
   - **The decision log** (`/run/<run_id>/log`, tabs "3D | Log"): a feed of cards per round (newest first or chronological) with the look back, the campaign retro, decisions (alternatives and assumption folded), rejected decisions (dimmed), disagreements as a small debate, the steering committee, and research and sources folded per round; filters for type, agent, process step and free text. The machine card in 3D has a "Historik" section; a card in the log opens its round in 3D with the machine selected.
-- **Tests at the last commit:** sim 190 passed; agents 155 passed, 1 skipped (it needs a database); web 64 passed.
+- **Tests at the last commit:** sim 190 passed; agents 163 passed, 1 skipped (it needs a database); web 64 passed.
 
 ## Open points
 

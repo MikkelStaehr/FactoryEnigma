@@ -79,7 +79,7 @@ When UBS answers, write the answer after `Svar fra UBS:` and run `ubs-agents app
 
 ## Research catalog
 
-Real runs share [`data/research_catalog/`](../data/research_catalog/): one YAML file per fetched datasheet or product page, with the supplier, the products and their figures, the URL and the fetch date. After each research call the summarizer model extracts the pages the agent fetched. The briefing shows the entries for steps that still need equipment; their URLs are valid sources without a new fetch. Mock runs keep their own catalog in `runs/<run_id>/`.
+Real runs share [`data/research_catalog/`](../data/research_catalog/): one YAML file per fetched datasheet or product page, with the supplier, the products and their figures, the URL and the fetch date. After each research call the summarizer model extracts the pages the agent fetched. The briefing shows at most `catalog_briefing_entries` of them, taken from each step in turn (`briefing_selection` in `research_catalog.py`): last round's bottleneck and steps with no slack left first, then steps without ordered equipment, then the rest; within a step industrial scale and datasheets first, at most 3 models per entry. Their URLs are valid sources without a new fetch. Mock runs keep their own catalog in `runs/<run_id>/`.
 
 ## Price catalog
 

@@ -197,7 +197,7 @@ def _deadline(state: FactoryState, need: tuple[str, int], lead: float, comm: flo
     )
 
 
-def _first_shortfall(state: FactoryState, kind: UtilityKind) -> int | None:
+def first_shortfall(state: FactoryState, kind: UtilityKind) -> int | None:
     specs = {s.id: s for s in state.machine_catalog}
     rounds = sorted(
         ready
@@ -234,7 +234,7 @@ def item_deadline(
         return _deadline(state, need, spec.lead_time_months.value, spec.commissioning_months.value)
     if action == "order_utility_unit":
         unit = decision.unit
-        first = _first_shortfall(state, unit.kind)
+        first = first_shortfall(state, unit.kind)
         need = (f"{unit.kind.value} needed by ordered machines", first)
         if first is None or first > start[1]:
             need = start

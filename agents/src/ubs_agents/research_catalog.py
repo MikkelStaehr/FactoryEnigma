@@ -24,11 +24,20 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ubs_agents.budget import BudgetExceeded
 from ubs_agents.calls import AgentCaller
+from ubs_agents.deadlines import (
+    UTILITY_LEAD_MONTHS,
+    coming_campaigns,
+    first_shortfall,
+    latest_order_round,
+    step_needs,
+)
 from ubs_agents.llm.types import FetchedDocument
 from ubs_agents.schemas import CatalogStage
 from ubs_agents.sources import normalize
 from ubs_sim import FactoryState
-from ubs_sim.enums import LINE_STAGES
+from ubs_sim.engine import RoundReport
+from ubs_sim.enums import LINE_STAGES, UtilityKind
+from ubs_sim.rules import RULES
 
 PROCESS_STEPS = tuple(s.value for s in sorted(LINE_STAGES, key=lambda s: s.order))
 OTHER_AREAS = ("utilities", "lab", "sampling", "storage", "building", "automation", "other")
@@ -153,26 +162,14 @@ class ResearchCatalog:
     # ------------------------------------------------------------------ relevance
 
     def relevant(self, state: FactoryState) -> tuple[list[CatalogEntry], list[CatalogEntry]]:
-        """Entries with figures for steps that still need equipment (a step is settled
-        once a line of it has machines), and pages read that had no technical data."""
-        settled = settled_steps(state)
-        with_data, without = [], []
-        for entry in self.entries.values():
-            if not entry.figure_count:
-                without.append(entry)
-                continue
-            stages = {s for p in entry.products for s in p.stages}
-            if not stages or stages - settled:
-                with_data.append(entry)
-
-        def order(entry: CatalogEntry) -> tuple[int, str]:
-            stages = [s for p in entry.products for s in p.stages]
-            known = [PROCESS_STEPS.index(s) for s in stages if s in PROCESS_STEPS]
-            rank = min(known) if known else len(PROCESS_STEPS)
-            return rank, entry.supplier.lower()
-
-        with_data.sort(key=order)
-        without.sort(key=lambda e: e.fetched, reverse=True)
+        """Entries with figures (in the order the briefing would choose them, without a
+        cap or a report), and pages read that had no technical data."""
+        with_data = [e for group in briefing_selection(self, state, None, None) for e in group[2]]
+        without = sorted(
+            (e for e in self.entries.values() if not e.figure_count),
+            key=lambda e: e.fetched,
+            reverse=True,
+        )
         return with_data, without
 
 
@@ -185,6 +182,144 @@ def settled_steps(state: FactoryState) -> set[str]:
     }
 
 
+# ---------------------------------------------------------------------- the briefing's choice
+
+URGENT, OPEN, OTHER = 1, 2, 3  # a step's priority in the briefing
+
+
+def urgent_steps(state: FactoryState, report: RoundReport | None) -> dict[str, str]:
+    """Steps that cannot wait, and why: last round's bottleneck; a step without ordered
+    equipment whose last order round for its next need has come (for the best spec the
+    plant knows); and the supply, when ordered machines will lack a utility and a unit
+    with the shortest lead time can no longer be ready in time."""
+    out: dict[str, str] = {}
+    if report is not None and report.bottleneck is not None:
+        out[report.bottleneck.value] = "bottleneck last round"
+    r = state.current_round
+    settled = settled_steps(state)
+    campaigns = coming_campaigns(state)
+    for step in state.process_steps:
+        stage = step.stage
+        if stage.value in settled or not stage.has_lines:
+            continue
+        needs = step_needs(state, stage, campaigns)
+        latest = (
+            [
+                latest_order_round(
+                    needs[0][1], spec.lead_time_months.value, spec.commissioning_months.value
+                )
+                for spec in state.machine_catalog
+                if spec.stage is stage
+            ]
+            if needs
+            else []
+        )
+        if latest:
+            best = max((x for x in latest if x is not None), default=None)
+            if best is None or best <= r:
+                out.setdefault(stage.value, f"no slack left for r{needs[0][1]}")
+    comm = RULES.commissioning_months.value
+    for kind in UtilityKind:
+        short = first_shortfall(state, kind)
+        if short is None:
+            continue
+        latest_unit = latest_order_round(short, min(UTILITY_LEAD_MONTHS), comm)
+        if latest_unit is None or latest_unit <= r:
+            out.setdefault("utilities", f"{kind.value} short from r{short}")
+    return out
+
+
+def step_priorities(state: FactoryState, report: RoundReport | None) -> dict[str, tuple[int, str]]:
+    """Each catalog step or area: its priority and why. 1: bottleneck or no slack left;
+    2: a step of the flow without ordered equipment; 3: the rest (steps with equipment,
+    optional steps not in the flow, the other areas)."""
+    in_flow = {s.stage.value for s in state.process_steps}
+    settled = settled_steps(state)
+    out = {
+        step: (OPEN, "no equipment ordered")
+        if step in in_flow and step not in settled and step in PROCESS_STEPS
+        else (OTHER, "other")
+        for step in (*PROCESS_STEPS, *OTHER_AREAS)
+    }
+    for step, why in urgent_steps(state, report).items():
+        out[step] = (URGENT, why)
+    return out
+
+
+# Laboratory or pilot scale, as the entry's notes say it (the extract states the scale).
+_SMALL = re.compile(r"\b(laborator\w*|lab[- ]scale|bench[- ]?top|pilot)\b", re.IGNORECASE)
+_INDUSTRIAL = re.compile(r"\bindustrial\b", re.IGNORECASE)
+
+
+def small_scale(entry: CatalogEntry) -> bool:
+    """True when the notes call the equipment laboratory or pilot scale (whichever of
+    "industrial" and a laboratory/pilot word they name first)."""
+    small = _SMALL.search(entry.notes)
+    industrial = _INDUSTRIAL.search(entry.notes)
+    if small and industrial:
+        return small.start() < industrial.start()
+    return small is not None
+
+
+BRIEFING_PRODUCTS = 3  # products shown per entry (a brochure may list many models)
+
+# Areas whose equipment is laboratory scale by nature: scale does not rank them.
+LAB_AREAS = ("lab", "sampling")
+
+
+def entry_rank(entry: CatalogEntry, step: str) -> tuple[bool, bool, int, str]:
+    """Within a step: industrial scale before laboratory or pilot (not in the laboratory
+    areas), a datasheet (PDF) before a web page, more figures first."""
+    small = small_scale(entry) and step not in LAB_AREAS
+    return small, not entry.pdf, -entry.figure_count, entry.supplier.lower()
+
+
+def briefing_selection(
+    catalog: ResearchCatalog,
+    state: FactoryState,
+    report: RoundReport | None,
+    max_entries: int | None,
+) -> list[tuple[str, str, list[CatalogEntry]]]:
+    """The entries the briefing shows, by step: (step, why it ranks where it does, its
+    entries). Steps take turns (round-robin) in order of priority, then flow order; each
+    turn a step adds its best entry not shown yet. An entry is shown once, under the
+    step that chose it."""
+    priorities = step_priorities(state, report)
+    order = {step: i for i, step in enumerate((*PROCESS_STEPS, *OTHER_AREAS))}
+    queues: dict[str, list[CatalogEntry]] = {}
+    for entry in catalog.entries.values():
+        if not entry.figure_count:
+            continue
+        for step in {s for p in entry.products if p.figures for s in p.stages}:
+            queues.setdefault(step, []).append(entry)
+    steps = sorted(queues, key=lambda s: (priorities.get(s, (OTHER, ""))[0], order.get(s, 99)))
+    for step in steps:
+        queues[step].sort(key=lambda e, s=step: entry_rank(e, s))
+    chosen: dict[str, list[CatalogEntry]] = {step: [] for step in steps}
+    shown: set[str] = set()
+    cap = max_entries if max_entries is not None else len(catalog.entries)
+    while len(shown) < cap:
+        added = False
+        for step in steps:
+            if len(shown) >= cap:
+                break
+            queue = queues[step]
+            while queue and queue[0].id in shown:
+                queue.pop(0)
+            if queue:
+                entry = queue.pop(0)
+                chosen[step].append(entry)
+                shown.add(entry.id)
+                added = True
+        if not added:
+            break
+    return [
+        (step, priorities.get(step, (OTHER, "other"))[1], chosen[step])
+        for step in steps
+        if chosen[step]
+    ]
+
+
 def _figure(f: CatalogFigure) -> str:
     value = f"{f.value:g}"
     note = f" ({f.note})" if f.note else ""
@@ -192,36 +327,51 @@ def _figure(f: CatalogFigure) -> str:
 
 
 def briefing_text(
-    catalog: ResearchCatalog, state: FactoryState, max_entries: int, max_figures: int
+    catalog: ResearchCatalog,
+    state: FactoryState,
+    max_entries: int,
+    max_figures: int,
+    report: RoundReport | None = None,
 ) -> str:
-    with_data, without = catalog.relevant(state)
+    groups = briefing_selection(catalog, state, report, max_entries)
+    _, without = catalog.relevant(state)
     lines = [
         "## Research catalog (data/research_catalog, shared across rounds and runs)",
         "Technical extracts of pages the team fetched earlier. Their URLs are valid sources: "
         "cite them without fetching again. Fetch a catalog page again only if something "
         "specific is missing in its extract, and list it in `refetched` with what was "
-        "missing.",
+        "missing. Shown by step, the most pressing steps first; within a step industrial "
+        "scale and datasheets first.",
     ]
-    if not with_data and not without:
+    if not groups and not without:
         lines.append("- (empty)")
         return "\n".join(lines)
-    for entry in with_data[:max_entries]:
-        products = []
-        for p in entry.products:
-            if not p.figures:
-                continue
-            figures = "; ".join(_figure(f) for f in p.figures[:max_figures])
-            more = f"; +{len(p.figures) - max_figures} more" if len(p.figures) > max_figures else ""
-            stages = ", ".join(p.stages) or "-"
-            products.append(f"{p.model} ({p.kind}; {stages}): {figures}{more}")
-        short = entry.notes if len(entry.notes) <= 160 else entry.notes[:157].rstrip() + "..."
-        notes = f" Notes: {short}" if entry.notes else ""
-        lines.append(
-            f"- {entry.supplier} | {' | '.join(products)}.{notes} {entry.url} "
-            f"(fetched {entry.fetched:%Y-%m-%d})"
-        )
-    if len(with_data) > max_entries:
-        lines.append(f"- ... {len(with_data) - max_entries} more entries in the catalog")
+    total = sum(1 for e in catalog.entries.values() if e.figure_count)
+    for step, why, entries in groups:
+        lines.append(f"### {step} ({why})")
+        for entry in entries:
+            products = []
+            mine = [p for p in entry.products if p.figures and step in p.stages]
+            for p in mine[:BRIEFING_PRODUCTS]:  # this step's products, the first few
+                figures = "; ".join(_figure(f) for f in p.figures[:max_figures])
+                more = (
+                    f"; +{len(p.figures) - max_figures} more"
+                    if len(p.figures) > max_figures
+                    else ""
+                )
+                stages = ", ".join(p.stages) or "-"
+                products.append(f"{p.model} ({p.kind}; {stages}): {figures}{more}")
+            if len(mine) > BRIEFING_PRODUCTS:
+                products.append(f"+{len(mine) - BRIEFING_PRODUCTS} more models in the entry")
+            short = entry.notes if len(entry.notes) <= 160 else entry.notes[:157].rstrip() + "..."
+            notes = f" Notes: {short}" if entry.notes else ""
+            lines.append(
+                f"- {entry.supplier} | {' | '.join(products)}.{notes} {entry.url} "
+                f"(fetched {entry.fetched:%Y-%m-%d})"
+            )
+    shown = sum(len(entries) for _, _, entries in groups)
+    if total > shown:
+        lines.append(f"- ... {total - shown} more entries in the catalog")
     if without:
         lines.append("### Pages read without technical data (no need to fetch them again)")
         lines += [f"- {e.url}" for e in without[:max_entries]]

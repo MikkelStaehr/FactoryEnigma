@@ -89,7 +89,7 @@ def test_every_fetched_page_goes_to_the_catalog_and_into_the_briefing(tmp_path, 
     assert len(extractions) == 1 and extractions[0].model == config.models.summarizer
     page = extractions[0].messages[0]["content"][0]["text"]
     assert "Mock cleaner MC-4" in page
-    # Round 2's briefing shows it; in round 3 cleaning has machines, so it drops out.
+    # Round 2's research briefing shows it; the decision calls never get the catalog.
     assert "MC-4 (fine cleaner; cleaning_calibration): capacity 4 t/h (wheat)" in _briefing_of(
         llm, 2, "S-PE", "proposals"
     )

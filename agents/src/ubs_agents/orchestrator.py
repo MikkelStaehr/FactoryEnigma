@@ -389,7 +389,7 @@ class Orchestrator:
         brief = briefing(
             state, report, notebook, questions, shares, None, None, self.config, prices
         )
-        extra = research_sections(state, research, self.config.suppliers, self.config)
+        extra = research_sections(state, research, self.config.suppliers, self.config, report)
         caller = self._caller(run, r, budget, registry, spec_text, brief)
         caller.research_briefing = extra
         agents = active_agents(state)

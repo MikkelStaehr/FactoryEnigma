@@ -507,7 +507,7 @@ def briefing(
     if prices is not None:
         parts.append(prices_text(prices, questions))
     if catalog is not None or suppliers:
-        parts.append(research_sections(state, catalog, suppliers, config))
+        parts.append(research_sections(state, catalog, suppliers, config, report))
     return "\n\n".join(parts)
 
 
@@ -516,13 +516,15 @@ def research_sections(
     catalog: ResearchCatalog | None,
     suppliers: list[Supplier] | None,
     config: AgentConfig | None = None,
+    report: RoundReport | None = None,
 ) -> str:
-    """What only the research calls need: the research catalog and the supplier sites."""
+    """What only the research calls need: the research catalog (last round's bottleneck
+    first, see ``research_catalog.briefing_selection``) and the supplier sites."""
     parts = []
     if catalog is not None:
         entries = config.limits.catalog_briefing_entries if config else 30
         figures = config.limits.catalog_briefing_figures if config else 6
-        parts.append(catalog_text(catalog, state, entries, figures))
+        parts.append(catalog_text(catalog, state, entries, figures, report))
     if suppliers:
         parts.append(suppliers_text(suppliers))
     return "\n\n".join(parts)

@@ -8,7 +8,7 @@ One YAML file per page:
 - `notes`: scale (laboratory, pilot, industrial), ATEX, what the page does not give
 - `url`, `title`, `fetched` (date), and where it came from: `run_id`, `round`, `agent_id`
 
-The summarizer model writes an entry right after the agent's call that fetched the page. The briefing shows the entries for steps that still need equipment, and their URLs are valid sources without a new fetch.
+The summarizer model writes an entry right after the agent's call that fetched the page. The briefing shows at most 30 entries, taken from each step in turn, the most pressing steps first (bottleneck or no slack left, then steps without ordered equipment, then the rest); within a step industrial scale and datasheets come first (SPEC.md#research-catalog). Their URLs are valid sources without a new fetch.
 
 An extract cut off at the output limit is not saved, so the page can be fetched again.
 
