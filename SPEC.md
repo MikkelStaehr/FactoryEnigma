@@ -210,7 +210,10 @@ How the simulator runs the black box:
   - optionally what it does to a lot: mass yield, sorted-out seed, waste removed and the effect on germination (see [Lot quality](#lot-quality))
 
   Each number carries its own provenance.
-- **Line rate.** A line runs when all its process machines are operational. Its rate is the lowest nominal capacity among its process machines × OEE performance × OEE quality. OEE availability is left out of the rate, because breakdowns model it.
+- **Line rate.** A line runs when all its process machines are operational. Its rate is the lowest, among its process machines, of nominal capacity × OEE performance × OEE quality × the rest of the OEE availability.
+  - A machine's OEE availability A (or `default_availability` when the spec has no OEE) is its whole availability: breakdowns, and changeovers and cleanouts between lots.
+  - Breakdowns take MTBF ÷ (MTBF + MTTR) of it at random (see [Random events](#random-events)). The rest, A ÷ (MTBF ÷ (MTBF + MTTR)) and at most 1, slows the line as a fixed factor.
+  - So the line keeps the availability its spec gives, and only the breakdown part comes as random stops.
 - **Placement rules:**
   - A machine's ATEX rating must cover the zone it stands in.
   - A machine must fit under the building's clear height.
@@ -589,8 +592,21 @@ Decisions, sources, numbers, staff, the report and costs come straight from stru
 
 - **Breakdowns** happen only on new lines, while the line is busy.
   - The time to failure is exponential, with the combined failure rate of the line's process machines.
-  - A machine's MTBF is its spec's `mtbf_h`. If that is not set, MTBF = MTTR × A ÷ (1 − A), where A is the spec's OEE availability, or `default_availability` when the spec has no OEE.
-  - The repair time is exponential with the machine's MTTR (`mttr_h`, or `default_mttr_h`).
+  - A machine's MTBF, in running hours, is its spec's `mtbf_h`. If that is not set, it is `default_mtbf_h_by_stage` for the line's step (estimates):
+
+    | Step | MTBF (h) | Why |
+    |---|---|---|
+    | Pre-cleaning, cleaning and calibration | 400 | Few moving parts (screen drive, fan, deck); an unplanned stop about every two to three weeks of 24/7 campaign |
+    | Optical sorting | 300 | Ejectors, cameras and air supply |
+    | Grinding | 250 | Wear parts: abrasive elements, brushes, belts |
+    | Steeping and priming | 500 | Tanks, pumps and valves |
+    | Pelleting incl. drying | 250 | Many units in series: pans, dosing, dryer, conveyors |
+    | Coating | 300 | Batch rotor and dosing pumps |
+    | Packing | 150 | Weigher, counter and bagger; short jams are a performance loss, not breakdowns |
+    | Palletizing | 1,000 | Robot cell |
+
+  - The repair time is exponential with the machine's MTTR (`mttr_h`, or `default_mttr_h` = 4 h, an estimate: most repairs are belts, bearings, screens and sensors at 1-4 h, a few are motors or gearboxes at 8-24 h with a spare on site).
+  - The OEE availability is not converted to breakdowns: what it loses beyond them slows the line (see [Machines](#machines), line rate). UBS's own stop log would replace these estimates (Q-034).
   - A broken machine stops its line, and a repair can run into the next round.
 - **Delayed deliveries.** When a machine is due for delivery, it is delayed with probability `delivery_delay_probability` by 1 to `delivery_delay_max_months` rounds. If `install_start_round` falls before the new delivery round, it is moved to the delivery round.
 - **Price overruns.** An estimated price can turn out higher when it becomes final: a machine's in its delivery round (after any delay), a buffer's, building's or utility unit's in the round it is ready.

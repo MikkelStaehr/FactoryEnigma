@@ -211,6 +211,20 @@ teamet med sit estimat og får svaret i briefingen.
 - Påvirker: `process_steps[grinding].legacy.capacity_t_per_campaign` (nu 4250); valget af specifikation til nye slibelinjer
 - Svar fra UBS:
 
+### Q-034: Hvor mange uplanlagte stop havde hver linje sidste kampagne (rensning, kalibrering, slibning, steeping, pillering inkl. tørrer, coating, pakning, palletering), og hvor mange timer stod den stille i alt? Og hvor lang tid tager omstilling og rengøring mellem to partier?
+
+- Først stillet: Mikkel, 2026-12-21 (nedbrudsmodellen)
+- Teamets estimat imens: Ingen offentlige data for frøanlæg. Driftstimer mellem uplanlagte stop pr. maskine: rensning og kalibrering 400, slibning 250, steeping 500, pillering inkl. tørring 250, coating 300, pakning 150, palletering 1.000. Reparationstid i snit 4 timer (1-12). Resten af maskinens tilgængelighed (omstilling og rengøring mellem partier) bremser linjen som en fast faktor (SPEC.md#random-events). Gerne tal fra vedligeholdssystemet eller logbogen, og de største årsager.
+- Påvirker: `sim_params.default_mtbf_h_by_stage.cleaning_calibration` (nu 400), `sim_params.default_mtbf_h_by_stage.grinding` (nu 250), `sim_params.default_mtbf_h_by_stage.steeping` (nu 500), `sim_params.default_mtbf_h_by_stage.pelleting` (nu 250), `sim_params.default_mtbf_h_by_stage.coating` (nu 300), `sim_params.default_mtbf_h_by_stage.packing` (nu 150), `sim_params.default_mtbf_h_by_stage.palletizing` (nu 1000), `sim_params.default_mttr_h` (nu 4)
+- Svar fra UBS:
+
+### Q-035: Hvor meget råvare kan modtagelsen rumme i dag (råvarelager og gård), i tons eller antal partier, og hvad koster det at opbevare den der?
+
+- Først stillet: Mikkel, 2026-12-21
+- Teamets estimat imens: Modtagelsen har ingen grænse, og råvare koster intet at opbevare der. Et ekstra råvarelager giver derfor kun lageromkostning i modellen (SPEC.md#raw-material-arrivals). Med en grænse ville et råvarelager kunne udjævne indtaget.
+- Påvirker: ingen tal i modellen endnu (en grænse for modtagelsen)
+- Svar fra UBS:
+
 ## Besvaret
 
 ### Q-001: Hvad er råvarens værdi pr. ton?

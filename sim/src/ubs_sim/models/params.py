@@ -175,6 +175,48 @@ def _overrun_max_share() -> Figure:
     )
 
 
+# Breakdowns (SPEC.md#random-events): MTBF in running hours per machine when a spec gives
+# none. A default, so states saved before it existed still load.
+_MTBF_H: dict[FlowStage, tuple[float, tuple[float, float], str]] = {
+    FlowStage.PRE_CLEANING: (400, (150, 1000), "few moving parts: screen drive, fan"),
+    FlowStage.CLEANING_CALIBRATION: (
+        400,
+        (150, 1000),
+        "few moving parts (screen drive, fan, deck): an unplanned stop about every two to "
+        "three weeks of 24/7 campaign",
+    ),
+    FlowStage.OPTICAL_SORTING: (300, (100, 800), "ejectors, cameras and air supply"),
+    FlowStage.GRINDING: (250, (100, 600), "wear parts: abrasive elements, brushes, belts"),
+    FlowStage.STEEPING: (500, (200, 1000), "tanks, pumps and valves"),
+    FlowStage.PRIMING: (500, (200, 1000), "tanks or drums, pumps and valves"),
+    FlowStage.PELLETING: (
+        250,
+        (100, 500),
+        "many units in series: pans, dosing, dryer, conveyors",
+    ),
+    FlowStage.COATING: (300, (150, 800), "batch rotor and dosing pumps"),
+    FlowStage.PACKING: (
+        150,
+        (50, 400),
+        "weigher, counter and bagger; short jams are a performance loss, not breakdowns",
+    ),
+    FlowStage.PALLETIZING: (1000, (500, 3000), "robot cell with conveyors"),
+}
+
+
+def _default_mtbf() -> dict[FlowStage, Figure]:
+    return {
+        stage: Figure(
+            value=value,
+            estimate=f"TODO (ask UBS, Q-034): running hours between unplanned stops of one "
+            f"machine; {why}.",
+            confidence="low",
+            interval=interval,
+        )
+        for stage, (value, interval, why) in _MTBF_H.items()
+    }
+
+
 def _campaign_months() -> set[int]:
     start = int(RULES.campaign_start_month.value)
     end = int(RULES.campaign_end_month.value)
@@ -221,7 +263,8 @@ class SimParams(SimModel):
 
     # Breakdowns and deliveries (SPEC.md#random-events)
     default_mttr_h: PositiveFigure
-    default_availability: FractionFigure  # when a spec has no OEE
+    default_availability: FractionFigure  # whole availability when a spec has no OEE
+    default_mtbf_h_by_stage: dict[FlowStage, PositiveFigure] = Field(default_factory=_default_mtbf)
     delivery_delay_probability: ShareFigure
     delivery_delay_max_months: PositiveFigure
     # Price overruns at delivery, by the confidence of the estimated price
@@ -382,6 +425,11 @@ class SimParams(SimModel):
         """Purchase price of a harvested ton of the genetic line, EUR."""
         figure = self.raw_purchase_eur_per_t_by_line.get(line)
         return figure.value if figure is not None else self.raw_purchase_eur_per_t.value
+
+    def default_mtbf(self, stage: FlowStage) -> float:
+        """Running hours between unplanned stops of a machine whose spec gives none."""
+        figure = self.default_mtbf_h_by_stage.get(stage)
+        return figure.value if figure is not None else _MTBF_H[stage][0]
 
     def materials_value(self, stage: FlowStage) -> float:
         """EUR per ton of mass into the step."""

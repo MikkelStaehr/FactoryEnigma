@@ -40,6 +40,7 @@ from ubs_sim.models import (
     Lot,
     Machine,
     MachineSpec,
+    SimParams,
     TestResult,
 )
 from ubs_sim.rules import RULES
@@ -110,6 +111,33 @@ def feeds(
         return False
     between = [s for s in route if a < _pos(s, positions) < b]
     return all(s is FlowStage.STEEPING for s in between)
+
+
+def mttr_h(spec: MachineSpec, params: SimParams) -> float:
+    """Mean repair time of a machine (SPEC.md#random-events)."""
+    return (spec.mttr_h or params.default_mttr_h).value
+
+
+def mtbf_h(spec: MachineSpec, stage: FlowStage, params: SimParams) -> float:
+    """Running hours between a machine's unplanned stops: its spec's, else the step's
+    default (SPEC.md#random-events)."""
+    return spec.mtbf_h.value if spec.mtbf_h is not None else params.default_mtbf(stage)
+
+
+def rest_availability(spec: MachineSpec, stage: FlowStage, params: SimParams) -> float:
+    """The part of a machine's OEE availability that breakdowns do not take (changeovers,
+    cleanouts): a fixed factor on its rate, at most 1 (SPEC.md#machines)."""
+    whole = spec.oee.availability.value if spec.oee else params.default_availability.value
+    mtbf = mtbf_h(spec, stage, params)
+    breakdowns = mtbf / (mtbf + mttr_h(spec, params))
+    return min(1.0, whole / breakdowns)
+
+
+def line_rate(spec: MachineSpec, stage: FlowStage, params: SimParams) -> float:
+    """A process machine's rate in t/h of input mass: nominal capacity x OEE performance
+    x quality x the rest of its availability (SPEC.md#machines)."""
+    factor = spec.oee.performance.value * spec.oee.quality.value if spec.oee else 1.0
+    return spec.capacity_t_per_h.value * factor * rest_availability(spec, stage, params)
 
 
 @dataclass(eq=False)
@@ -297,17 +325,10 @@ class MonthSim:
         return random.Random(f"{self.seed}:{self.round}:{name}")
 
     def _mttr(self, spec: MachineSpec) -> float:
-        return (spec.mttr_h or self.params.default_mttr_h).value
+        return mttr_h(spec, self.params)
 
-    def _mtbf(self, spec: MachineSpec) -> float:
-        if spec.mtbf_h is not None:
-            return spec.mtbf_h.value
-        availability = (
-            spec.oee.availability.value if spec.oee else self.params.default_availability.value
-        )
-        if availability >= 1:
-            return INF
-        return self._mttr(spec) * availability / (1 - availability)
+    def _mtbf(self, spec: MachineSpec, stage: FlowStage) -> float:
+        return mtbf_h(spec, stage, self.params)
 
     def _build_lines(self) -> None:
         state, r = self.state, self.round
@@ -349,11 +370,7 @@ class MonthSim:
                     state.machine_status(m, r) is not MachineStatus.OPERATIONAL for m in process
                 ):
                     continue
-                rates = []
-                for m in process:
-                    spec = specs[m.spec_id]
-                    factor = spec.oee.performance.value * spec.oee.quality.value if spec.oee else 1
-                    rates.append(spec.capacity_t_per_h.value * factor)
+                rates = [line_rate(specs[m.spec_id], stage, self.params) for m in process]
                 operators = line.operators_per_shift or self.params.operators_per_line_per_shift
                 runner = LineRunner(
                     key=line.id,
@@ -763,11 +780,11 @@ class MonthSim:
         """Running hours until the line's next breakdown."""
         if runner.legacy or not runner.process_machines:
             return INF
-        rate = sum(1 / self._mtbf(spec) for _, spec in runner.process_machines)
+        rate = sum(1 / self._mtbf(spec, runner.stage) for _, spec in runner.process_machines)
         return INF if rate <= 0 else runner.rng.expovariate(rate)
 
     def _repair(self, runner: LineRunner) -> Generator[Any, Any, None]:
-        weights = [1 / self._mtbf(spec) for _, spec in runner.process_machines]
+        weights = [1 / self._mtbf(spec, runner.stage) for _, spec in runner.process_machines]
         machine, spec = runner.rng.choices(runner.process_machines, weights=weights)[0]
         hours = runner.rng.expovariate(1 / self._mttr(spec))
         start = self.env.now

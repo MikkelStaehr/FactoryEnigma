@@ -334,10 +334,32 @@ sim_params:
     value: 1
     estimate: "TODO: relief operators per step and shift who cover absences."
   sickness_absence_rate: {value: 0.05, estimate: "TODO: daily absence probability per operator."}
-  default_mttr_h: {value: 4, estimate: "TODO: mean time to repair when a spec gives none."}
+  # Breakdowns (SPEC.md#random-events): MTBF per machine in running hours, when a spec
+  # gives none; the rest of a machine's OEE availability slows its line (SPEC.md#machines).
+  default_mttr_h:
+    value: 4
+    estimate: >-
+      TODO (ask UBS, Q-034): mean repair time when a spec gives none. Most repairs are
+      belts, bearings, screens and sensors (1-4 h), a few are motors or gearboxes with a
+      spare on site (8-24 h).
+    confidence: low
+    interval: [1, 12]
   default_availability:
     value: 0.95
-    estimate: "TODO: availability used to derive MTBF when a spec has no OEE."
+    estimate: >-
+      TODO: whole OEE availability (breakdowns, changeovers, cleanouts) of a machine
+      whose spec has no OEE.
+  default_mtbf_h_by_stage:
+    pre_cleaning: {value: 400, estimate: "TODO (ask UBS, Q-034): few moving parts: screen drive, fan.", confidence: low, interval: [150, 1000]}
+    cleaning_calibration: {value: 400, estimate: "TODO (ask UBS, Q-034): few moving parts (screen drive, fan, deck): an unplanned stop about every two to three weeks of 24/7 campaign.", confidence: low, interval: [150, 1000]}
+    optical_sorting: {value: 300, estimate: "TODO (ask UBS, Q-034): ejectors, cameras and air supply.", confidence: low, interval: [100, 800]}
+    grinding: {value: 250, estimate: "TODO (ask UBS, Q-034): wear parts: abrasive elements, brushes, belts.", confidence: low, interval: [100, 600]}
+    steeping: {value: 500, estimate: "TODO (ask UBS, Q-034): tanks, pumps and valves.", confidence: low, interval: [200, 1000]}
+    priming: {value: 500, estimate: "TODO (ask UBS, Q-034): tanks or drums, pumps and valves.", confidence: low, interval: [200, 1000]}
+    pelleting: {value: 250, estimate: "TODO (ask UBS, Q-034): many units in series: pans, dosing, dryer, conveyors.", confidence: low, interval: [100, 500]}
+    coating: {value: 300, estimate: "TODO (ask UBS, Q-034): batch rotor and dosing pumps.", confidence: low, interval: [150, 800]}
+    packing: {value: 150, estimate: "TODO (ask UBS, Q-034): weigher, counter and bagger; short jams are a performance loss, not breakdowns.", confidence: low, interval: [50, 400]}
+    palletizing: {value: 1000, estimate: "TODO (ask UBS, Q-034): robot cell with conveyors.", confidence: low, interval: [500, 3000]}
   delivery_delay_probability:
     value: 0.15
     estimate: "TODO: share of machine deliveries that slip."

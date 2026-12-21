@@ -71,7 +71,7 @@ class MachineSpec(SimModel):
     waste_removal_share: ShareFigure | None = None  # share of the lot's waste removed
     germination_effect_pts: Figure | None = None  # change in germination, % points
 
-    mtbf_h: PositiveFigure | None = None  # None: derived from OEE availability and MTTR
+    mtbf_h: PositiveFigure | None = None  # None: the step's default_mtbf_h_by_stage
     mttr_h: PositiveFigure | None = None  # None: SimParams.default_mttr_h
 
     critical: bool = False  # counts towards Industry 4.5 requirement 1

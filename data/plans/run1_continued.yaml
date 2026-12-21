@@ -10,18 +10,24 @@
 #     --decisions data/plans/run1_continued.yaml --save-run runs/plan-run1-continued
 #   uv run --project sim ubs-sim export-web plan-run1-continued
 #
-# Result, seed 1 (21 December 2026; the raw intake feeds new cleaning lines, so the plan
-# has no raw store: with one, the same tons and 129,000 EUR less budget):
+# Rounds 11-12 also order the Industry 4.5 equipment and what the locked rules ask for:
+# an MES (ERP to the lines), an edge gateway and an inline quality sensor on every line,
+# continuous samplers after every tested step and at intake, and a seed laboratory in its
+# own building (Z-LAB, analysis_lab: multispectral, X-ray, germination and purity).
+#
+# Result, seed 1 (21 December 2026; MTBF per step, SPEC.md#random-events):
 #
 #   Campaign  Raw t pelleted  Units sold  EUR/unit  Industry 4.5 (end of the campaign window)
-#   1          3,202 legacy     603,743     20.63   0/7: legacy equipment runs every step
-#   2          6,551          1,414,058     18.11   1/7: machine_data
-#   3          6,589          1,227,334     19.97   1/7: machine_data
+#   1          3,202 legacy     602,127     20.76   0/7: legacy equipment runs every step
+#   2          6,551          1,415,674     18.30   6/7: all but predictive_maintenance
+#   3          6,589          1,227,334     20.12   6/7: all but predictive_maintenance
 #
-#   Committed 13.57 million EUR (0.66 million of it price overruns); 16.43 million left.
-#   Industry 4.5 stays at 1/7: the plan orders no MES (SPEC-MES-1: ERP to the lines), no
-#   edge gateway, sampling or lab instrument, and the cleaning, grinding and coating specs
-#   list no requirements; no spec measures quality inline (requirement 4).
+#   Committed 15.05 million EUR (0.73 million of it price overruns); 14.95 million left.
+#   The Industry 4.5 equipment and the laboratory cost 1.48 million EUR with overruns and
+#   add 0.19 EUR per unit in campaign 2 (0.13 in campaign 3): depreciation, maintenance
+#   (MES 45,000 EUR a year) and energy. Without it: 1/7 and 18.11 / 19.99 EUR per unit.
+#   Predictive maintenance (5) stays unmet: the bottleneck's machines (run 1's specs and
+#   the palletizer) were bought without condition monitoring, and the model has no retrofit.
 
 1:
 - action: schedule_removal
@@ -1659,6 +1665,253 @@
       interval:
       - 10
       - 20
+- action: add_building
+  building:
+    id: B-LAB
+    name: Seed laboratory building (analysis room)
+    existing: false
+    width_m:
+      value: 12
+      estimate: 'A 120 m2 laboratory: germination cabinets, X-ray, multispectral, purity benches, sample
+        store.'
+      confidence: low
+      interval:
+      - 10
+      - 15
+    depth_m:
+      value: 10
+      estimate: As the width.
+      confidence: low
+      interval:
+      - 8
+      - 12
+    ceiling_height_m:
+      value: 4
+      estimate: Office-height laboratory building.
+      confidence: low
+      interval:
+      - 3
+      - 5
+    price_eur:
+      value: 138000
+      estimate: 'Price catalog, building: insulated production hall 1,150 EUR per m2 [850-1,600] x 120
+        m2. The laboratory fit-out is in SPEC-LAB-FIT.'
+      confidence: low
+      interval:
+      - 102000
+      - 192000
+    construction_months:
+      value: 5
+      estimate: A small insulated building on the plot, from order to use.
+      confidence: low
+      interval:
+      - 4
+      - 8
+    useful_life_years:
+      value: 30
+      estimate: Insulated steel building.
+      confidence: medium
+      interval:
+      - 25
+      - 40
+- action: add_zone
+  zone:
+    id: Z-LAB
+    name: Analysis lab
+    kind: analysis_lab
+    building_id: B-LAB
+    area_m2:
+      value: 120
+      estimate: The whole laboratory building (12 x 10 m).
+      confidence: low
+- action: add_machine_spec
+  spec:
+    id: SPEC-INLINE-Q
+    model: Inline quality measurement of the line's key parameter (microwave or NIR moisture, or a camera
+      analyser for size and purity; the sensor is chosen per step)
+    manufacturer: To be selected (Hydronix, Berthold, Bühler or Videometer inline class)
+    category: inline_sensor
+    power_kw:
+      value: 0.5
+      estimate: Sensor, transmitter and PC or edge unit.
+      confidence: low
+    atex_rating: none
+    width_m:
+      value: 0.6
+      estimate: Sensor head and cabinet.
+      confidence: low
+    depth_m:
+      value: 0.6
+      estimate: Sensor head and cabinet.
+      confidence: low
+    height_m:
+      value: 1.0
+      estimate: Sensor head and cabinet.
+      confidence: low
+    price_eur:
+      value: 30000
+      estimate: 'No price found: microwave moisture sensors cost a few thousand EUR, inline NIR or camera
+        analysers tens of thousands; 30,000 EUR per line incl. mounting, OPC UA connection and calibration.'
+      confidence: low
+      interval:
+      - 10000
+      - 90000
+    lead_time_months:
+      value: 3
+      estimate: Standard instruments; mounting and calibration on site.
+      confidence: low
+      interval:
+      - 2
+      - 6
+    commissioning_months:
+      value: 1
+      estimate: Calibration against laboratory results.
+      confidence: low
+      interval:
+      - 1
+      - 2
+    maintenance_eur_per_year:
+      value: 2000
+      estimate: Recalibration and spare parts.
+      confidence: low
+      interval:
+      - 1000
+      - 5000
+    useful_life_years:
+      value: 10
+      estimate: Electronic instruments.
+      confidence: low
+      interval:
+      - 8
+      - 15
+    industry45:
+    - inline_quality
+- action: add_machine_spec
+  spec:
+    id: SPEC-XRAY-KUB
+    model: XSEED (2D X-ray cabinet for seed imaging, with optical camera)
+    manufacturer: KUB Technologies, Inc. (KUBTEC Scientific)
+    category: lab_instrument
+    power_kw:
+      value: 0.5
+      estimate: Benchtop X-ray cabinet and PC; the brochure gives no power.
+      confidence: low
+    atex_rating: none
+    width_m:
+      value: 0.58
+      source: https://portalimages.blob.core.windows.net/products/pdfs/wc3ymxcl_XSEEDinstrumentbrochure_v1.pdf
+    depth_m:
+      value: 0.61
+      source: https://portalimages.blob.core.windows.net/products/pdfs/wc3ymxcl_XSEEDinstrumentbrochure_v1.pdf
+    height_m:
+      value: 1.37
+      source: https://portalimages.blob.core.windows.net/products/pdfs/wc3ymxcl_XSEEDinstrumentbrochure_v1.pdf
+    price_eur:
+      value: 40000
+      estimate: 'Price catalog, seed laboratory: 2D seed X-ray cabinet, European-supplied.'
+      confidence: low
+      interval:
+      - 18000
+      - 90000
+    lead_time_months:
+      value: 3
+      estimate: Instrument from stock or short build, radiation-safety documentation.
+      confidence: low
+      interval:
+      - 2
+      - 5
+    commissioning_months:
+      value: 1
+      estimate: Installation and training.
+      confidence: low
+      interval:
+      - 1
+      - 2
+    maintenance_eur_per_year:
+      value: 2000
+      estimate: Service contract.
+      confidence: low
+      interval:
+      - 1000
+      - 5000
+    useful_life_years:
+      value: 10
+      estimate: Laboratory instrument.
+      confidence: low
+      interval:
+      - 8
+      - 15
+    industry45: []
+- action: add_machine_spec
+  spec:
+    id: SPEC-LAB-FIT
+    model: 'Seed laboratory equipment and fit-out: about 6 germination cabinets, 2 seed counters, dividers,
+      purity benches, moisture meters, ovens, balances, microscopes, furniture, ventilation and climate,
+      basic LIMS'
+    manufacturer: Various (Rumed/Rubarth, Contador, Seedburo class)
+    category: lab_instrument
+    power_kw:
+      value: 15
+      estimate: Six germination cabinets of about 1.5 kW and the room climate.
+      confidence: low
+      interval:
+      - 8
+      - 25
+    atex_rating: none
+    width_m:
+      value: 10
+      estimate: Benches and cabinets counted as one block.
+      confidence: low
+    depth_m:
+      value: 6
+      estimate: Benches and cabinets counted as one block.
+      confidence: low
+    height_m:
+      value: 2.5
+      estimate: Germination cabinets.
+      confidence: low
+    price_eur:
+      value: 335000
+      estimate: 'Price catalog, seed laboratory: a complete laboratory for a 6,600 t plant, 450,000 EUR
+        [300,000-800,000], less the X-ray (40,000) and multispectral (75,000) instruments ordered on their
+        own.'
+      confidence: low
+      interval:
+      - 200000
+      - 650000
+    lead_time_months:
+      value: 4
+      estimate: Several suppliers; fit-out after the building is ready.
+      confidence: low
+      interval:
+      - 3
+      - 6
+    commissioning_months:
+      value: 1
+      estimate: Validation of the germination cabinets.
+      confidence: low
+      interval:
+      - 1
+      - 2
+    maintenance_eur_per_year:
+      value: 15000
+      estimate: Calibration and service of cabinets, balances and meters.
+      confidence: low
+      interval:
+      - 8000
+      - 25000
+    useful_life_years:
+      value: 12
+      estimate: Laboratory equipment and furniture.
+      confidence: low
+      interval:
+      - 8
+      - 15
+    industry45: []
+- action: order_machine
+  machine_id: M-MES-1
+  spec_id: SPEC-MES-1
+  zone_id: Z-WH
 12:
 - action: add_line
   stage: packing
@@ -1860,3 +2113,173 @@
   zone_id: Z-PROD
   line_id: L-CLN-2
   install_start_round: 16
+- action: order_machine
+  machine_id: M-EDGE-CLN-1
+  spec_id: SPEC-EDGE-1
+  zone_id: Z-PROD
+  line_id: L-CLN-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-INQ-CLN-1
+  spec_id: SPEC-INLINE-Q
+  zone_id: Z-PROD
+  line_id: L-CLN-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-EDGE-CLN-2
+  spec_id: SPEC-EDGE-1
+  zone_id: Z-PROD
+  line_id: L-CLN-2
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-INQ-CLN-2
+  spec_id: SPEC-INLINE-Q
+  zone_id: Z-PROD
+  line_id: L-CLN-2
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-EDGE-GRD-1
+  spec_id: SPEC-EDGE-1
+  zone_id: Z-PROD
+  line_id: L-GRD-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-INQ-GRD-1
+  spec_id: SPEC-INLINE-Q
+  zone_id: Z-PROD
+  line_id: L-GRD-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-EDGE-STP-1
+  spec_id: SPEC-EDGE-1
+  zone_id: Z-PROD
+  line_id: L-STP-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-INQ-STP-1
+  spec_id: SPEC-INLINE-Q
+  zone_id: Z-PROD
+  line_id: L-STP-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-EDGE-PEL-1
+  spec_id: SPEC-EDGE-1
+  zone_id: Z-WH
+  line_id: L-PEL-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-INQ-PEL-1
+  spec_id: SPEC-INLINE-Q
+  zone_id: Z-WH
+  line_id: L-PEL-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-EDGE-PEL-2
+  spec_id: SPEC-EDGE-1
+  zone_id: Z-WH
+  line_id: L-PEL-2
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-INQ-PEL-2
+  spec_id: SPEC-INLINE-Q
+  zone_id: Z-WH
+  line_id: L-PEL-2
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-EDGE-COAT-1
+  spec_id: SPEC-EDGE-1
+  zone_id: Z-WH
+  line_id: L-COAT-1
+  install_start_round: 18
+- action: order_machine
+  machine_id: M-INQ-COAT-1
+  spec_id: SPEC-INLINE-Q
+  zone_id: Z-WH
+  line_id: L-COAT-1
+  install_start_round: 18
+- action: order_machine
+  machine_id: M-EDGE-PACK-1
+  spec_id: SPEC-EDGE-1
+  zone_id: Z-WH
+  line_id: L-PACK-1
+  install_start_round: 18
+- action: order_machine
+  machine_id: M-INQ-PACK-1
+  spec_id: SPEC-INLINE-Q
+  zone_id: Z-WH
+  line_id: L-PACK-1
+  install_start_round: 18
+- action: order_machine
+  machine_id: M-EDGE-PAL-1
+  spec_id: SPEC-EDGE-1
+  zone_id: Z-WH
+  line_id: L-PAL-1
+  install_start_round: 18
+- action: order_machine
+  machine_id: M-INQ-PAL-1
+  spec_id: SPEC-INLINE-Q
+  zone_id: Z-WH
+  line_id: L-PAL-1
+  install_start_round: 18
+- action: order_machine
+  machine_id: M-SMP-CLN-1
+  spec_id: SPEC-SMP-A
+  zone_id: Z-PROD
+  line_id: L-CLN-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-SMP-CLN-2
+  spec_id: SPEC-SMP-A
+  zone_id: Z-PROD
+  line_id: L-CLN-2
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-SMP-GRD-1
+  spec_id: SPEC-SMP-A
+  zone_id: Z-PROD
+  line_id: L-GRD-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-SMP-STP-1
+  spec_id: SPEC-SMP-A
+  zone_id: Z-PROD
+  line_id: L-STP-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-SMP-PEL-1
+  spec_id: SPEC-SMP-A
+  zone_id: Z-WH
+  line_id: L-PEL-1
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-SMP-PEL-2
+  spec_id: SPEC-SMP-A
+  zone_id: Z-WH
+  line_id: L-PEL-2
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-SMP-COAT-1
+  spec_id: SPEC-SMP-A
+  zone_id: Z-WH
+  line_id: L-COAT-1
+  install_start_round: 18
+- action: order_machine
+  machine_id: M-SMP-IN
+  spec_id: SPEC-SMP-A
+  zone_id: Z-PROD
+  install_start_round: 16
+- action: order_machine
+  machine_id: M-LAB-VML
+  spec_id: SPEC-LAB-VML
+  zone_id: Z-LAB
+  install_start_round: 17
+- action: order_machine
+  machine_id: M-LAB-XR
+  spec_id: SPEC-XRAY-KUB
+  zone_id: Z-LAB
+  install_start_round: 17
+- action: order_machine
+  machine_id: M-LAB-FIT
+  spec_id: SPEC-LAB-FIT
+  zone_id: Z-LAB
+  install_start_round: 17
