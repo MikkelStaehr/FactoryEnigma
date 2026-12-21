@@ -1,0 +1,86 @@
+supplier: Concetti S.p.A. (Bastia Umbra, Italy)
+products:
+- model: STARPACK® 1200
+  kind: open-mouth bagging machine (high-speed automatic bagger)
+  stages:
+  - packing
+  figures:
+  - name: max. speed
+    value: 1200.0
+    unit: bags/h
+    note: depending on product characteristics
+  - name: weighing range
+    value: 10.0
+    unit: kg
+    note: minimum of range 10-50 kg
+  - name: weighing range
+    value: 50.0
+    unit: kg
+    note: maximum of range 10-50 kg
+  - name: bag-storage trolley capacity
+    value: 250.0
+    unit: bags
+    note: ''
+  - name: installed power
+    value: 15.0
+    unit: kW
+    note: ''
+  - name: compressed-air consumption
+    value: 160.0
+    unit: Nl/cycle
+    note: ''
+  - name: power supply
+    value: 380.0
+    unit: V, 50 Hz
+    note: ''
+- model: STARPACK® 1600
+  kind: open-mouth bagging machine (high-speed automatic bagger)
+  stages:
+  - packing
+  figures:
+  - name: max. speed
+    value: 1600.0
+    unit: bags/h
+    note: depending on product characteristics
+  - name: weighing range
+    value: 10.0
+    unit: kg
+    note: minimum of range 10-50 kg
+  - name: weighing range
+    value: 50.0
+    unit: kg
+    note: maximum of range 10-50 kg
+  - name: bag-storage trolley capacity
+    value: 250.0
+    unit: bags
+    note: ''
+  - name: installed power
+    value: 26.0
+    unit: kW
+    note: ''
+  - name: compressed-air consumption
+    value: 160.0
+    unit: Nl/cycle
+    note: ''
+  - name: power supply
+    value: 380.0
+    unit: V, 50 Hz
+    note: ''
+notes: 'Industrial-scale bagger for bulk products, granules and fine granular materials into open-mouth
+  bags, 10-50 kg. Monobloc structure with protective doors; can be coupled with net weighers using gravity
+  feed. PLC control; format changes without operator intervention. Bag width 300-600 mm, gusset 35-90
+  mm, length 600-1100 mm. Bag materials include paper, PE, PET, rafia, WPP. Closures: sewing, heat-sealing,
+  hot melt. Safety devices per EC regulations. Options include stainless contact parts, dust collection,
+  bag magazines, labelling, inkjet coding, and ATEX-classified design (page says design to operate in
+  ATEX areas is available as an option; no ATEX zone rating stated). The page gives no price, lead time,
+  dimensions, weight, or cycle time. Regional availability not stated on this page (site has US, Brazil,
+  Australia, Italy offices). Page is in English; the ''Max speed'' is given as a single range for both
+  models only as the two values above.'
+id: concetti-s-p-a-basti-starpack-1200-96f2b641
+url: https://www.concetti.com/weighing-bagging-closing-palletising-machinery/open-mouth-bagging-machines/starpack-1200-1600-high-speed-bagging-systems
+title: STARPACK Bagging Machine
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 3
+agent_id: S-CTRL
+pdf: false

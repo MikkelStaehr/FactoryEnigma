@@ -1,0 +1,53 @@
+supplier: PETKUS Selecta (PETKUS Group, Hem, Netherlands)
+products:
+- model: Cleaner SL Selecta
+  kind: air-screen seed cleaning machine
+  stages:
+  - pre_cleaning
+  - cleaning_calibration
+  figures:
+  - name: capacity, fine seed
+    value: 200.0
+    unit: kg/h
+    note: lower end of range as listed on page; crop/conditions not stated
+  - name: capacity, fine seed
+    value: 800.0
+    unit: kg/h
+    note: upper end of range as listed on page; crop/conditions not stated
+- model: Polisher POL Selecta
+  kind: seed polisher (rubbing/polishing)
+  stages:
+  - other
+  figures:
+  - name: capacity, small batch
+    value: 0.1
+    unit: kg/h
+    note: lower end of range as listed on page
+  - name: capacity, continuous
+    value: 500.0
+    unit: kg/h
+    note: upper end of range as listed on page
+- model: Optical Sorter OS f X
+  kind: optical sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: throughput
+    value: 700.0
+    unit: seeds/s
+    note: up to; crop/conditions not stated
+notes: 'This is a brand overview page (company history, product list), not a full datasheet. Products
+  listed without figures on this page: Air Separator ZZ Selecta, Aspirator AS Selecta (vertical air column,
+  weight-based sorting), Batch Treater CF (fine seed coater), Calibrator HC (calibration machine), Spiral
+  Separator Series (shape separation). Scale: fine seed, from smaller commercial lots to breeding stations
+  and laboratory scale; machines are built to order, not mass-produced. No kW, dimensions, prices, ATEX
+  data or lead times given. Details are on linked product pages not fetched. Contact: sales@petkus-selecta.com,
+  Driebanweg 27, 1607 ML Hem, Netherlands.'
+id: petkus-selecta-petku-cleaner-sl-selecta-6bf2d3f6
+url: https://www.petkus.com/petkus-selecta
+title: PETKUS Selecta
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 3
+agent_id: S-OT
+pdf: false

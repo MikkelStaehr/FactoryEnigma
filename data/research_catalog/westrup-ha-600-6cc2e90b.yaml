@@ -1,0 +1,68 @@
+supplier: Westrup
+products:
+- model: HA-600
+  kind: polishing/brushing machine
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: estimated capacity, rye grass
+    value: 1.0
+    unit: t/h
+    note: estimated capacity on rye grass
+  - name: motor power
+    value: 5.5
+    unit: kW
+    note: V-belt drive
+  - name: machine weight
+    value: 585.0
+    unit: kg
+    note: ''
+  - name: mantle length
+    value: 1245.0
+    unit: mm
+    note: three-section exchangeable mantle
+  - name: internally adjustable brushes
+    value: 4.0
+    unit: pcs
+    note: standard construction
+- model: HA-800
+  kind: polishing/brushing machine
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: estimated capacity, rye grass
+    value: 1.5
+    unit: t/h
+    note: estimated capacity on rye grass
+  - name: motor power
+    value: 7.5
+    unit: kW
+    note: V-belt drive
+  - name: machine weight
+    value: 750.0
+    unit: kg
+    note: ''
+  - name: mantle length
+    value: 1245.0
+    unit: mm
+    note: three-section exchangeable mantle
+  - name: internally adjustable brushes
+    value: 4.0
+    unit: pcs
+    note: standard construction; externally adjustable brushes available on HA-800
+notes: 'Product brochure (1 page) for the HA-600 and HA-800 large-scale polishing/brushing machines for
+  grass seed, used to separate seeds before sieve cleaning; also suitable for red fescue, Italian ryegrass
+  and recycling lots with twin kernels. Industrial scale. Options: variable speed drive, beaters instead
+  of brushes, end outlet, quick-opening mantle clamps, heavy-duty motor, organic version. Steel construction
+  with waterproof laminated wood sides. Not stated: dimensions, power supply, ATEX, price, regional availability;
+  the page directs to contact Westrup. The page lists many other Westrup machines (cleaners, graders,
+  indented cylinders, HA 400, LA series, etc.), which were not extracted as they are outside this brochure''s
+  data.'
+id: westrup-ha-600-6cc2e90b
+url: https://pdf.agriexpo.online/pdf/westrup/ha/170616-11986.html
+title: HA - Westrup - PDF Catalogs | Technical Documentation | Brochure
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 4
+agent_id: S-PE
+pdf: false

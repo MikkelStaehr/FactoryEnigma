@@ -1,0 +1,25 @@
+supplier: Cimbria (Grain & Protein Technologies)
+products:
+- model: Automatic Sample Taker
+  kind: automatic sample taker for grain/seed pipes
+  stages:
+  - sampling
+  - lab
+  figures: []
+notes: 'Product page for the Automatic Sample Taker, which collects representative seed samples from processing
+  plant pipes for laboratory quality analysis. It states no numeric data: no capacity, sample size, cycle
+  time, power, dimensions, weight or price. Stated features: complies with ISTA rules; samples across
+  the full cross-section of a grain pipe; spout parks outside the grain flow during pauses; a control
+  unit sets the time between samples; available in pneumatic and electromechanical versions. The page
+  title tag reads ''Temperature Monitoring System'' but the content is the sample taker; the page does
+  not describe a temperature system. A PDF datasheet is linked (Automatic_Sample_Taker_ST_P_Datasheet_EN.pdf,
+  2023) that was not fetched and may hold the figures. No ATEX information and no regional availability
+  stated.'
+id: cimbria-grain-protei-automatic-sample-taker-69c9921b
+url: https://www.cimbria.com/en/products/processing/automatic-sample-taker/
+title: Samples to ensure quality
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 4
+agent_id: S-CTRL
+pdf: false

@@ -1,0 +1,266 @@
+supplier: Cimbria Heid GmbH (Cimbria), 2000 Stockerau, Austria
+products:
+- model: ST-P Ø150 fb
+  kind: automatic sample taker (pneumatic cylinder)
+  stages:
+  - sampling
+  figures:
+  - name: grain pipe diameter (inlet 1.2)
+    value: 150.0
+    unit: mm
+    note: ''
+  - name: grain pipe diameter (sample outlet 3)
+    value: 50.0
+    unit: mm
+    note: ''
+  - name: air consumption, pneumatic cylinder at 6 bar
+    value: 3.0
+    unit: l/sample
+    note: ''
+  - name: length
+    value: 0.86
+    unit: m
+    note: ''
+  - name: width
+    value: 0.495
+    unit: m
+    note: ''
+  - name: height
+    value: 0.52
+    unit: m
+    note: ''
+  - name: net weight
+    value: 38.0
+    unit: kg
+    note: ''
+- model: ST-P Ø160 fb
+  kind: automatic sample taker (pneumatic cylinder)
+  stages:
+  - sampling
+  figures:
+  - name: grain pipe diameter (inlet 1.2)
+    value: 160.0
+    unit: mm
+    note: ''
+  - name: grain pipe diameter (sample outlet 3)
+    value: 50.0
+    unit: mm
+    note: ''
+  - name: air consumption, pneumatic cylinder at 6 bar
+    value: 3.0
+    unit: l/sample
+    note: ''
+  - name: length
+    value: 0.86
+    unit: m
+    note: ''
+  - name: width
+    value: 0.495
+    unit: m
+    note: ''
+  - name: height
+    value: 0.52
+    unit: m
+    note: ''
+  - name: net weight
+    value: 38.0
+    unit: kg
+    note: ''
+- model: ST-P Q-16
+  kind: automatic sample taker (pneumatic cylinder)
+  stages:
+  - sampling
+  figures:
+  - name: grain pipe section (inlet 1.2)
+    value: 160.0
+    unit: mm
+    note: square 160x160
+  - name: grain pipe diameter (sample outlet 3)
+    value: 50.0
+    unit: mm
+    note: ''
+  - name: air consumption, pneumatic cylinder at 6 bar
+    value: 3.0
+    unit: l/sample
+    note: ''
+  - name: length
+    value: 0.86
+    unit: m
+    note: ''
+  - name: width
+    value: 0.495
+    unit: m
+    note: ''
+  - name: height
+    value: 0.52
+    unit: m
+    note: ''
+  - name: net weight
+    value: 38.0
+    unit: kg
+    note: ''
+- model: ST-P Q-20
+  kind: automatic sample taker (pneumatic cylinder)
+  stages:
+  - sampling
+  figures:
+  - name: grain pipe section (inlet 1.2)
+    value: 200.0
+    unit: mm
+    note: square 200x200
+  - name: grain pipe diameter (sample outlet 3)
+    value: 80.0
+    unit: mm
+    note: ''
+  - name: air consumption, pneumatic cylinder at 6 bar
+    value: 4.0
+    unit: l/sample
+    note: ''
+  - name: length
+    value: 1.145
+    unit: m
+    note: ''
+  - name: width
+    value: 0.55
+    unit: m
+    note: ''
+  - name: height
+    value: 0.735
+    unit: m
+    note: ''
+  - name: net weight
+    value: 70.0
+    unit: kg
+    note: ''
+- model: ST-P Q-24
+  kind: automatic sample taker (pneumatic cylinder)
+  stages:
+  - sampling
+  figures:
+  - name: grain pipe section (inlet 1.2)
+    value: 240.0
+    unit: mm
+    note: square 240x240
+  - name: grain pipe diameter (sample outlet 3)
+    value: 80.0
+    unit: mm
+    note: ''
+  - name: air consumption, pneumatic cylinder at 6 bar
+    value: 4.0
+    unit: l/sample
+    note: ''
+  - name: length
+    value: 1.145
+    unit: m
+    note: ''
+  - name: width
+    value: 0.55
+    unit: m
+    note: ''
+  - name: height
+    value: 0.735
+    unit: m
+    note: ''
+  - name: net weight
+    value: 70.0
+    unit: kg
+    note: ''
+- model: ST-P Q-30
+  kind: automatic sample taker (pneumatic cylinder)
+  stages:
+  - sampling
+  figures:
+  - name: grain pipe section (inlet 1.2)
+    value: 300.0
+    unit: mm
+    note: square 300x300
+  - name: grain pipe diameter (sample outlet 3)
+    value: 80.0
+    unit: mm
+    note: ''
+  - name: aspiration pipe diameter
+    value: 60.0
+    unit: mm
+    note: ''
+  - name: air consumption, pneumatic cylinder at 6 bar
+    value: 8.0
+    unit: l/sample
+    note: ''
+  - name: exhaust air
+    value: 5.0
+    unit: m3/min
+    note: ''
+  - name: length
+    value: 1.525
+    unit: m
+    note: ''
+  - name: width
+    value: 0.735
+    unit: m
+    note: ''
+  - name: height
+    value: 0.75
+    unit: m
+    note: ''
+  - name: net weight
+    value: 95.0
+    unit: kg
+    note: ''
+- model: ST-P Q-50
+  kind: automatic sample taker (pneumatic cylinder)
+  stages:
+  - sampling
+  figures:
+  - name: grain pipe section (inlet 1.2)
+    value: 500.0
+    unit: mm
+    note: square 500x500
+  - name: grain pipe diameter (sample outlet 3)
+    value: 98.0
+    unit: mm
+    note: ''
+  - name: aspiration pipe diameter
+    value: 60.0
+    unit: mm
+    note: ''
+  - name: air consumption, pneumatic cylinder at 6 bar
+    value: 12.0
+    unit: l/sample
+    note: ''
+  - name: exhaust air
+    value: 5.0
+    unit: m3/min
+    note: ''
+  - name: length
+    value: 2.15
+    unit: m
+    note: ''
+  - name: width
+    value: 1.01
+    unit: m
+    note: ''
+  - name: height
+    value: 1.0
+    unit: m
+    note: ''
+  - name: net weight
+    value: 155.0
+    unit: kg
+    note: ''
+notes: Industrial-scale automatic sample taker datasheet (Cimbria data sheet 104.30.01, September 2022).
+  It gives no capacity in t/h, no kW, no price and no lead time. Power supply is 1/N/PE 230V 50 Hz or
+  24VDC for all sizes. Sampling hopper travels across the full grain pipe width, driven by a pneumatic
+  cylinder; sampling frequency is set by a timer-controlled switchboard; samples go to a transparent foil
+  tube. Samples are meant to be representative per ISTA regulations. ATEX execution available on request.
+  Page states technical data may vary with development or machine composition. No regional availability
+  given. Dimensions converted from mm to m; pipe sizes kept in mm. Seven size variants are shown under
+  one model family, each listed as a product. Aspiration pipe and exhaust air are given only for Q-30
+  and Q-50.
+id: cimbria-heid-gmbh-ci-st-p-150-fb-ae8e717c
+url: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2023/04/Automatic_Sample_Taker_ST_P_Datasheet_EN.pdf
+title: null
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 4
+agent_id: S-CTRL
+pdf: true

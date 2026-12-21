@@ -1,0 +1,68 @@
+supplier: Rubarth Apparate GmbH (RUMED)
+products:
+- model: GEJ-S120
+  kind: Germinator / germination table (Jacobsen method, top of paper)
+  stages:
+  - lab
+  figures:
+  - name: temperature range, minimum
+    value: 5.0
+    unit: °C
+    note: ''
+  - name: temperature range, maximum
+    value: 40.0
+    unit: °C
+    note: ''
+  - name: number of germination domes
+    value: 120.0
+    unit: domes
+    note: ''
+  - name: germination dome diameter
+    value: 70.0
+    unit: mm
+    note: page gives 70 mm Ø
+  - name: width of effective surface
+    value: 960.0
+    unit: mm
+    note: ''
+  - name: depth of effective surface
+    value: 820.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 1010.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1155.0
+    unit: mm
+    note: ''
+  - name: depth
+    value: 920.0
+    unit: mm
+    note: ''
+  - name: electrical connection
+    value: 230.0
+    unit: V
+    note: 50 Hz
+  - name: net weight of standard unit
+    value: 115.0
+    unit: kg
+    note: ''
+  - name: CO2-equivalent of refrigerant
+    value: 0.001
+    unit: t
+    note: page gives < 0,001 t
+notes: Laboratory-scale germination unit (120 domes), not an industrial process machine. Refrigerant R290
+  (propane), GWP 3. Page gives no kW power rating, no price, and no ATEX information. Optional lighting
+  can be retrofitted; spare domes, spirals, paper substrates and wicks are available as accessories. Program
+  controller Control2000. Water tub for temperature conditioning and humidification. Page is the English
+  version; no regional availability stated. Electrical connection shown as 230 V / 50 Hz.
+id: rubarth-apparate-gmb-gej-s120-cf3d196e
+url: https://rumed.de/en/gej-s120-keimapparat-keimtisch/
+title: GEJ-S120 Germinator/Germination Table - RUMED
+fetched: '2026-12-21'
+run_id: 20261221-1402-greenfield_start-s1-ca78
+round: 2
+agent_id: S-PM
+pdf: false
