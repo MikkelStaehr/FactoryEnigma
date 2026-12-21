@@ -1,0 +1,54 @@
+supplier: Symaga, S.A.
+products:
+- model: hopper silos (silos con tolva)
+  kind: galvanized corrugated steel silo with hopper
+  stages:
+  - storage
+  figures:
+  - name: capacity
+    value: 30.0
+    unit: m3
+    note: range min in the heading ("desde 30 m3 hasta 2.600 m3")
+  - name: capacity
+    value: 2600.0
+    unit: m3
+    note: range max in the heading
+  - name: capacity
+    value: 5.0
+    unit: m3
+    note: range min in the text ("desde 5 m³ hasta 2.649 m³")
+  - name: capacity
+    value: 2649.0
+    unit: m3
+    note: range max in the text
+  - name: hopper angle
+    value: 45.0
+    unit: degrees
+    note: available angles 45, 60 and 66
+  - name: hopper angle
+    value: 60.0
+    unit: degrees
+    note: ''
+  - name: hopper angle
+    value: 66.0
+    unit: degrees
+    note: ''
+  - name: galvanizing, cylinder
+    value: 600.0
+    unit: g/m2
+    note: Z600
+  - name: galvanizing, roof
+    value: 310.0
+    unit: g/m2
+    note: ZM310
+notes: Industrial hopper silos; the page's two capacity ranges disagree (30-2,600 m3 and 5-2,649 m3).
+  No diameters, density basis or dimensions; no seed mention (feed, oilseeds, mills, bioethanol). Spanish
+  page.
+id: symaga-s-a-hopper-silos-silos-con-tolva-cb87f27d
+url: https://interempresas.net/Farming/Companies-Products/Product-Silos-with-Hopper-Symaga-98714.html
+title: Silos con tolva Symaga Silos (Interempresas, Spanish)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: false

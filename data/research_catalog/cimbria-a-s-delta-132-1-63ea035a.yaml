@@ -1,0 +1,86 @@
+supplier: Cimbria A/S
+products:
+- model: Delta 132.1
+  kind: grass seed pre-cleaner (screen cleaner)
+  stages:
+  - pre_cleaning
+  figures:
+  - name: capacity
+    value: 6.0
+    unit: t/h
+    note: alfalfa, bulk density 0.75 t/m3, moisture 12 %
+  - name: capacity
+    value: 6.0
+    unit: t/h
+    note: clover, bulk density 0.75 t/m3, moisture 12 %
+  - name: capacity
+    value: 6.0
+    unit: t/h
+    note: rapeseed, bulk density 0.74 t/m3, moisture 9 %
+  - name: capacity
+    value: 5.0
+    unit: t/h
+    note: ryegrass, bulk density 0.35 t/m3, moisture 12 %
+  - name: screen area, total
+    value: 9.0
+    unit: m2
+    note: ''
+  - name: screen size, length
+    value: 1250.0
+    unit: mm
+    note: 1 250×800 mm, 9 pcs
+  - name: screen size, width
+    value: 800.0
+    unit: mm
+    note: 1 250×800 mm, 9 pcs
+  - name: overall length
+    value: 3522.0
+    unit: mm
+    note: ''
+  - name: overall width
+    value: 2227.0
+    unit: mm
+    note: ''
+  - name: overall height
+    value: 1728.0
+    unit: mm
+    note: ''
+  - name: weight, empty
+    value: 1430.0
+    unit: kg
+    note: ''
+  - name: weight, choked
+    value: 2480.0
+    unit: kg
+    note: ryegrass
+  - name: motor, shaker feeder
+    value: 0.75
+    unit: kW
+    note: ''
+  - name: motor, screens
+    value: 2.2
+    unit: kW
+    note: ''
+  - name: aspiration volume
+    value: 2500.0
+    unit: m3/h
+    note: ''
+  - name: sound pressure level
+    value: 73.4
+    unit: dB(A)
+    note: empty
+  - name: intended life limit
+    value: 20.0
+    unit: years
+    note: ''
+notes: Industrial. 5-6 t/h on grass seed, clover and rapeseed vs the legacy lines' net rate of about 0.99
+  harvested t/h (model, SPEC.md#calibration). For seeds with a large share of waste. ATEX and food contact
+  optional; indoor; -20 to +40 °C. No sugar beet figure, no price.
+id: cimbria-a-s-delta-132-1-63ea035a
+url: https://www.cimbria.com/content/dam/public/grain-and-protein/cimbria/data-sheets/screen-cleaner/130/Pre_Cleaner_132_1_Datasheet_EN.pdf
+title: Delta 132.1 Pre-cleaner, data sheet (2025 May)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

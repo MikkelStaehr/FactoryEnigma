@@ -4,6 +4,8 @@ products:
   kind: Seed priming unit (osmotic priming, PEG solution, six transparent tubes)
   stages:
   - other
+  - steeping
+  - priming
   figures:
   - name: number of tubes
     value: 6.0

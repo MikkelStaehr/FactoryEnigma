@@ -4,6 +4,7 @@ products:
   kind: Osmotic priming unit (seed liquid priming)
   stages:
   - steeping
+  - priming
   figures:
   - name: capacity (vessels 2 x 8 litres)
     value: 10.0
@@ -17,6 +18,7 @@ products:
   kind: Osmotic priming unit (seed liquid priming)
   stages:
   - steeping
+  - priming
   figures:
   - name: capacity (vessels 5 x 8 litres)
     value: 10.0
@@ -30,6 +32,7 @@ products:
   kind: Osmotic priming unit (seed liquid priming)
   stages:
   - steeping
+  - priming
   figures:
   - name: capacity (vessels 6 x 31 litres)
     value: 1.0
@@ -43,6 +46,7 @@ products:
   kind: Seed priming unit (seed liquid priming)
   stages:
   - steeping
+  - priming
   figures:
   - name: capacity (vessels 6 x 100 litres)
     value: 10.0
@@ -56,6 +60,7 @@ products:
   kind: Drum priming rotation unit
   stages:
   - steeping
+  - priming
   figures:
   - name: capacity
     value: 18.0
@@ -69,6 +74,7 @@ products:
   kind: Drum priming rotation unit
   stages:
   - steeping
+  - priming
   figures:
   - name: capacity
     value: 12.0

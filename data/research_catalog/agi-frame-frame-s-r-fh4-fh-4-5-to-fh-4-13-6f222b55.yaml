@@ -1,0 +1,116 @@
+supplier: AGI FRAME (FRAME S.r.l., Italy)
+products:
+- model: FH4 (FH 4/5 to FH 4/13)
+  kind: galvanized hopper-bottom silo, 45° hopper, diameter 3.64 m
+  stages:
+  - storage
+  figures:
+  - name: diameter
+    value: 3.64
+    unit: m
+    note: ''
+  - name: capacity
+    value: 56.0
+    unit: m3
+    note: FH 4/5 (44 t); range min
+  - name: capacity
+    value: 130.0
+    unit: m3
+    note: FH 4/13 (101 t); range max
+  - name: total height
+    value: 8.0
+    unit: m
+    note: FH 4/5 (dimension C)
+  - name: total height
+    value: 15.04
+    unit: m
+    note: FH 4/13 (dimension C)
+- model: FH5 (FH 5/5 to FH 5/17)
+  kind: galvanized hopper-bottom silo, 45° hopper, diameter 4.55 m
+  stages:
+  - storage
+  figures:
+  - name: diameter
+    value: 4.55
+    unit: m
+    note: ''
+  - name: capacity
+    value: 92.0
+    unit: m3
+    note: FH 5/5 (72 t); range min
+  - name: capacity
+    value: 262.0
+    unit: m3
+    note: FH 5/17 (206 t); range max
+  - name: total height
+    value: 8.71
+    unit: m
+    note: FH 5/5
+  - name: total height
+    value: 19.27
+    unit: m
+    note: FH 5/17
+- model: FH6 to FH8
+  kind: galvanized hopper-bottom silos, 45° hopper, diameters 5.46-7.28 m
+  stages:
+  - storage
+  figures:
+  - name: capacity
+    value: 139.0
+    unit: m3
+    note: FH 6/5 (108 t), diameter 5.46 m
+  - name: capacity
+    value: 448.0
+    unit: m3
+    note: FH 6/20 (349 t)
+  - name: capacity
+    value: 1000.0
+    unit: m3
+    note: FH 8/25 (780 t), diameter 7.28 m; the largest
+- model: FH series (all)
+  kind: hopper silo design data
+  stages:
+  - storage
+  figures:
+  - name: hopper angle
+    value: 45.0
+    unit: degrees
+    note: ''
+  - name: outlet flange diameter
+    value: 600.0
+    unit: mm
+    note: ''
+  - name: roof pitch
+    value: 30.0
+    unit: degrees
+    note: ''
+  - name: galvanizing
+    value: 600.0
+    unit: g/m2
+    note: sidewall sheets
+  - name: capacity basis, bulk density
+    value: 780.0
+    unit: kg/m3
+    note: uncompacted cereals
+  - name: capacity basis, angle of repose
+    value: 28.0
+    unit: degrees
+    note: ''
+  - name: design wind speed
+    value: 144.0
+    unit: km/h
+    note: standard silos
+  - name: design snow load
+    value: 75.0
+    unit: kg/m2
+    note: on the roof
+notes: Industrial 45° hopper silos, 56-1,000 m3; tons assume cereals at 780 kg/m3, so for lighter (pelleted)
+  seed use m3. Aeration available. Built to ANSI/ASAE EP433 or Eurocode EN 1991-4.
+id: agi-frame-frame-s-r-fh4-fh-4-5-to-fh-4-13-6f222b55
+url: https://www.aggrowth.com/globalassets/2.0-resources/fact-sheets/commercial/frame/datasheets/frame_eng_fh_series_hopper_silos_datasheet.pdf
+title: FRAME FH Series Hopper Silos (AGI FRAME technical datasheet)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

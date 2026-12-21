@@ -1,0 +1,51 @@
+supplier: Westrup A/S
+products:
+- model: S-600
+  kind: seed grain cleaner (air-screen cleaner with 3 screen layers, indented cylinder, stone trap)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity
+    value: 2.0
+    unit: t/h
+    note: guideline, pre-cleaned wheat, max 14 % moisture
+  - name: screen area
+    value: 2.9
+    unit: m2
+    note: ''
+  - name: screen size, length
+    value: 800.0
+    unit: mm
+    note: L=800 mm x W 600
+  - name: screen size, width
+    value: 600.0
+    unit: mm
+    note: L=800 mm x W 600
+  - name: indented cylinder diameter
+    value: 500.0
+    unit: mm
+    note: two-parted, Ø 500 x 1500 mm
+  - name: indented cylinder length
+    value: 1500.0
+    unit: mm
+    note: ''
+  - name: electric motor
+    value: 4.0
+    unit: kW
+    note: 3 x 400 V
+  - name: electric motor with clipper/de-awner
+    value: 5.5
+    unit: kW
+    note: option
+notes: 'Industrial, small-plant scale: up to 2 t/h on pre-cleaned wheat; on light sugar beet seed the
+  rate is lower (not given), so about the size of one legacy line (net about 0.99 harvested t/h, model).
+  For wheat, barley, rye, oats, triticale; other products on request. Not given: aspiration air, dimensions,
+  weight.'
+id: westrup-a-s-s-600-de9cb4d4
+url: https://static1.squarespace.com/static/5a5341d349fc2bb7a5a04d4a/t/616eb158ce9f7f7a05936b40/1634644313376/Product+sheet_S_GB.pdf
+title: Seed grain cleaner S-600, product sheet S1.02.2106.GB
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

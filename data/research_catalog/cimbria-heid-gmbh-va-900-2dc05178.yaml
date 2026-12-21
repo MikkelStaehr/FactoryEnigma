@@ -1,0 +1,66 @@
+supplier: Cimbria Heid GmbH
+products:
+- model: VA 900
+  kind: drum scalper (rough cleaning of coarse impurities)
+  stages:
+  - pre_cleaning
+  figures:
+  - name: capacity, rough cleaning
+    value: 150.0
+    unit: t/h
+    note: wheat, barley; incoming product up to 10 % impurities
+  - name: capacity, rough cleaning
+    value: 120.0
+    unit: t/h
+    note: maize; up to 10 % impurities
+  - name: capacity, rough cleaning
+    value: 120.0
+    unit: t/h
+    note: rape seed; up to 10 % impurities
+  - name: capacity, rough cleaning
+    value: 50.0
+    unit: t/h
+    note: sunflower seed; up to 10 % impurities
+  - name: inlet
+    value: 250.0
+    unit: mm
+    note: 250x250 mm
+  - name: seed discharge
+    value: 450.0
+    unit: mm
+    note: 450x950 mm
+  - name: screen area
+    value: 4.0
+    unit: m3
+    note: as printed on the data sheet (a screen area is normally in m2)
+  - name: motor
+    value: 1.5
+    unit: kW
+    note: ''
+  - name: aspirated air
+    value: 20.0
+    unit: m3/min
+    note: point D
+  - name: aspirated air
+    value: 42.0
+    unit: m3/min
+    note: point E, 3x14 m3/min
+  - name: total weight
+    value: 500.0
+    unit: kg
+    note: ''
+  - name: freight volume
+    value: 5.5
+    unit: m3
+    note: ''
+notes: 'Industrial (use: industry). Removes straw, strings, paper and wood before the cleaner: 150 t/h
+  on wheat and 120 t/h on rape seed, far above the legacy net rate of about 0.99 harvested t/h (model):
+  oversized for one seed line. No sugar beet figure, no dimensions.'
+id: cimbria-heid-gmbh-va-900-2dc05178
+url: https://www.cimbria.com/content/dam/public/grain-and-protein/cimbria/data-sheets/drum-scalper/Drum_Scalper_VA900_Datasheet_EN.pdf
+title: VA 900 Drum scalper, data sheet 104.02.02 (2021 December)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

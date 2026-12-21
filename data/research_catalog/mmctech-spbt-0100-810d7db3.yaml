@@ -4,6 +4,7 @@ products:
   kind: batch seed polisher and scarifier (friction drum with aspirator)
   stages:
   - other
+  - grinding
   figures:
   - name: Z elevator motor power
     value: 1.1
@@ -69,6 +70,7 @@ products:
   kind: batch seed polisher and scarifier, twin drum (friction drum with aspirator)
   stages:
   - other
+  - grinding
   figures:
   - name: Z elevator motor power
     value: 1.1

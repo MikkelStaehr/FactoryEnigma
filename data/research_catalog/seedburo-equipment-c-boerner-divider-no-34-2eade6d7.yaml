@@ -1,0 +1,46 @@
+supplier: Seedburo Equipment Company (distributor page, Geneq)
+products:
+- model: Boerner Divider No. 34
+  kind: gravity Boerner-type sample divider (cone with 38 pockets, two outlets)
+  stages:
+  - sampling
+  - lab
+  figures:
+  - name: split accuracy
+    value: 1.0
+    unit: '%'
+    note: ± 1 % on a 1000 g sample
+  - name: calibration sample
+    value: 1000.0
+    unit: g
+    note: ''
+  - name: cone pockets
+    value: 38.0
+    unit: pockets
+    note: ''
+  - name: length
+    value: 19.0
+    unit: in
+    note: 19 L x 19 W x 38 H
+  - name: width
+    value: 19.0
+    unit: in
+    note: ''
+  - name: height
+    value: 38.0
+    unit: in
+    note: ''
+  - name: net weight
+    value: 32.0
+    unit: lbs
+    note: ''
+notes: 'Laboratory scale; gravity operated, no power; built to USDA-FGIS (GIPSA) specifications for official
+  inspections. Not given: throughput, inlet size.'
+id: seedburo-equipment-c-boerner-divider-no-34-2eade6d7
+url: https://geneq.com/biotechnology/en/product/seedburo/heavy-duty-boerner-divider-1442
+title: Heavy Duty Boerner Divider | Geneq
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: false

@@ -1,0 +1,25 @@
+supplier: Videometer A/S
+products:
+- model: Videometer SeedLab
+  kind: seed analysis and pick-and-place sorting (VideometerLab, autofeeder, robot arm)
+  stages:
+  - lab
+  figures:
+  - name: picking rate
+    value: 30.0
+    unit: kernels/min
+    note: range min
+  - name: picking rate
+    value: 60.0
+    unit: kernels/min
+    note: range max
+notes: 'Laboratory: analyses and physically sorts single seeds at 30-60 kernels per minute, a quality-control
+  and research tool, not a production sorter. Not given: wavelengths, dimensions, power.'
+id: videometer-a-s-videometer-seedlab-375b59f9
+url: https://videometer.com/videometer-seedlab/
+title: Videometer SeedLab - Videometer
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: false

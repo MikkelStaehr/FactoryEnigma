@@ -1,0 +1,50 @@
+supplier: Cimbria
+products:
+- model: Centricoater (pelleting / weight gaining)
+  kind: batch rotor coater used for film coating, incrustation and pelleting
+  stages:
+  - coating
+  - pelleting
+  figures:
+  - name: pelleting cycle time
+    value: 5.0
+    unit: min
+    note: range min; "increased up to 5-10 minutes and more, depending on the binder and powder"
+  - name: pelleting cycle time
+    value: 10.0
+    unit: min
+    note: range max ("and more")
+  - name: seed dosing accuracy
+    value: 0.25
+    unit: '%'
+    note: electronic scale, ± 0.25 %
+- model: Jog Conveyor Dryer JCD
+  kind: continuous dryer after coating (warm air through the product layer)
+  stages:
+  - coating
+  - pelleting
+  figures:
+  - name: width
+    value: 625.0
+    unit: mm
+    note: one of three widths
+  - name: width
+    value: 1250.0
+    unit: mm
+    note: one of three widths
+  - name: width
+    value: 1800.0
+    unit: mm
+    note: one of three widths
+notes: 'Industrial. Pelleting in a Centricoater takes 5-10 min and more per batch and needs a dryer after
+  it (e.g. the jog conveyor dryer). Sugar beet is among the crops in Cimbria''s testing centre. Not given:
+  dryer t/h (chart without values), heat demand, pelleting throughput. Centricoater sizes: see the Centricoater
+  page entry.'
+id: cimbria-centricoater-pelleting-weigh-0b4a708a
+url: https://www.cimbria.com/content/dam/public/grain-and-protein/cimbria/brochures/processing/centricoater/Seed-Coating-Drying-EN.pdf
+title: Seed Coating and Drying (Cimbria brochure)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

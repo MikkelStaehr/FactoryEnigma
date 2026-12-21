@@ -1,0 +1,18 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: PRM-4210
+  kind: rotary pelleting machine (rotor in a pelleting chamber, automatic liquid and powder dosing)
+  stages:
+  - pelleting
+  figures: []
+notes: 'No figures: no batch size, throughput, power or dimensions. Lists "Sugar beet seeds" as a use;
+  "when pelleting large batches of seeds"; seed calibration and drying can be added. See the SPH PRM entries
+  for pellets per batch.'
+id: seed-processing-holl-prm-4210-d559775d
+url: https://making.com/equipment/rotary-seed-pelleting-machine
+title: Rotary Seed Pelleting Machine (Making.com)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: false

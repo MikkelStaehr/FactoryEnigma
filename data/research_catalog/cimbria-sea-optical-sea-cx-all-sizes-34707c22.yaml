@@ -1,0 +1,145 @@
+supplier: Cimbria (SEA optical sorting, Imola)
+products:
+- model: SEA.CX (all sizes)
+  kind: colour sorter, RGB full-colour cameras, optional NIR, InGaAs and UV
+  stages:
+  - optical_sorting
+  figures:
+  - name: optical resolution
+    value: 0.06
+    unit: mm
+    note: 60 µm
+  - name: camera pixels
+    value: 4096.0
+    unit: pixels
+    note: RGB full-colour cameras front and back
+  - name: scan rate
+    value: 15000.0
+    unit: Hz
+    note: up to
+  - name: ejectors per chute
+    value: 54.0
+    unit: ejectors
+    note: ''
+  - name: ejector speed
+    value: 1000.0
+    unit: cycles/s
+    note: up to
+  - name: chutes
+    value: 0.5
+    unit: chutes
+    note: range min
+  - name: chutes
+    value: 7.0
+    unit: chutes
+    note: range max
+- model: SEA.CX 1
+  kind: colour sorter, 1 chute
+  stages:
+  - optical_sorting
+  figures:
+  - name: compressed air consumption
+    value: 300.0
+    unit: l/min
+    note: max value at 6 bar (18 m3/h)
+  - name: power consumption
+    value: 0.8
+    unit: kW
+    note: max value; 230 VAC single phase
+  - name: aspiration (extraction)
+    value: 500.0
+    unit: m3/h
+    note: minimum for a highly polluted product
+  - name: length
+    value: 935.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2100.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 750.0
+    unit: kg
+    note: ''
+- model: SEA.CX 2
+  kind: colour sorter, 2 chutes
+  stages:
+  - optical_sorting
+  figures:
+  - name: compressed air consumption
+    value: 600.0
+    unit: l/min
+    note: max value at 6 bar (36 m3/h)
+  - name: power consumption
+    value: 1.5
+    unit: kW
+    note: max value
+  - name: aspiration (extraction)
+    value: 1000.0
+    unit: m3/h
+    note: ''
+  - name: length
+    value: 1510.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2100.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1000.0
+    unit: kg
+    note: ''
+- model: SEA.CX 4
+  kind: colour sorter, 4 chutes
+  stages:
+  - optical_sorting
+  figures:
+  - name: compressed air consumption
+    value: 1200.0
+    unit: l/min
+    note: max value at 6 bar (72 m3/h)
+  - name: power consumption
+    value: 2.3
+    unit: kW
+    note: max value
+  - name: aspiration (extraction)
+    value: 2000.0
+    unit: m3/h
+    note: ''
+  - name: length
+    value: 1915.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2100.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1250.0
+    unit: kg
+    note: ''
+notes: 'Industrial, 0.5 to 7 chutes. No throughput (t/h) on the data sheet: compare by chutes (a one-chute
+  sorter usually exceeds the legacy net rate of about 0.99 harvested t/h, model; not stated here). ATEX
+  certificate optional; needs dry compressed air (ISO 8573-1) and a voltage stabilizer.'
+id: cimbria-sea-optical-sea-cx-all-sizes-34707c22
+url: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/SEA-CX_Color_Sorter_EN.pdf
+title: SEA.CX Optical Sorting, data sheet 105.01.01
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

@@ -1,0 +1,37 @@
+supplier: FANUC
+products:
+- model: M-410iC/110
+  kind: 4-axis palletizing robot (case, bag and bottle palletizing)
+  stages:
+  - palletizing
+  figures:
+  - name: payload
+    value: 110.0
+    unit: kg
+    note: ''
+  - name: reach
+    value: 2403.0
+    unit: mm
+    note: ''
+  - name: axes
+    value: 4.0
+    unit: axes
+    note: ''
+  - name: palletizing cycles
+    value: 2200.0
+    unit: cycles/h
+    note: standard palletizing cycles with a payload of 110 kg; motion profile not stated
+  - name: minimum interference radius
+    value: 646.0
+    unit: mm
+    note: ''
+notes: 'Industrial; 2,200 cycles per hour is far above a seed plant''s bag or carton rate (legacy packing
+  nets about 0.55 t/h, model). R-30iB Plus controller. Not given: repeatability, mass, power, footprint.'
+id: fanuc-m-410ic-110-62883385
+url: https://www.fanuc.eu/uk-en/product/robot/m-410ic110
+title: FANUC M-410iC/110 Robot | Slim Palletizing Robot
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: false

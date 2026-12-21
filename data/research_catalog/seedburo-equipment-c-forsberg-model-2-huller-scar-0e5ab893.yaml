@@ -4,6 +4,7 @@ products:
   kind: huller/scarifier with aspiration
   stages:
   - cleaning_calibration
+  - grinding
   figures:
   - name: motor power
     value: 5.0
@@ -17,6 +18,7 @@ products:
   kind: huller/scarifier
   stages:
   - cleaning_calibration
+  - grinding
   figures:
   - name: motor power
     value: 5.0

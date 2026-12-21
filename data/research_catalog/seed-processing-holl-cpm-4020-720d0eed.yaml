@@ -4,6 +4,7 @@ products:
   kind: seed brushing machine (seed polishing / de-bearding, continuous)
   stages:
   - cleaning_calibration
+  - grinding
   figures:
   - name: capacity, continuous brushing/polishing
     value: 20.0

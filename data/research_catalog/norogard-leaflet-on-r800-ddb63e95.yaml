@@ -1,0 +1,68 @@
+supplier: NoroGard (leaflet on Westrup's website)
+products:
+- model: R800
+  kind: batch seed treater for dressing, incrustation, coating and pelleting
+  stages:
+  - coating
+  - pelleting
+  figures:
+  - name: capacity
+    value: 15.0
+    unit: t/h
+    note: wheat, hectolitre weight 85 kg, 15 s mixing per batch
+  - name: batch volume
+    value: 10.0
+    unit: l
+    note: range min
+  - name: batch volume
+    value: 80.0
+    unit: l
+    note: range max
+  - name: power requirement
+    value: 12.0
+    unit: kW
+    note: ''
+  - name: compressed air
+    value: 100.0
+    unit: l/min
+    note: at 5.5 bar
+  - name: air extraction
+    value: 500.0
+    unit: m3/h
+    note: ''
+  - name: liquid dosage systems
+    value: 10.0
+    unit: pcs
+    note: up to
+  - name: minimum seed diameter
+    value: 2.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 950.0
+    unit: kg
+    note: ''
+  - name: width
+    value: 866.0
+    unit: mm
+    note: ''
+  - name: depth
+    value: 1960.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 1683.0
+    unit: mm
+    note: ''
+notes: Industrial batch treater; also for pelleting and layers "with drying in between". 15 t/h on wheat
+  with 15 s mixing; pelleting cycles are far longer, so its pelleting rate is much lower (not given) next
+  to the legacy net rate of about 0.99 harvested t/h (model). No sugar beet mention. Built to last 20
+  years.
+id: norogard-leaflet-on-r800-ddb63e95
+url: https://static1.squarespace.com/static/5a5341d349fc2bb7a5a04d4a/t/62b4495a3b2a773440c38b64/1655982428444/R800+NoroGard+Productleaflet+W.pdf
+title: R800 Batch Seed Treater (NoroGard product leaflet)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

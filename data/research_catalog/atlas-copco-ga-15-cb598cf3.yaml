@@ -1,0 +1,111 @@
+supplier: Atlas Copco
+products:
+- model: GA 15
+  kind: oil-injected rotary screw compressor, fixed speed (FF version with integrated dryer)
+  stages:
+  - utilities
+  figures:
+  - name: free air delivery
+    value: 46.9
+    unit: l/s
+    note: 7.5 bar(e), 50 Hz, ISO 1217 (168.8 m3/h)
+  - name: free air delivery
+    value: 39.3
+    unit: l/s
+    note: 10 bar(e), 50 Hz (141.5 m3/h)
+  - name: installed motor power
+    value: 15.0
+    unit: kW
+    note: ''
+  - name: noise level
+    value: 67.0
+    unit: dB(A)
+    note: ''
+  - name: weight
+    value: 455.0
+    unit: kg
+    note: floor-mounted WorkPlace
+  - name: weight
+    value: 529.0
+    unit: kg
+    note: floor-mounted Full Feature (dryer)
+- model: GA 22
+  kind: oil-injected rotary screw compressor, fixed speed
+  stages:
+  - utilities
+  figures:
+  - name: free air delivery
+    value: 65.6
+    unit: l/s
+    note: 7.5 bar(e), 50 Hz (236.2 m3/h)
+  - name: free air delivery
+    value: 55.3
+    unit: l/s
+    note: 10 bar(e), 50 Hz (199.1 m3/h)
+  - name: installed motor power
+    value: 22.0
+    unit: kW
+    note: ''
+  - name: noise level
+    value: 69.0
+    unit: dB(A)
+    note: ''
+  - name: weight
+    value: 480.0
+    unit: kg
+    note: floor-mounted WorkPlace
+  - name: weight
+    value: 575.0
+    unit: kg
+    note: floor-mounted Full Feature
+- model: GA 30
+  kind: oil-injected rotary screw compressor, fixed speed
+  stages:
+  - utilities
+  figures:
+  - name: free air delivery
+    value: 95.9
+    unit: l/s
+    note: 7.5 bar(e), 50 Hz (345.2 m3/h)
+  - name: free air delivery
+    value: 85.2
+    unit: l/s
+    note: 10 bar(e), 50 Hz (306.7 m3/h)
+  - name: installed motor power
+    value: 30.0
+    unit: kW
+    note: ''
+  - name: noise level
+    value: 70.0
+    unit: dB(A)
+    note: ''
+  - name: weight
+    value: 530.0
+    unit: kg
+    note: floor-mounted WorkPlace
+  - name: weight
+    value: 630.0
+    unit: kg
+    note: floor-mounted Full Feature
+  - name: length
+    value: 1280.0
+    unit: mm
+    note: floor-mounted (FM); all GA 15-30
+  - name: width
+    value: 830.0
+    unit: mm
+    note: all GA 15-30
+  - name: height
+    value: 1220.0
+    unit: mm
+    note: floor-mounted (FM); 1832 mm tank-mounted
+notes: Industrial fixed-speed screw compressors, 15-30 kW, 39-96 l/s at 7.5-10 bar; Full Feature versions
+  have an integrated dryer. The catalog's Kaeser ASK entries cover the same class.
+id: atlas-copco-ga-15-cb598cf3
+url: https://atlascopco.com/content/dam/atlas-copco/local-countries/mexico/compressor-technique/files-and-pdf/GA15-30-Brendola-datasheet-EN-2935081941.pdf
+title: Oil-injected rotary screw compressors GA 15-30 (Atlas Copco datasheet)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

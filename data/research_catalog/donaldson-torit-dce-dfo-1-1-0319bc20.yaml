@@ -1,0 +1,80 @@
+supplier: Donaldson (Torit DCE)
+products:
+- model: DFO 1-1
+  kind: cartridge dust collector with fan (1 cartridge)
+  stages:
+  - utilities
+  figures:
+  - name: filtration area
+    value: 17.7
+    unit: m2
+    note: Ultra-Web
+  - name: fan motor
+    value: 1.5
+    unit: kW
+    note: K3 fan (K5 2.2 kW option)
+  - name: net weight
+    value: 355.0
+    unit: kg
+    note: with K3 fan
+  - name: compressed air
+    value: 3.6
+    unit: m3/h
+    note: F.A.D. at 4.2 bar, 100 ms pulses at 12 s
+- model: DFO 2-2
+  kind: cartridge dust collector with fan (2 cartridges)
+  stages:
+  - utilities
+  figures:
+  - name: filtration area
+    value: 35.4
+    unit: m2
+    note: ''
+  - name: fan motor
+    value: 3.0
+    unit: kW
+    note: K7 fan (K3 1.5 kW, K5 2.2 kW options)
+  - name: net weight
+    value: 450.0
+    unit: kg
+    note: with K7 fan
+  - name: compressed air
+    value: 5.5
+    unit: m3/h
+    note: F.A.D. at 4.2 bar
+- model: DFO 3-3
+  kind: cartridge dust collector with fan (3 cartridges)
+  stages:
+  - utilities
+  figures:
+  - name: filtration area
+    value: 53.1
+    unit: m2
+    note: ''
+  - name: fan motor
+    value: 5.5
+    unit: kW
+    note: G8 fan (K5 2.2 kW, K7 3.0 kW options)
+  - name: net weight
+    value: 601.0
+    unit: kg
+    note: with G8 fan
+  - name: compressed air
+    value: 6.8
+    unit: m3/h
+    note: F.A.D. at 4.2 bar
+  - name: dust container
+    value: 38.0
+    unit: l
+    note: ''
+notes: Industrial point-extraction collectors; ATEX version for group II category 2D and 3D T135°C (not
+  all configurations); optional explosion relief for dusts up to ST2. Air flow only as fan curves (0-5,000
+  m3/h chart); far smaller than a central extraction system (see the Nederman entries).
+id: donaldson-torit-dce-dfo-1-1-0319bc20
+url: https://www.westermans.com/assets/products/17726/files/4391/dfo-downflo.pdf
+title: Downflo Oval Dust Collectors Series DFO 1-1, 2-2 and 3-3 (Donaldson data sheet 2718D)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

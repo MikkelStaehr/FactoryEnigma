@@ -4,6 +4,7 @@ products:
   kind: continuous dry friction polisher
   stages:
   - cleaning_calibration
+  - grinding
   figures:
   - name: capacity, polishing (beans), min
     value: 13200.0

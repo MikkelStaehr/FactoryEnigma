@@ -1,0 +1,56 @@
+supplier: KUB Technologies, Inc. (KUBTEC)
+products:
+- model: XPERT 20
+  kind: benchtop cabinet X-ray system (seed counting and analysis among its uses)
+  stages:
+  - lab
+  figures:
+  - name: detector size
+    value: 7.0
+    unit: cm
+    note: 3" x 5" (7 cm x 12 cm)
+  - name: detector size
+    value: 12.0
+    unit: cm
+    note: ''
+  - name: energy range
+    value: 20.0
+    unit: kV
+    note: range min
+  - name: energy range
+    value: 50.0
+    unit: kV
+    note: range max
+  - name: tube current
+    value: 1.0
+    unit: mA
+    note: ''
+  - name: magnification
+    value: 1.3
+    unit: x
+    note: up to
+  - name: size width
+    value: 28.0
+    unit: cm
+    note: W x D x H 28 x 30.5 x 51 cm
+  - name: size depth
+    value: 30.5
+    unit: cm
+    note: ''
+  - name: size height
+    value: 51.0
+    unit: cm
+    note: ''
+  - name: weight
+    value: 32.0
+    unit: kg
+    note: 70 lbs
+notes: Laboratory benchtop 2D X-ray; seed analyzer software available. No throughput, no sugar beet mention.
+id: kub-technologies-inc-xpert-20-4ede4353
+url: https://www.southernscientific.co.uk/data/file/2/4/X20%20Brochure.1697819121.pdf
+title: XPERT 20 Benchtop Cabinet X-ray System (KUBTEC brochure, via Southern Scientific)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

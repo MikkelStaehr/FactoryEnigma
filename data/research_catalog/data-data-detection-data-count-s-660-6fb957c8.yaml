@@ -1,0 +1,26 @@
+supplier: DATA (DATA Detection Technologies)
+products:
+- model: DATA Count S 660
+  kind: multi-head automatic seed counter for packing by pre-set numbers
+  stages:
+  - packing
+  figures:
+  - name: seed size
+    value: 1.0
+    unit: mm
+    note: range min
+  - name: seed size
+    value: 25.0
+    unit: mm
+    note: range max
+notes: 'Industrial mass counter; "can count tens of thousands of seeds per minute" (no conditions). Whether
+  it packs units of 100,000 sugar beet seeds at the plant''s rate (legacy packing nets about 0.55 t/h,
+  model) is not on the page. Not given: heads, packs per minute, power, dimensions, weight.'
+id: data-data-detection-data-count-s-660-6fb957c8
+url: https://seedquest.com/yellowpages/middleeast/israel/d/datatechnologies/datacounts660.htm
+title: DATA Count S 660 mass quantities automatic counting machine (SeedQuest)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: false

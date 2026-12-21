@@ -1,0 +1,75 @@
+supplier: Seed Processing Holland B.V.
+products:
+- model: CCM-4900
+  kind: unbalanced calibration (sizing) machine, 3 screens
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity
+    value: 60.0
+    unit: kg/h
+    note: up to; indication, depending on crop, desired accuracy and machine settings
+  - name: screen surface
+    value: 1.44
+    unit: m2
+    note: 3 x 0.48 m2
+  - name: size accuracy
+    value: 3.0
+    unit: '%'
+    note: < 3 % possible depending on speed and screen length
+  - name: inlet hopper capacity
+    value: 45.0
+    unit: l
+    note: +/- 45 litres
+  - name: length
+    value: 3675.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1328.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 1500.0
+    unit: mm
+    note: ''
+  - name: max power consumption
+    value: 1.15
+    unit: kW
+    note: 230 V, 1 phase
+  - name: dust extraction
+    value: 320.0
+    unit: m3/h
+    note: 1 x Ø 80 mm point, +/- 320 m3/h
+  - name: noise emission
+    value: 80.0
+    unit: dB(A)
+    note: < 80 dB(A) at 1 m, without product
+  - name: weight
+    value: 930.0
+    unit: kg
+    note: including dosage belt and control panel
+- model: CCM-4600, CCM-4700, CCM-4800
+  kind: calibration machines of the same family
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity
+    value: 30.0
+    unit: kg/h
+    note: range min (± 30 to 200 kg per hour)
+  - name: capacity
+    value: 200.0
+    unit: kg/h
+    note: range max
+notes: 'Pilot / small-lot scale: up to 60 kg/h (CCM-4900), 30-200 kg/h (CCM-4600/4700/4800) vs the legacy
+  net rate of about 0.99 harvested t/h (model). Names sugar beet: "All kinds of field (ROW) crop seeds
+  like sugar beet, oil rape seeds and corn." For breeding, foundation and smaller seed lots.'
+id: seed-processing-holl-ccm-4900-dc7f7170
+url: https://making.com/wp-content/uploads/2022/02/CCM-4900-brochure_web.pdf
+title: CCM-4900 Unbalanced Calibration Machine (brochure)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

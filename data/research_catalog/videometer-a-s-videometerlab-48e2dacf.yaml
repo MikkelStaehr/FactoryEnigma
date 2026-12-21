@@ -1,0 +1,45 @@
+supplier: Videometer A/S
+products:
+- model: VideometerLab
+  kind: multispectral imaging instrument (reflectance; optional fluorescence and transmittance)
+  stages:
+  - lab
+  figures:
+  - name: illumination strobes
+    value: 19.0
+    unit: strobes
+    note: '"19 strobes with wavelengths 365-970 nm"'
+  - name: wavelength
+    value: 365.0
+    unit: nm
+    note: range min
+  - name: wavelength
+    value: 970.0
+    unit: nm
+    note: range max
+  - name: camera resolution
+    value: 12.3
+    unit: Mpix
+    note: per wavelength
+  - name: pixel size
+    value: 30.0
+    unit: µm/pixel
+    note: ''
+  - name: field of view
+    value: 120.0
+    unit: mm
+    note: 120 mm x 90 mm
+  - name: field of view
+    value: 90.0
+    unit: mm
+    note: ''
+notes: 'Laboratory multispectral imaging; seeds and grain among its applications, no sugar beet mention.
+  Not given: throughput, dimensions, weight, power (datasheet PDF not read).'
+id: videometer-a-s-videometerlab-48e2dacf
+url: https://videometer.com/videometerlab/
+title: VideometerLab - multispectral imaging technology
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: false

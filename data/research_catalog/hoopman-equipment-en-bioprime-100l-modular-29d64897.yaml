@@ -1,0 +1,27 @@
+supplier: Hoopman equipment & engineering b.v.
+products:
+- model: BioPrime 100L Modular
+  kind: drum priming / liquid matrix priming system (rinse, priming drum, centrifuge, dryers)
+  stages:
+  - steeping
+  - priming
+  figures:
+  - name: capacity
+    value: 100.0
+    unit: l
+    note: seed gross per batch (manual, semi-automated and fully automated versions)
+  - name: base drum
+    value: 200.0
+    unit: l
+    note: the system is built on a 200 L drum
+notes: 'Pilot scale: 100 L of seed per batch and no cycle time, so no t/h; next to the legacy net rate
+  of about 0.99 harvested t/h (model) a development or small-lot system. The fully automated version runs
+  24/7. Not given: cycle time, power, heat, water, dimensions, weight. No sugar beet mention.'
+id: hoopman-equipment-en-bioprime-100l-modular-29d64897
+url: https://making.com/wp-content/uploads/2024/09/Hoopman_Equipment_5161_brochure.pdf
+title: BioPrime 100L Modular (Hoopman brochure)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

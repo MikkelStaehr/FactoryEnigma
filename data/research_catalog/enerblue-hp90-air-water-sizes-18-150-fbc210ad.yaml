@@ -1,0 +1,79 @@
+supplier: enerblue
+products:
+- model: HP90 (air/water), sizes 18-150
+  kind: CO2 (R744) heat pump for hot water up to 90 °C, air source
+  stages:
+  - utilities
+  figures:
+  - name: nominal heating capacity
+    value: 14.8
+    unit: kW
+    note: size 18; A7/W80 (air 7 °C, water 20-80 °C), EN 14511
+  - name: nominal heating capacity
+    value: 124.3
+    unit: kW
+    note: size 150; A7/W80
+  - name: total power input
+    value: 39.4
+    unit: kW
+    note: size 150; A7/W80
+  - name: COP
+    value: 3.16
+    unit: '-'
+    note: size 150; A7/W80
+  - name: COP
+    value: 3.44
+    unit: '-'
+    note: size 48 (45.2 kW); A7/W80
+  - name: max water temperature
+    value: 90.0
+    unit: °C
+    note: at outdoor air down to -20 °C
+- model: HP90 W 150 (water/water)
+  kind: CO2 (R744) heat pump for hot water up to 90 °C, water source
+  stages:
+  - utilities
+  figures:
+  - name: nominal heating capacity
+    value: 137.9
+    unit: kW
+    note: W7/W80 (source 12/7 °C, water 20-80 °C), EN 14511
+  - name: total power input
+    value: 37.3
+    unit: kW
+    note: W7/W80
+  - name: COP
+    value: 3.7
+    unit: '-'
+    note: W7/W80
+  - name: nominal cooling capacity
+    value: 100.6
+    unit: kW
+    note: source side
+  - name: width
+    value: 1400.0
+    unit: mm
+    note: ''
+  - name: depth
+    value: 1040.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 1306.0
+    unit: mm
+    note: ''
+  - name: operating weight
+    value: 566.0
+    unit: kg
+    note: ''
+notes: 'Commercial/industrial CO2 heat pumps to 90 °C: 14.8-124.3 kW (HP90) and up to 137.9 kW (HP90 W)
+  per unit, so a dryer heat demand near the catalog''s 1.5 MW boilers would need many units. Values to
+  EN 14511 with water heated from 20 to 80 °C.'
+id: enerblue-hp90-air-water-sizes-18-150-fbc210ad
+url: https://cdn.shopify.com/s/files/1/1151/3080/files/Technical_brochure_HP90_HP90W.pdf
+title: HP90 - HP90 W technical brochure (enerblue)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

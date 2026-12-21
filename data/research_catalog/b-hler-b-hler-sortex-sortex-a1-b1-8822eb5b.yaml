@@ -1,0 +1,155 @@
+supplier: Bühler (Bühler Sortex Ltd)
+products:
+- model: SORTEX A1 / B1
+  kind: optical sorter, 1 module (SORTEX A or B range)
+  stages:
+  - optical_sorting
+  figures:
+  - name: width
+    value: 1000.0
+    unit: mm
+    note: ''
+  - name: depth, doors shut
+    value: 1625.0
+    unit: mm
+    note: ''
+  - name: depth, doors open
+    value: 2340.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2088.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 500.0
+    unit: kg
+    note: unpacked; varies with product options
+  - name: typical compressed air
+    value: 8.0
+    unit: l/s
+    note: 72-102 psi (5-7 bar); varies with contamination
+  - name: typical power consumption
+    value: 0.9
+    unit: kW
+    note: 200-240 V, 50/60 Hz single phase; varies with options
+- model: SORTEX A2 / B2
+  kind: optical sorter, 2 modules (SORTEX A or B range)
+  stages:
+  - optical_sorting
+  figures:
+  - name: width
+    value: 1787.0
+    unit: mm
+    note: ''
+  - name: depth, doors shut
+    value: 1625.0
+    unit: mm
+    note: ''
+  - name: depth, doors open
+    value: 2340.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2088.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 927.0
+    unit: kg
+    note: unpacked; varies with product options
+  - name: typical compressed air
+    value: 16.0
+    unit: l/s
+    note: 72-102 psi (5-7 bar); varies with contamination
+  - name: typical power consumption
+    value: 1.2
+    unit: kW
+    note: 200-240 V, 50/60 Hz single phase; varies with options
+- model: SORTEX A4 / B4
+  kind: optical sorter, 4 modules (SORTEX A or B range)
+  stages:
+  - optical_sorting
+  figures:
+  - name: width
+    value: 2387.0
+    unit: mm
+    note: ''
+  - name: depth, doors shut
+    value: 1625.0
+    unit: mm
+    note: ''
+  - name: depth, doors open
+    value: 2340.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2088.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1107.0
+    unit: kg
+    note: unpacked; varies with product options
+  - name: typical compressed air
+    value: 32.0
+    unit: l/s
+    note: 72-102 psi (5-7 bar); varies with contamination
+  - name: typical power consumption
+    value: 2.1
+    unit: kW
+    note: 200-240 V, 50/60 Hz single phase; varies with options
+- model: SORTEX B7
+  kind: optical sorter, 7 modules (SORTEX A or B range)
+  stages:
+  - optical_sorting
+  figures:
+  - name: width
+    value: 3047.0
+    unit: mm
+    note: ''
+  - name: depth, doors shut
+    value: 1625.0
+    unit: mm
+    note: ''
+  - name: depth, doors open
+    value: 2340.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2088.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1350.0
+    unit: kg
+    note: unpacked; varies with product options
+  - name: typical compressed air
+    value: 56.0
+    unit: l/s
+    note: 72-102 psi (5-7 bar); varies with contamination
+  - name: typical power consumption
+    value: 3.1
+    unit: kW
+    note: 200-240 V, 50/60 Hz single phase; varies with options
+- model: SORTEX range (small seed lots)
+  kind: optical sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: smallest capacity
+    value: 100.0
+    unit: kg/h
+    note: '"can also sort smaller capacities as low as 100 kg per hour"'
+notes: Industrial, 1 to 7 modules/chutes. Sugar beet seed is among the brochure's sorting examples, but
+  its test figures could not be tied to that crop in the extracted text, so none are copied. Can sort
+  after coating to remove uncoated seed. No throughput per chute in the table (see the SORTEX A MultiVision
+  entry); one module is ample next to the legacy net rate of about 0.99 harvested t/h (model).
+id: b-hler-b-hler-sortex-sortex-a1-b1-8822eb5b
+url: https://dam.buhlergroup.com/asset/04d71c4e76224e56a8c7bc73b8d40e27/Agircultural%20Seeds%20Sorting%20Solutions.%20
+title: Agricultural Seeds Sorting Solutions (Bühler SORTEX brochure)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

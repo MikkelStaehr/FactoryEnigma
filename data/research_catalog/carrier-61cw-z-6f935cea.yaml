@@ -1,0 +1,33 @@
+supplier: Carrier
+products:
+- model: 61CW-Z
+  kind: water-to-water heat pump, screw compressor, R-1234ze
+  stages:
+  - utilities
+  figures:
+  - name: nominal heating capacity
+    value: 410.0
+    unit: kW
+    note: range min; conditions not stated
+  - name: nominal heating capacity
+    value: 735.0
+    unit: kW
+    note: range max
+  - name: water temperature
+    value: 90.0
+    unit: °C
+    note: '"industrial process heating up to 90°C"'
+  - name: source inlet temperature
+    value: 29.0
+    unit: °C
+    note: possible inlet temperatures up to
+notes: 'Industrial process-heat pump up to 90 °C, 410-735 kW, needs a water or brine source (e.g. heat
+  recovery) up to 29 °C. Not given: COP, electrical input, dimensions, weight.'
+id: carrier-61cw-z-6f935cea
+url: https://www.carrier.com/commercial/en/nl/products/heating/water-to-water-heat-pumps/61cw-z
+title: 61CW-Z AquaForce 90° very high temperature water-source heat pumps | Carrier Netherlands
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: false

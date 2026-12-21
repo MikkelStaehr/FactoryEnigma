@@ -190,6 +190,27 @@ teamet med sit estimat og får svaret i briefingen.
 - Påvirker: `sim_params.pellet_tkw_g` (nu 40), `sim_params.inherent_yield_by_stage.cleaning_calibration` (nu 0.49), `sim_params.inherent_yield_by_stage.grinding` (nu 0.55), `sim_params.legacy_seed_loss_by_stage.cleaning_calibration` (nu 0.18), `sim_params.legacy_seed_loss_by_stage.grinding` (nu 0.1); svaret kan kræve ny kalibrering
 - Svar fra UBS:
 
+### Q-031: Hvem leverede UBS' nuværende pilleringsudstyr inkl. tørrer (fabrikat, model og år), og hvad kan det: batchstørrelse, cyklustid, kg frø eller units pr. time, og tørrerens kapacitet og varmebehov? (Uddyber Q-006.)
+
+- Først stillet: research af kataloget 21-12-2026 (Claude Code, uden for en kørsel)
+- Teamets estimat imens: Der findes ingen offentlige data for industriel pillering af sukkerroefrø. Kataloget har piller pr. batch for SPH's pilleringsmaskiner (grøntsagsfrø), maksimal t/h for coating på hvede (Petkus CM, NoroGard R800) og en cyklustid på 5-10 min for pillering i en Centricoater (Cimbria). Den gamle linje regnes med en nettorate på ca. 0,99 høstede t/h (kalibreret, SPEC.md#calibration).
+- Påvirker: `process_steps[pelleting].legacy.capacity_t_per_campaign` (nu 4250); valget af specifikation til nye pilleringslinjer og tørrere
+- Svar fra UBS:
+
+### Q-032: Hvem leverede UBS' nuværende udstyr til steeping (eller priming), og hvad kan det: metode (tromle, kar, osmotisk), batchstørrelse, cyklustid inkl. tørring, kg frø pr. time og forbrug af vand og varme? (Uddyber Q-016.)
+
+- Først stillet: research af kataloget 21-12-2026 (Claude Code, uden for en kørsel)
+- Teamets estimat imens: Offentlige data findes kun for laboratorie- og pilotudstyr: SPH VLM op til 60 kg frø pr. batch, SPH VDS 12 tromler à 42 l og Hoopman BioPrime 100 l pr. batch. Den gamle linje regnes med en nettorate på ca. 0,99 høstede t/h.
+- Påvirker: `process_steps[steeping].legacy.capacity_t_per_campaign` (nu 4250); valget af specifikation til en ny steeping-linje
+- Svar fra UBS:
+
+### Q-033: Hvem leverede UBS' nuværende udstyr til slibning af frøet, og hvad kan det: maskintype, kg eller t pr. time og motoreffekt? (Hvor meget masse der slibes af, hører under Q-024.)
+
+- Først stillet: research af kataloget 21-12-2026 (Claude Code, uden for en kørsel)
+- Teamets estimat imens: Offentlige data findes for børste- og friktionspolerere (SPH CPM-4020: 20-500 kg/h; MMCTECH SPFT-0100: 6-7 t/h på bønner og majs), men ikke for slibning af sukkerroefrø. Den gamle linje regnes med en nettorate på ca. 0,99 høstede t/h.
+- Påvirker: `process_steps[grinding].legacy.capacity_t_per_campaign` (nu 4250); valget af specifikation til nye slibelinjer
+- Svar fra UBS:
+
 ## Besvaret
 
 ### Q-001: Hvad er råvarens værdi pr. ton?

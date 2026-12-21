@@ -1,0 +1,95 @@
+supplier: Retsch GmbH
+products:
+- model: RT 6.5
+  kind: manual riffle sample splitter (2 divisions per pass)
+  stages:
+  - sampling
+  - lab
+  figures:
+  - name: slot size
+    value: 6.3
+    unit: mm
+    note: ''
+  - name: number of slots
+    value: 12.0
+    unit: slots
+    note: ''
+  - name: material feed size
+    value: 4.0
+    unit: mm
+    note: ~ 4 mm
+  - name: batch size / feed quantity
+    value: 3.0
+    unit: l
+    note: <= 3 l
+  - name: width
+    value: 30.0
+    unit: cm
+    note: W x H x D 30 x 27 x 25 cm
+  - name: height
+    value: 27.0
+    unit: cm
+    note: ''
+  - name: depth
+    value: 25.0
+    unit: cm
+    note: ''
+- model: RT 12.5
+  kind: manual riffle sample splitter
+  stages:
+  - sampling
+  - lab
+  figures:
+  - name: slot size
+    value: 12.5
+    unit: mm
+    note: ''
+  - name: number of slots
+    value: 18.0
+    unit: slots
+    note: ''
+  - name: material feed size
+    value: 8.0
+    unit: mm
+    note: ~ 8 mm
+  - name: batch size / feed quantity
+    value: 3.0
+    unit: l
+    note: <= 3 l
+- model: RT 25
+  kind: manual riffle sample splitter
+  stages:
+  - sampling
+  - lab
+  figures:
+  - name: slot size
+    value: 25.0
+    unit: mm
+    note: ''
+  - name: number of slots
+    value: 16.0
+    unit: slots
+    note: ''
+  - name: material feed size
+    value: 16.0
+    unit: mm
+    note: ~ 16 mm
+  - name: batch size / feed quantity
+    value: 16.0
+    unit: l
+    note: <= 16 l
+  - name: width
+    value: 62.0
+    unit: cm
+    note: W x H x D 62 x 42 x 26 cm
+notes: Laboratory / on-site manual splitters, no power; dividing to DIN 51701; each pass halves the sample.
+  Seeds are among the applications. The feed size limit (about 4 mm for RT 6.5, 8 mm for RT 12.5) decides
+  which suits seed or pellets.
+id: retsch-gmbh-rt-6-5-30f318cd
+url: https://www.retsch.com/files/452793/product-data-sheet-rt.pdf
+title: Sample Splitter RT 6.5 - RT 75 (Retsch product data sheet)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

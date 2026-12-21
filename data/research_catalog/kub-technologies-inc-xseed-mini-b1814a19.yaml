@@ -1,0 +1,89 @@
+supplier: KUB Technologies, Inc. (KUBTEC Scientific)
+products:
+- model: XSEED Mini
+  kind: benchtop X-ray cabinet for seed imaging (2D)
+  stages:
+  - lab
+  figures:
+  - name: imaging area, lower drawer
+    value: 6.0
+    unit: cm
+    note: 6 x 11 cm
+  - name: imaging area, lower drawer
+    value: 11.0
+    unit: cm
+    note: 6 x 11 cm
+  - name: magnification
+    value: 1.4
+    unit: x
+    note: up to; 2 levels
+  - name: weight
+    value: 32.0
+    unit: kg
+    note: 70 lbs
+- model: XSEED
+  kind: X-ray cabinet for seed imaging (2D), with optical camera (Image Blender)
+  stages:
+  - lab
+  figures:
+  - name: imaging area
+    value: 12.0
+    unit: cm
+    note: 12 x 15 cm
+  - name: imaging area
+    value: 15.0
+    unit: cm
+    note: 12 x 15 cm
+  - name: magnification
+    value: 2.0
+    unit: x
+    note: up to; 4 levels
+  - name: external dimensions, width
+    value: 58.0
+    unit: cm
+    note: 58 x 61 x 137 cm (spec block)
+  - name: external dimensions, height
+    value: 137.0
+    unit: cm
+    note: spec block
+  - name: weight
+    value: 136.0
+    unit: kg
+    note: 300 lbs
+- model: XSEED Plus
+  kind: X-ray cabinet for seed imaging (2D), largest imaging area
+  stages:
+  - lab
+  figures:
+  - name: imaging area
+    value: 24.0
+    unit: cm
+    note: 24 x 30 cm
+  - name: imaging area
+    value: 30.0
+    unit: cm
+    note: 24 x 30 cm
+  - name: magnification
+    value: 3.0
+    unit: x
+    note: up to; 5 levels
+  - name: external dimensions, height
+    value: 164.0
+    unit: cm
+    note: 60 x 60 x 164 cm
+  - name: weight
+    value: 140.0
+    unit: kg
+    note: 310 lbs
+notes: 'Laboratory 2D X-ray (not CT) with DIGISEED software: seed size, count, density, fill %. ISTA rules
+  (chapter 14) accept X-ray for empty/filled seed and damage. No kV, tube current or throughput; no sugar
+  beet mention. The comparison table differs slightly from the spec block (XSEED 60 x 60 x 164 cm; Mini
+  area 7 x 12 cm).'
+id: kub-technologies-inc-xseed-mini-b1814a19
+url: https://portalimages.blob.core.windows.net/products/pdfs/wc3ymxcl_XSEEDinstrumentbrochure_v1.pdf
+title: XSEED X-ray imaging systems (KUBTEC brochure 04/2025)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

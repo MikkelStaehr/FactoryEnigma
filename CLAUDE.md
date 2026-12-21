@@ -81,6 +81,11 @@ BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 
 
 ## Status (21 December 2026)
 
+- **Research catalog filled (21 December, outside a run, no API calls):** 30 new pages (85 in all) for every step and area: pre-cleaning, optical sorting, calibration, priming, pelleting and coating (Petkus MultiCoater CM, NoroGard R800), packing, palletizing, silos, sampling, laboratory (X-ray, multispectral) and utilities (transformer, heat pumps, compressor, ATEX filter). Every figure is copied from its page; the notes compare with the legacy lines and mark laboratory and pilot scale. Eight older polishing and priming pages were retagged to `grinding` and `priming`.
+  - [data/research_catalog/GAPS.md](data/research_catalog/GAPS.md) lists what is still missing per step, and why: industrial pelleting, steeping/priming and grinding of sugar beet seed have no public data.
+  - New questions for UBS: Q-031 (current pelleting and dryer), Q-032 (steeping/priming), Q-033 (grinding): who supplied UBS's equipment and what it can do.
+  - **Open:** the briefing shows at most 30 catalog entries (`catalog_briefing_entries`), ordered by the earliest step. The new pre-cleaning, optical sorting and priming pages push most pelleting (7 to 1) and coating (5 to 1) entries out of the briefing at the start. Fix before the next run (for example a few entries per step in turn, with the same cap).
+
 - **Registers in the log view (21 December, see web/README.md#the-registers):** tabs "Feed | Bestillinger | Research | Personale".
   - `export-web` also writes `registers.json` (`sim/src/ubs_sim/export_registers.py`): the orders with dates, status, price, final price and overrun; the staff with monthly cost, cost to date and capex or opex, and the shift crews; the research catalog's pages, the price catalog with the benchmarks, and the UBS answers on prices.
   - The decision log keeps the controller's open reserves per round (`reserves`), live and in backfill.
@@ -158,6 +163,7 @@ BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 
     - **Q-029:** which products the 3,300 t of raw material at intake covers.
     - **Q-030:** how many of the 1,885,000 units sold last year were conventional monogerm.
   - **Open, also important:**
+    - Q-031 to Q-033: who supplied UBS's current pelleting (with dryer), steeping and grinding equipment, and what it can do (no public data for these steps).
     - Q-018 and Q-019: germination at intake and the sales minimum (80 %). A stopped lot now costs only its units and materials, no longer EUR 3 million.
     - Q-021: the material costs (about 0.74 EUR per unit).
   - **The other open questions** (Q-003 to Q-017, Q-020) stay estimates in the model until answered.

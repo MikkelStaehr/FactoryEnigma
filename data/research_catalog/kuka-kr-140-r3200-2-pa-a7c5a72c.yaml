@@ -1,0 +1,52 @@
+supplier: KUKA
+products:
+- model: KR 140 R3200-2 PA
+  kind: palletizing robot, standard version, floor mounted, IP 65
+  stages:
+  - palletizing
+  figures:
+  - name: total load
+    value: 140.0
+    unit: kg
+    note: ''
+  - name: maximum reach
+    value: 3195.0
+    unit: mm
+    note: ''
+- model: KR 180 R3200-2 PA
+  kind: palletizing robot, standard version (also arctic and food versions)
+  stages:
+  - palletizing
+  figures:
+  - name: total load
+    value: 180.0
+    unit: kg
+    note: ''
+  - name: maximum reach
+    value: 3195.0
+    unit: mm
+    note: ''
+- model: KR 240 R3200-2 PA
+  kind: palletizing robot, standard version
+  stages:
+  - palletizing
+  figures:
+  - name: total load
+    value: 240.0
+    unit: kg
+    note: ''
+  - name: maximum reach
+    value: 3195.0
+    unit: mm
+    note: ''
+notes: 'Industrial palletizers 140-240 kg, reach 3195 mm, stack heights over 2,500 mm; no cycle rate on
+  the page; the heading says 4 axes, the text five. Not given: throughput, repeatability, mass, footprint,
+  power.'
+id: kuka-kr-140-r3200-2-pa-a7c5a72c
+url: https://www.kuka.com/en-de/products/robot-systems/industrial-robots/kr-quantec-pa
+title: KR QUANTEC PA | KUKA Germany
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: false

@@ -1,0 +1,34 @@
+supplier: Westrup A/S
+products:
+- model: LA-BG
+  kind: small-scale belt grader (separates round from flat seeds)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: belt width
+    value: 600.0
+    unit: mm
+    note: ''
+  - name: motor for belt drive
+    value: 0.25
+    unit: kW
+    note: built-in frequency converter
+  - name: motor for vibrator feeder
+    value: 0.05
+    unit: kW
+    note: ''
+  - name: supply voltage
+    value: 230.0
+    unit: V
+    note: 1 x 230 V
+notes: 'Laboratory / small scale; no capacity on the sheet. Separates round from flat seeds, "for instance
+  vegetable seeds such as beet seeds". Not given: capacity, dimensions, weight. Next to the legacy net
+  rate of about 0.99 harvested t/h (model) a lab or pilot machine.'
+id: westrup-a-s-la-bg-9a226b76
+url: https://static1.squarespace.com/static/5a5341d349fc2bb7a5a04d4a/t/5c062e78575d1fefff947c66/1543908985164/Product+sheet_LA-BG_GB.pdf
+title: Belt grader LA-BG, product sheet LABG1.10.1811.GB
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

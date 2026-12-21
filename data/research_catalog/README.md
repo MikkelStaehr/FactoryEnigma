@@ -14,6 +14,8 @@ An extract cut off at the output limit is not saved, so the page can be fetched 
 
 Entries can be corrected by hand: keep the format, and the next run uses the corrected numbers.
 
+Entries can also be added by hand, from pages fetched outside a run: they have `run_id: manual-<date>`, `round: 0` and the author as `agent_id` (`claude-code` for the round on 21 December 2026, which added 30 pages for every step and area). Write them through `ResearchCatalog.save` so the id and the format match. [GAPS.md](GAPS.md) lists what the catalog still lacks per step and why, with the questions for UBS that would close it.
+
 ## prices.yaml
 
 The price catalog (SPEC.md#price-catalog): a price basis per equipment category, built once with `ubs-agents build-price-catalog`. Each category has priced items with `item`, `unit`, `value`, `interval`, `confidence`, `basis` and `sources` (each `url` and what it `gives`). The team prices its decisions from it; a price UBS has answered comes first. It can be corrected by hand too.

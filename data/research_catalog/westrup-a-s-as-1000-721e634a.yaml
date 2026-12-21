@@ -1,0 +1,47 @@
+supplier: Westrup A/S
+products:
+- model: AS-1000
+  kind: pre-cleaner (aspiration chamber, 2 sieveboats with 4 screen segments)
+  stages:
+  - pre_cleaning
+  figures:
+  - name: capacity
+    value: 24.0
+    unit: t/h
+    note: estimate (guideline), wheat, max 14 % moisture
+  - name: screen area
+    value: 4.0
+    unit: m2
+    note: ''
+  - name: screen width
+    value: 1000.0
+    unit: mm
+    note: screen size L=1000 mm x W
+- model: AS-1500
+  kind: pre-cleaner (aspiration chamber, 2 sieveboats with 4 screen segments)
+  stages:
+  - pre_cleaning
+  figures:
+  - name: capacity
+    value: 30.0
+    unit: t/h
+    note: estimate (guideline), wheat, max 14 % moisture
+  - name: screen area
+    value: 6.0
+    unit: m2
+    note: ''
+  - name: screen width
+    value: 1500.0
+    unit: mm
+    note: screen size L=1000 mm x W
+notes: 'Industrial grain-store pre-cleaner: 24-30 t/h on wheat vs the legacy net rate of about 0.99 harvested
+  t/h (model); built for grain intake, not for seed. Not given: motor power, aspiration air flow, dimensions,
+  weight (fan with motor is an option). Sheet on Westrup''s website.'
+id: westrup-a-s-as-1000-721e634a
+url: https://static1.squarespace.com/static/5a5341d349fc2bb7a5a04d4a/t/5c8264a4e4966bf64bebc88b/1552049316616/Product+sheet_AS_GB.pdf
+title: Pre-cleaner AS-1000 / -1500, product sheet AS1.14.1903.GB
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true

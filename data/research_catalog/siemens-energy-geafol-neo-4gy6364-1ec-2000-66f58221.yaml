@@ -1,0 +1,70 @@
+supplier: Siemens Energy
+products:
+- model: GEAFOL Neo 4GY6364-1EC (2000 kVA)
+  kind: three-phase cast-resin rectifier transformer, indoor, AN cooling, IP00
+  stages:
+  - utilities
+  figures:
+  - name: rated power
+    value: 2000.0
+    unit: kVA
+    note: Dyn11
+  - name: high voltage
+    value: 20000.0
+    unit: V
+    note: tappings ±2.5; ±5 %
+  - name: low voltage
+    value: 480.0
+    unit: V
+    note: ''
+  - name: no-load losses
+    value: 2340.0
+    unit: W
+    note: guaranteed
+  - name: no-load losses
+    value: 1974.0
+    unit: W
+    note: measured
+  - name: load losses (Pk120)
+    value: 16000.0
+    unit: W
+    note: guaranteed
+  - name: load losses (Pk120)
+    value: 15174.0
+    unit: W
+    note: measured
+  - name: load losses (Pk75)
+    value: 14000.0
+    unit: W
+    note: ''
+  - name: impedance voltage
+    value: 6.0
+    unit: '%'
+    note: ± 10 %
+  - name: length
+    value: 1920.0
+    unit: mm
+    note: approximately
+  - name: width
+    value: 1280.0
+    unit: mm
+    note: approximately
+  - name: height
+    value: 2100.0
+    unit: mm
+    note: approximately
+  - name: total mass
+    value: 4740.0
+    unit: kg
+    note: ''
+notes: 'The product sheet of one order: a 2,000 kVA cast-resin rectifier transformer, 20 kV / 480 V, E2/C2/F1,
+  Ecodesign 548/2014 and 2019/1783. Not a standard distribution unit and larger than the 1.6 MVA stations
+  in the price catalog: an order of magnitude for losses, size and mass.'
+id: siemens-energy-geafol-neo-4gy6364-1ec-2000-66f58221
+url: https://assets.siemens-energy.com/dam/21d60220-d7c1-473c-8eef-b3db0095a922/GEAFOL-Distribution-Transformer-Information-acc--to-EU-Regulation-548-2014-pdf_Original%20file.pdf
+title: Product information acc. to EU 548/2014, GEAFOL Neo 4GY6364-1EC (Siemens Energy, Dec 2025)
+fetched: '2026-12-21'
+run_id: manual-2026-12-21
+round: 0
+agent_id: claude-code
+pdf: true
