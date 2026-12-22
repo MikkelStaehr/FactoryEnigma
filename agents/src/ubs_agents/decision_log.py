@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter
 from ubs_agents.estimates import ReserveItem, open_reserves
 from ubs_agents.monthlog import Material
 from ubs_agents.research_catalog import ResearchCatalog
-from ubs_agents.retro import cap_points, retro_campaign
+from ubs_agents.retro import campaign_overview, cap_points, check_numbers, retro_campaign
 from ubs_agents.schemas import FigureClaim, RetroSubmission
 from ubs_agents.sources import (
     FigureUse,
@@ -220,6 +220,8 @@ class RetroEntry(_Row):
     went_well: list[Text]
     do_differently: list[Text]
     learned: list[Text]
+    # Per list and point: numbers more than 10 % from the simulator's campaign overview
+    flags: dict[str, list[list[str]]] = {}
 
 
 class DecisionLog(_Row):
@@ -498,6 +500,7 @@ def assemble(
                 went_well=retro_list("went_well"),
                 do_differently=retro_list("do_differently"),
                 learned=retro_list("learned"),
+                flags=retro.get("flags") or {},
             )
             if retro
             else None
@@ -1082,6 +1085,23 @@ def stored_registry(store: Store, run_id: str, catalog: ResearchCatalog | None) 
     return registry
 
 
+def _retro_flags(
+    store: Store, run_id: str, round_: int, retro: dict[str, Any]
+) -> dict[str, list[list[str]]]:
+    """The retro's numbers checked against the campaign overview, as in the live run."""
+    reports = [
+        RoundReport.model_validate(row.report)
+        for x in range(1, round_ + 1)
+        if (row := store.get_report(run_id, x)) is not None
+    ]
+    try:
+        after = store.load_state(run_id, round_)
+    except (OSError, ValueError):
+        after = None
+    sub = RetroSubmission(**{k: retro[k] for k in ("went_well", "do_differently", "learned")})
+    return check_numbers(sub, campaign_overview(retro["campaign"], reports, after))
+
+
 def backfill(
     store: Store,
     run_id: str,
@@ -1123,6 +1143,8 @@ def backfill(
         material, story = _rebuild(
             run, r, msgs, [d for d in decisions if d.round == r], report, state, run_dir
         )
+        if material["retro"] is not None:
+            material["retro"]["flags"] = _retro_flags(store, run_id, r, material["retro"])
         urls = {u for x in material["research"] for u in x["sources"]}
         urls |= {s["url"] for s in material["sources"]}
         logs.append(

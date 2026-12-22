@@ -14,22 +14,28 @@ differently" go into the notebook's lessons for the next campaigns.
 from __future__ import annotations
 
 import json
+import re
+from collections import Counter, defaultdict
 from typing import Any
 
 from ubs_agents.budget import BudgetExceeded
 from ubs_agents.calls import AgentCaller
 from ubs_agents.roles import Agent
 from ubs_agents.schemas import Notebook, RetroSubmission
+from ubs_sim import FactoryState
 from ubs_sim.calendar import campaign_window
-from ubs_sim.engine import RoundReport
+from ubs_sim.engine import RoundReport, campaign_results
+from ubs_sim.engine.flow import DONE
 from ubs_sim.engine.i45 import describe as describe_i45
+from ubs_sim.engine.runner import finished_pelleting
+from ubs_sim.enums import OpexCategory
 from ubs_sim.rules import RULES, TOTAL_ROUNDS
 
 RETRO_TASK = """# Your task: the retro of campaign {campaign} (after round {round})
-Campaign {campaign}'s result is final this round. Below (JSON): every round from round
-{since} to round {round} (the report's key figures) and the team's decisions in them
-(applied and rejected, with the key assumption each rested on where it was given), the
-disagreements and who won, and the team notebook.
+Campaign {campaign}'s result is final this round. Below (JSON): the campaign overview the
+simulator computed for rounds {since} to {round} (`overview`: totals, then each round),
+the team's decisions in those rounds (applied and rejected, with the key assumption each
+rested on where it was given), the disagreements and who won, and the team notebook.
 
 {digest}
 
@@ -38,7 +44,13 @@ campaigns:
 - `went_well`: what went well;
 - `do_differently`: what the team would do differently, knowing what it knows now;
 - `learned`: what the team learned about the plant (capacities, bottlenecks, lead times,
-  losses, which assumptions held), with numbers where you have them.
+  losses, which assumptions held).
+Numbers: take every number from `overview` and quote it exactly as it stands there, with
+its unit (for example `raw_not_pelleted_t`: 800 -> "800 t not pelleted"). Do not estimate,
+round, add up, subtract or work out any other number; a number that is not in the
+overview stays out, said in words instead. Round numbers (r20), campaign numbers and
+counts of machines or lines are fine. The code checks every number against the overview
+and marks one that is more than 10 % off as deviating from the simulator.
 One line each, concrete. At most {max_points} points in all, the most important first in
 each list. `learned` and `do_differently` go into the notebook for the next campaigns.
 Call submit_retro."""
@@ -82,50 +94,311 @@ def cap_points(sub: RetroSubmission, max_points: int) -> tuple[RetroSubmission, 
     return RetroSubmission(**kept), total - taken
 
 
-def report_digest(report: RoundReport) -> dict[str, Any]:
-    """A round's key figures for the retro."""
-    e = report.economics
-    events: dict[str, int] = {}
-    for ev in report.events:
-        events[ev.kind] = events.get(ev.kind, 0) + 1
-    return {
-        "round": report.round,
-        "pelleted_raw_t_campaign_measure": report.campaign_tons_raw,
-        "raw_arrived_t": report.raw_arrived_t,
-        "raw_waiting_t": report.raw_waiting_t,
-        "raw_written_off_t": report.raw_written_off_t,
-        "units_sold": e.units_sold,
-        "cost_per_unit_eur": e.cost_per_unit_eur,
-        "bottleneck": report.bottleneck.value if report.bottleneck else None,
-        "blocking_hours": report.blocking_hours,
-        "lots_in_germination_hold": report.lots_in_hold,
-        "stopped_below_germination": {
-            stage.value: {"lots": s.lots, "raw_t": s.raw_t}
-            for stage, s in report.quality.stopped.items()
+_OVERRUN = re.compile(r"final price EUR ([\d,]+), \d+% over the estimate of EUR ([\d,]+)")
+
+
+def _t(value: float) -> float:
+    return float(round(value))
+
+
+def campaign_overview(
+    campaign: int, reports: list[RoundReport], state: FactoryState | None = None
+) -> dict[str, Any]:
+    """The campaign's figures as the simulator computed them, for the retro to quote:
+    totals over the rounds since the last retro, then each round, and the earlier
+    campaigns' results. ``reports`` may start at round 1; ``state`` is the state after
+    the retro round (for the seed not pelleted yet)."""
+    since = retro_since(campaign)
+    everything = sorted(reports, key=lambda r: r.round)
+    reps = [r for r in everything if r.round >= since]
+    first, last = campaign_window(campaign)
+    window = [r for r in reps if first <= r.round <= last]
+    lost: dict[str, float] = defaultdict(float)
+    earlier_lost: dict[str, float] = defaultdict(float)
+    for rep in reps:
+        for w in rep.write_offs:
+            if w.campaign == campaign:
+                lost[w.kind] += w.raw_t
+            elif w.campaign is not None:
+                earlier_lost[f"campaign {w.campaign}"] += w.raw_t
+    overruns = [
+        float(m.group(1).replace(",", "")) - float(m.group(2).replace(",", ""))
+        for rep in reps
+        for e in rep.events
+        if e.kind == "price_overrun" and (m := _OVERRUN.search(e.detail))
+    ]
+    events = Counter(e.kind for rep in reps for e in rep.events)
+    down: dict[str, float] = defaultdict(float)
+    blocked: dict[str, float] = defaultdict(float)
+    for rep in reps:
+        for step in rep.steps:
+            down[step.stage.value] += step.down_hours
+            blocked[step.stage.value] += step.blocked_hours
+    stopped_lots = sum(s.lots for rep in reps for s in rep.quality.stopped.values())
+    stopped_t = sum(s.raw_t for rep in reps for s in rep.quality.stopped.values())
+    yields = [r.quality.yield_to_pelleting for r in window if r.quality.yield_to_pelleting]
+    units = sum(r.economics.units_sold for r in reps)
+    cost = sum(r.economics.opex_eur + r.economics.depreciation_eur for r in reps)
+    end = reps[-1]
+    not_pelleted = 0.0
+    if state is not None:
+        not_pelleted = sum(  # raw t, as the write-off will count them
+            lot.raw_t
+            for lot in state.lots
+            if lot.campaign == campaign and lot.status not in DONE and not finished_pelleting(lot)
+        )
+    totals: dict[str, Any] = {
+        "rounds": f"{reps[0].round}-{end.round}",
+        "campaign_window": f"rounds {first}-{last}",
+        "pelleted_raw_t": _t(sum(r.campaign_tons_raw for r in window)),
+        "raw_arrived_t": _t(sum(r.raw_arrived_t for r in window)),
+        "raw_lost_t_by_kind": {k: _t(v) for k, v in sorted(lost.items())},
+        "raw_not_pelleted_t": _t(not_pelleted),
+        "earlier_campaigns_written_off_t": {k: _t(v) for k, v in sorted(earlier_lost.items())},
+        "stopped_below_germination": {"lots": stopped_lots, "raw_t": _t(stopped_t)},
+        "yield_to_pelleting_pct": (
+            sorted({round(y * 100, 1) for y in (min(yields), max(yields))}) if yields else None
+        ),
+        "tons_sold_t": _t(sum(r.economics.tons_sold for r in reps)),
+        "units_sold": _t(units),
+        "cost_per_unit_eur": round(cost / units, 2) if units > 0 else None,
+        "opex_eur": _t(sum(r.economics.opex_eur for r in reps)),
+        "raw_material_eur": _t(
+            sum(r.economics.opex_by_category.get(OpexCategory.RAW_MATERIAL, 0.0) for r in reps)
+        ),
+        "depreciation_eur": _t(sum(r.economics.depreciation_eur for r in reps)),
+        "capex_budget_eur": _t(state.ledger.capex_budget.budget_eur.value) if state else None,
+        "capex_budget_left_eur": _t(end.economics.capex_budget_remaining_eur),
+        "committed_capex_eur": _t(end.economics.committed_capex_eur),
+        "price_overruns": {
+            "count": events["price_overrun"],
+            "over_estimate_eur": _t(sum(overruns)),
         },
-        "capex_budget_left_eur": e.capex_budget_remaining_eur,
-        "industry45": describe_i45(report.industry45),
-        "events": events,
+        "delivery_delays": events["delivery_delay"],
+        "breakdowns": events["breakdown"],
+        "downtime_h_by_step": {k: _t(v) for k, v in down.items() if v > 0},
+        "blocked_h_by_step": {k: _t(v) for k, v in blocked.items() if v > 0},
+        "bottleneck_rounds": dict(Counter(r.bottleneck.value for r in window if r.bottleneck)),
+        "no_buffer": [
+            f"r{r.round} {e.subject}" for r in reps for e in r.events if e.kind == "no_buffer"
+        ],
+        "waiting_for_utilities": sorted(
+            {e.subject for r in reps for e in r.events if e.kind == "waiting_for_utilities"}
+        ),
+        "industry45": describe_i45(end.industry45),
     }
+    rounds = [
+        {
+            "round": r.round,
+            "raw_arrived_t": _t(r.raw_arrived_t),
+            "pelleted_raw_t": _t(r.campaign_tons_raw),
+            "raw_lost_t": _t(r.raw_written_off_t),
+            "tons_sold_t": _t(r.economics.tons_sold),
+            "units_sold": _t(r.economics.units_sold),
+            "bottleneck": r.bottleneck.value if r.bottleneck else None,
+            "bottleneck_utilisation_pct": (
+                round(r.step(r.bottleneck).utilization * 100, 1) if r.bottleneck else None
+            ),
+            "cost_per_unit_eur": (
+                round(r.economics.cost_per_unit_eur, 2)
+                if r.economics.cost_per_unit_eur is not None
+                else None
+            ),
+            "blocked_h": _t(r.blocking_hours),
+            "downtime_h": _t(sum(s.down_hours for s in r.steps)),
+            "events": dict(Counter(e.kind for e in r.events)),
+        }
+        for r in reps
+    ]
+    earlier = {
+        f"campaign {c.campaign}": {
+            "pelleted_raw_t": _t(c.tons_raw),
+            "raw_lost_t": _t(c.raw_written_off_t),
+            "units_sold": _t(c.units_sold),
+            "cost_per_unit_eur": (
+                round(c.cost_per_unit_eur, 2) if c.cost_per_unit_eur is not None else None
+            ),
+        }
+        for c in campaign_results(everything)
+        if c.campaign < campaign
+    }
+    return {"campaign": campaign, "totals": totals, "rounds": rounds, "earlier_campaigns": earlier}
 
 
 def retro_digest(
-    reports: list[RoundReport],
+    overview: dict[str, Any],
     rounds: dict[int, list[str]],
     disagreements: list[str],
     notebook: Notebook,
 ) -> str:
-    """The retro's input: the reports, the decisions per round, the disagreements and the
-    notebook (without its lessons, which the retro renews)."""
+    """The retro's input: the campaign overview, the decisions per round, the
+    disagreements and the notebook (without its lessons, which the retro renews)."""
     return json.dumps(
         {
-            "reports": [report_digest(r) for r in sorted(reports, key=lambda r: r.round)],
+            "overview": overview,
             "decisions": {f"round {r}": lines for r, lines in sorted(rounds.items())},
             "disagreements": disagreements,
             "notebook": notebook.model_dump(exclude={"lessons"}),
         },
         ensure_ascii=False,
     )
+
+
+# ---------------------------------------------------------------------- the number check
+
+_UNITS = (  # what follows a number -> its unit; None: a unit the overview does not hold
+    (
+        re.compile(
+            r"^\s*(t/h|kw\b|kwh|m3|m²|m2|°c|months?\b|days?\b|weeks?\b|years?\b|"
+            r"lines?\b|lots?\b|machines?\b|rounds?\b|points?\b|x\b)",
+            re.I,
+        ),
+        None,
+    ),
+    (re.compile(r"^\s*(t|tons?|tonnes?)\b", re.I), "t"),
+    (re.compile(r"^\s*(eur|euros?|€)", re.I), "eur"),
+    (re.compile(r"^\s*(%|percent|pct)", re.I), "pct"),
+    (re.compile(r"^\s*(h|hours?|hrs)\b", re.I), "h"),
+    (re.compile(r"^\s*units?\b", re.I), "units"),
+)
+_NUMBER = re.compile(r"(?<![\w.,])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?([MmKk])?(?![\w])")
+_SKIP_BEFORE = re.compile(
+    r"([A-Za-z]-|\b[RrCcQ]-?|\b(?:rounds?|campaigns?|years?|round|r|q)\s+)$", re.I
+)
+_MULTIPLIER = re.compile(r"^\s*(million|mio\.?|m\b)", re.I)
+
+
+def _unit_of(key: str) -> str | None:
+    if key.endswith("_t") or key == "raw_t":
+        return "t"
+    if key.endswith("_eur"):
+        return "eur"
+    if key.endswith("_h") or key.startswith(("downtime_h", "blocked_h")):
+        return "h"
+    if key.endswith("_pct"):
+        return "pct"
+    if "units" in key:
+        return "units"
+    return None
+
+
+def overview_numbers(
+    overview: Any, unit: str | None = None, path: str = ""
+) -> list[tuple[float, str | None, str]]:
+    """Every number in the overview with the unit its key gives (inherited by nested
+    dicts and lists) and the path of keys to it."""
+    out: list[tuple[float, str | None, str]] = []
+    if isinstance(overview, dict):
+        for key, value in overview.items():
+            out += overview_numbers(value, _unit_of(str(key)) or unit, f"{path}/{key}")
+    elif isinstance(overview, list):
+        for value in overview:
+            out += overview_numbers(value, unit, path)
+    elif isinstance(overview, (int, float)) and not isinstance(overview, bool):
+        out.append((float(overview), unit, path))
+    return out
+
+
+# Words near a number -> the overview keys it can only come from
+_TOPICS = (
+    (
+        r"written.off|write.?off|lost|loss|not pelleted|backlog|left over|leftover",
+        ("raw_lost", "not_pelleted", "written_off"),
+    ),
+    (r"pellet", ("pelleted_raw_t",)),
+    (r"arriv|intake|came in", ("raw_arrived",)),
+    (r"\bsold\b|\bsales?\b", ("sold",)),
+    (r"overrun", ("price_overruns",)),
+    (r"block", ("blocked_h",)),
+    (r"downtime|breakdown|repair", ("downtime_h", "breakdowns")),
+    (r"per unit|unit cost", ("cost_per_unit",)),
+    (r"budget|committed|capex", ("capex", "committed")),
+    (r"stopped|germination", ("stopped_below_germination",)),
+    (r"utili[sz]", ("utilisation",)),
+)
+
+
+def _clause(text: str, start: int, end: int) -> str:
+    """The sentence part around a number: from the last ';', ':' or sentence end before
+    it to the next after it."""
+    stops = [m.end() for m in re.finditer(r"[;:]|[.!?](?=\s|$)", text[:start])]
+    after = re.search(r"[;:]|[.!?](?=\s|$)", text[end:])
+    return text[(stops[-1] if stops else 0) : end + (after.start() if after else len(text))]
+
+
+def _topic_keys(context: str) -> set[str]:
+    return {key for words, keys in _TOPICS if re.search(words, context, re.I) for key in keys}
+
+
+def text_numbers(text: str) -> list[tuple[float, str | None, str, str]]:
+    """The numbers a retro point states: (value, unit, as written). Round and campaign
+    references, ids (M-PEL-1) and small counts without a unit are left out."""
+    found = []
+    for m in _NUMBER.finditer(text):
+        before, after = text[max(0, m.start() - 12) : m.start()], text[m.end() : m.end() + 14]
+        if _SKIP_BEFORE.search(before):
+            continue
+        value = float(m.group(1).replace(",", "") + (m.group(2) or ""))
+        written = m.group(0)
+        if m.group(3):  # 16.5M, 450k
+            value *= 1e6 if m.group(3) in "Mm" else 1e3
+        mult = None if m.group(3) else _MULTIPLIER.match(after)
+        if mult:
+            value *= 1e6
+            after = after[mult.end() :]
+            written += mult.group(0)
+        unit = "eur" if re.search(r"(eur|€)\s*$", before, re.I) else None
+        known = True
+        for pattern, name in _UNITS:
+            hit = pattern.match(after)
+            if hit:
+                if name is None or re.match(r"\s*(per\b|/)", after[hit.end() :], re.I):
+                    known = False  # a unit the overview lacks, or a rate (t per t)
+                else:
+                    unit = name
+                    written += hit.group(0)
+                break
+        if not known or (unit is None and value < 10):
+            continue
+        context = _clause(text, m.start(), m.end())
+        found.append((value, unit, written.strip(), context))
+    return found
+
+
+def check_numbers(
+    sub: RetroSubmission, overview: dict[str, Any], tolerance: float = 0.10
+) -> dict[str, list[list[str]]]:
+    """Per list and point: the numbers more than ``tolerance`` from every overview number
+    they can come from, as "<as written> (overview: <nearest>)". A number next to words
+    such as "written off" or "pelleted" is compared with those figures only; otherwise
+    with every figure of its unit (or every figure, without a unit)."""
+    numbers = overview_numbers(overview)
+    flags: dict[str, list[list[str]]] = {}
+    for name in RETRO_LISTS:
+        per_point = []
+        for point in getattr(sub, name):
+            bad = []
+            for value, unit, written, context in text_numbers(point):
+                keys = _topic_keys(context)
+                topical = [(v, u) for v, u, path in numbers if any(k in path for k in keys)]
+                if unit:
+                    topical = [(v, u) for v, u in topical if u == unit]
+                pool = topical or [(v, u) for v, u, _ in numbers if unit is None or u == unit]
+                if not pool:
+                    continue
+                nearest, nearest_unit = min(pool, key=lambda vu: abs(vu[0] - value))
+                off = abs(value - nearest) / abs(nearest) if nearest else abs(value)
+                if off > tolerance:
+                    shown = f"{nearest:,.2f}".rstrip("0").rstrip(".")
+                    suffix = f" {nearest_unit}" if nearest_unit else ""
+                    bad.append(f"{written} (overview: {shown}{suffix})")
+            per_point.append(bad)
+        flags[name] = per_point
+    return flags
+
+
+def flagged_count(flags: dict[str, list[list[str]]]) -> int:
+    return sum(len(bad) for points in flags.values() for bad in points)
 
 
 def write_retro(
@@ -171,8 +444,18 @@ def write_retro(
     return sub
 
 
-def retro_lessons(campaign: int, sub: RetroSubmission) -> list[str]:
-    """The notebook lessons a retro adds: what was learned, then what to do differently."""
-    return [f"C{campaign} learned: {x}" for x in sub.learned] + [
-        f"C{campaign} do differently: {x}" for x in sub.do_differently
+def retro_lessons(
+    campaign: int, sub: RetroSubmission, flags: dict[str, list[list[str]]] | None = None
+) -> list[str]:
+    """The notebook lessons a retro adds: what was learned, then what to do differently.
+    A point with a number that deviates from the simulator says so."""
+
+    def lesson(name: str, label: str, i: int, text: str) -> str:
+        bad = (flags or {}).get(name, [])
+        bad = bad[i] if i < len(bad) else []
+        note = f" [number check: {'; '.join(bad)} deviates from the simulator]" if bad else ""
+        return f"C{campaign} {label}: {text}{note}"
+
+    return [lesson("learned", "learned", i, x) for i, x in enumerate(sub.learned)] + [
+        lesson("do_differently", "do differently", i, x) for i, x in enumerate(sub.do_differently)
     ]

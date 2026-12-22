@@ -477,6 +477,12 @@ a.chip:hover {
   color: var(--text);
 }
 
+/* A retro number that deviates from the simulator's campaign overview */
+.flag {
+  color: var(--fault);
+  font-size: 12px;
+}
+
 .alternatives {
   list-style: none;
   margin: 0;

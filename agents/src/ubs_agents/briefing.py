@@ -11,6 +11,7 @@ from datetime import timedelta
 from ubs_agents.config import AgentConfig, Supplier
 from ubs_agents.deadlines import deadlines_text, latest_order_round
 from ubs_agents.estimates import open_reserves
+from ubs_agents.planning import planning_text
 from ubs_agents.price_catalog import PriceCatalog
 from ubs_agents.price_catalog import briefing_text as prices_text
 from ubs_agents.research_catalog import ResearchCatalog
@@ -555,7 +556,12 @@ def briefing(
     config: AgentConfig | None = None,
     prices: PriceCatalog | None = None,
 ) -> str:
-    parts = [state_summary(state, reserve_shares), deadlines_text(state), report_summary(report)]
+    parts = [
+        state_summary(state, reserve_shares),
+        deadlines_text(state),
+        planning_text(state),
+        report_summary(report),
+    ]
     max_facts = config.limits.notebook_max_facts if config else 10
     parts += [facts_text(notebook, max_facts), notebook_text(notebook)]
     parts = [p for p in parts if p]

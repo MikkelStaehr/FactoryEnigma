@@ -70,6 +70,10 @@ Each round also saves a structured row in the `decision_log` table (`decision_lo
 
 A proposal is named by its agent and number, `S-OT/P2` (a second proposal with the same number gets a `'`). The project manager's prompt, the decision task and the schemas ask for the ref exactly so, with nothing after it. Models still add a note now and then (`S-OT/P2 (U-EXT-2)`), so `resolve_ref` (`stages.py`) matches a ref on its agent and P-number, and the decision, the rejection and the discussion save the proposal's own key. The month log and `backfill-decision-log` look refs up the same way (run 1 saved five rejections with a note after the ref).
 
+### Planning checks in the briefing
+
+After the order deadlines, `planning.py` adds facts computed from the state, each with when the item is needed, the last order round and the slack: tested steps whose new equipment starts without a buffer for the germination hold, ordered equipment that would start without supply, and Industry 4.5 requirements the ordered equipment covers only in part (the steps and lines not covered). In run 2 it would have shown the missing coating hold buffer in round 13, with 3 rounds of slack.
+
 ### Industry 4.5 in the briefing
 
 The state summary has a section "Industry 4.5 effects" (`industry45_text` in `briefing.py`): what each requirement does to the plant where it is covered (SPEC.md#industry-45-effects), with the scenario's estimates, and where it is covered now (steps, monitored machines, ERP, the lab's rapid-test steps). It says in capitals that the inline-quality yield effect is the most uncertain and the most valuable one. The month report adds what each effect saved last round. The automation/OT engineer's prompt points at the condition-monitoring kit (`order_machine` with `monitors`) and at `rapid_test_steps`.
@@ -77,6 +81,8 @@ The state summary has a section "Industry 4.5 effects" (`industry45_text` in `br
 ### The campaign retro and the lessons
 
 After the round in which a campaign's result is final (19, 31 and 38: the round before the next campaign's raw seed arrives, and the game's last round), the project manager writes the retro in one extra call (`retro.py`). It gets each round's key figures since the previous retro, the decisions and their key assumptions, the disagreements and the notebook, not the full briefing. The code keeps at most 10 points (taking the three lists in turn). "Learned" and "do differently" go into the notebook's lessons, a fixed section the briefing shows to every agent: at most 10 lessons, not counted against the plan items; when a retro adds new ones past the cap, the summarizer compresses the older ones in the notebook call (else the oldest drop). In retro rounds every stage leaves `retro_reserve_usd` (0.15) more of the round's budget.
+
+The retro gets the code's campaign overview (`campaign_overview` in `retro.py`: pelleted, arrived and lost raw seed, seed not pelleted yet, sold, cost per unit, budget, overruns, downtime and blocked hours per step, bottlenecks, Industry 4.5, each round, and the earlier campaigns) as its only source of numbers, and the task says to quote them, not estimate. `check_numbers` reads every number in the retro (with its unit; round and campaign references, ids, rates and small counts left out) and compares it with the overview figures it can come from: those of its topic when words such as "written off", "pelleted", "sold" or "blocked" stand in its clause, else all of its unit. One more than 10 % off is marked "afviger fra simulatoren" in the retro file, the month log's notes, the decision log (`retro.flags`, shown in the web log) and the notebook's lesson. The check is a guard, not a proof: a worked-out number close to another figure of the same topic can pass.
 
 ## Questions for UBS
 

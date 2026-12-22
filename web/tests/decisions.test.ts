@@ -21,7 +21,7 @@ import {
   whatText,
 } from "@/lib/decisions";
 import { fetchDecisions, hasDecisionLog } from "@/lib/data";
-import { steeringVerdict } from "@/lib/decisions";
+import { retroFlag, steeringVerdict } from "@/lib/decisions";
 import type { Manifest } from "@/lib/types";
 
 import { manifest } from "./fixtures";
@@ -261,5 +261,23 @@ describe("the steering committee's verdict", () => {
     expect(steeringVerdict({ answer: "reject" })).toBe("afvist");
     expect(steeringVerdict({ answer: null })).toBe("ikke forelagt");
     expect(steeringVerdict({ answer: "reject", timed_out: true })).toBe("tidsgrænsen udløb");
+  });
+});
+
+describe("retro numbers checked against the simulator", () => {
+  it("marks a point whose numbers deviate", () => {
+    const t = { original: "x", translated: null };
+    const retro = {
+      campaign: 2,
+      round: 31,
+      file: "log/retro_campaign_2.md",
+      went_well: [t],
+      do_differently: [],
+      learned: [t, t],
+      flags: { learned: [[], ["3,450 t (overview: 937 t)"]] },
+    };
+    expect(retroFlag(retro, "learned", 1)).toBe("Afviger fra simulatoren: 3,450 t (overblikket: 937 t)");
+    expect(retroFlag(retro, "learned", 0)).toBeNull();
+    expect(retroFlag(retro, "went_well", 0)).toBeNull();
   });
 });

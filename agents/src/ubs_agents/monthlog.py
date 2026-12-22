@@ -183,6 +183,8 @@ LABELS: dict[str, dict[str, str]] = {
         "do_differently": "Ville gøre anderledes",
         "learned": "Lært om fabrikken",
         "untranslated": "Ikke oversat: projektlederens egen (engelske) tekst.",
+        "deviates": "afviger fra simulatoren",
+        "overview": "overblikket",
     },
     "en": {
         "title": "Month log: round {round} ({month}, year {year})",
@@ -299,6 +301,8 @@ LABELS: dict[str, dict[str, str]] = {
         "do_differently": "Would do differently",
         "learned": "Learned about the plant",
         "untranslated": "",
+        "deviates": "deviates from the simulator",
+        "overview": "overview",
     },
 }
 
@@ -974,10 +978,17 @@ def render_retro(
     ]
     if translated is None and t["untranslated"]:
         parts.append(f"*{t['untranslated']}*")
+    flags = retro.get("flags") or {}
     for key in ("went_well", "do_differently", "learned"):
         items = getattr(translated, key) if translated is not None else retro[key]
         items = items or retro[key]
-        parts += [f"## {t[key]}", "\n".join(f"- {x}" for x in items) or t["none"]]
+        bad = flags.get(key, [])
+        lines = []
+        for i, x in enumerate(items):
+            found = bad[i] if i < len(bad) else []
+            note = "; ".join(f.replace("overview:", f"{t['overview']}:") for f in found)
+            lines.append(f"- {x}" + (f" **({t['deviates']}: {note})**" if found else ""))
+        parts += [f"## {t[key]}", "\n".join(lines) or t["none"]]
     return "\n\n".join(parts) + "\n"
 
 

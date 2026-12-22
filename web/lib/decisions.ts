@@ -160,6 +160,15 @@ export interface RetroEntry {
   went_well: LogText[];
   do_differently: LogText[];
   learned: LogText[];
+  /** Per list and point: numbers more than 10 % from the simulator's campaign overview. */
+  flags?: Partial<Record<"went_well" | "do_differently" | "learned", string[][]>>;
+}
+
+/** A retro point's numbers that deviate from the simulator, in Danish; null if none. */
+export function retroFlag(r: RetroEntry, key: "went_well" | "do_differently" | "learned", i: number): string | null {
+  const found = r.flags?.[key]?.[i] ?? [];
+  if (!found.length) return null;
+  return `Afviger fra simulatoren: ${found.map((f) => f.replace("overview:", "overblikket:")).join("; ")}`;
 }
 
 /** A reserve the controller holds after the round for an order at an estimated price. */

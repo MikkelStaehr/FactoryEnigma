@@ -184,7 +184,8 @@ def _first_arrival_round(state: FactoryState, campaign: int) -> int | None:
     return None
 
 
-def _finished_pelleting(lot: Lot) -> bool:
+def finished_pelleting(lot: Lot) -> bool:
+    """Whether a lot is past pelleting (SPEC.md#raw-material-arrivals: the rest is lost)."""
     if lot.stage.order > FlowStage.PELLETING.order:
         return True
     if lot.stage is not FlowStage.PELLETING:
@@ -205,7 +206,7 @@ def _write_off_unfinished(
     Its raw seed was booked when it was bought, so only materials it carries are booked
     now (none before pelleting); the loss shows as fewer units sold.
     """
-    lost = [lot for lot in state.lots if lot.status not in DONE and not _finished_pelleting(lot)]
+    lost = [lot for lot in state.lots if lot.status not in DONE and not finished_pelleting(lot)]
     if not lost:
         return None
     for lot in lost:

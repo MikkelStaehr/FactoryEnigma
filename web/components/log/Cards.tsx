@@ -20,6 +20,7 @@ import {
   type RejectionEntry,
   relatedElements,
   type RetroEntry,
+  retroFlag,
   type ReviewEntry,
   type SteeringEntry,
   stageLabel,
@@ -433,6 +434,7 @@ export function RetroCard({
                 {r[key].map((t, i) => (
                   <li key={i}>
                     <T t={t} language={ctx.language} />
+                    {retroFlag(r, key, i) && <span className={styles.flag}> {retroFlag(r, key, i)}</span>}
                   </li>
                 ))}
               </ul>

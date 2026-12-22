@@ -25,6 +25,9 @@ from ubs_agents.notebook import update_notebook, with_known_facts
 from ubs_agents.price_catalog import PriceCatalog, catalog_file
 from ubs_agents.research_catalog import ResearchCatalog
 from ubs_agents.retro import (
+    campaign_overview,
+    check_numbers,
+    flagged_count,
     retro_campaign,
     retro_digest,
     retro_lessons,
@@ -309,17 +312,19 @@ class Orchestrator:
         material: monthlog.Material,
         report: RoundReport,
         notebook: Notebook,
-    ) -> RetroSubmission | None:
-        """The project manager's retro of the campaign whose result is final now."""
+        state: FactoryState,
+    ) -> tuple[RetroSubmission, dict[str, list[list[str]]]] | None:
+        """The project manager's retro of the campaign whose result is final now, and the
+        numbers in it that deviate from the simulator's campaign overview."""
         r = report.round
         since = retro_since(campaign)
         reports = [report]
         rounds: dict[int, list[str]] = {}
-        for x in range(since, r):
+        for x in range(1, r):
             row = self.store.get_report(run.id, x)
             if row is not None:
                 reports.append(RoundReport.model_validate(row.report))
-            lines = decision_log.round_summary(self.store, run.id, x)
+            lines = decision_log.round_summary(self.store, run.id, x) if x >= since else []
             if lines:
                 rounds[x] = lines
         now_log = decision_log.assemble(
@@ -339,8 +344,20 @@ class Orchestrator:
             f"round {r}: {d['topic']} -> {d.get('winner') or 'no winner'}: {d['why']}"
             for d in material.disagreements
         ]
-        digest = retro_digest(reports, rounds, disagreements, notebook)
-        return write_retro(caller, team.pm, campaign, r, digest, team.work.notes)
+        overview = campaign_overview(campaign, reports, state)
+        digest = retro_digest(overview, rounds, disagreements, notebook)
+        sub = write_retro(caller, team.pm, campaign, r, digest, team.work.notes)
+        if sub is None:
+            return None
+        flags = check_numbers(sub, overview)
+        bad = flagged_count(flags)
+        if bad:
+            team.work.notes.append(
+                f"campaign {campaign} retro: {bad} number(s) deviate from the simulator's "
+                "campaign overview (more than 10 %): "
+                + "; ".join(x for points in flags.values() for p in points for x in p)
+            )
+        return sub, flags
 
     def _save_decision_log(
         self,
@@ -446,14 +463,20 @@ class Orchestrator:
         material = monthlog.gather(work, new_report, state)
         try:
             retro = None
+            flags: dict[str, list[list[str]]] = {}
             if campaign is not None:
-                retro = self._retro(run, caller, team, campaign, material, new_report, notebook)
+                done = self._retro(
+                    run, caller, team, campaign, material, new_report, notebook, new_state
+                )
+                if done is not None:
+                    retro, flags = done
             if retro is not None:
                 material.retro = {
                     "campaign": campaign,
                     "round": r,
                     "file": f"log/retro_campaign_{campaign}.md",
                     **retro.model_dump(include={"went_well", "do_differently", "learned"}),
+                    "flags": flags,
                 }
             story = monthlog.narrative(
                 caller,
@@ -468,7 +491,7 @@ class Orchestrator:
                 notebook,
                 work,
                 new_report,
-                retro_lessons(campaign, retro) if retro is not None and campaign else None,
+                retro_lessons(campaign, retro, flags) if retro is not None and campaign else None,
             )
         finally:  # recorded even if the round stops here (nothing else is saved)
             self.store.add_messages(caller.records)
