@@ -1,0 +1,18 @@
+supplier: KAESER Kompressoren (KAESER Compressors Australia)
+products: []
+notes: 'This page is the Australian (en-AU) KAESER Downloads landing page. It contains no technical data
+  for any machine: it only says that documentation, terms and conditions and brochures can be downloaded
+  by selecting a category in a menu on the left, and links to safety data sheets for operating fluids.
+  The page does not list any specific product datasheet, so no figures, models or prices can be extracted.
+  KAESER makes compressors, blowers, dryers, filters and controllers, which are compressed-air equipment
+  and not seed-processing machinery. Contact numbers on the page: +61 1800 640 611 (general enquiries),
+  +61 1800 853 133 (general service enquiries), +61 1800 670 770 (24/7 emergency service). The page is
+  dated 2026.'
+id: kaeser-kompressoren-downloads-13c061dd
+url: https://au.kaeser.com/download.ashx?id=tcm%3A51-5922
+title: Downloads
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 8
+agent_id: S-OT
+pdf: false

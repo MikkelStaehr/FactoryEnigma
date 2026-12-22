@@ -1,0 +1,512 @@
+supplier: Cimbria Heid GmbH (Stockerau, Austria; Cimbria brand)
+products:
+- model: HSR 1010 L
+  kind: indented cylinder separator (length grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 1.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 0.8
+    unit: t/h
+    note: ''
+  - name: capacity, rice (paddy)
+    value: 0.4
+    unit: t/h
+    note: ''
+  - name: motor power (standard)
+    value: 0.37
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 6.0
+    unit: m3/min
+    note: ''
+  - name: cylinder diameter
+    value: 0.4
+    unit: m
+    note: ''
+  - name: cylinder length
+    value: 1.0
+    unit: m
+    note: ''
+  - name: overall length
+    value: 1.76
+    unit: m
+    note: ''
+  - name: width
+    value: 0.64
+    unit: m
+    note: ''
+  - name: height
+    value: 0.62
+    unit: m
+    note: ''
+  - name: net weight
+    value: 270.0
+    unit: kg
+    note: ''
+- model: HSR 2010 L
+  kind: indented cylinder separator (length grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 2.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 1.6
+    unit: t/h
+    note: ''
+  - name: capacity, rice (paddy)
+    value: 0.8
+    unit: t/h
+    note: ''
+  - name: motor power (standard)
+    value: 0.55
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 7.0
+    unit: m3/min
+    note: ''
+  - name: cylinder diameter
+    value: 0.4
+    unit: m
+    note: ''
+  - name: cylinder length
+    value: 2.0
+    unit: m
+    note: ''
+  - name: overall length
+    value: 2.84
+    unit: m
+    note: ''
+  - name: width
+    value: 0.64
+    unit: m
+    note: ''
+  - name: height
+    value: 0.62
+    unit: m
+    note: ''
+  - name: net weight
+    value: 370.0
+    unit: kg
+    note: ''
+- model: HSR 3010 L
+  kind: indented cylinder separator (length grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 3.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 2.4
+    unit: t/h
+    note: ''
+  - name: capacity, rice (paddy)
+    value: 1.2
+    unit: t/h
+    note: ''
+  - name: motor power (standard)
+    value: 1.1
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 9.0
+    unit: m3/min
+    note: ''
+  - name: cylinder diameter
+    value: 0.6
+    unit: m
+    note: ''
+  - name: cylinder length
+    value: 1.5
+    unit: m
+    note: ''
+  - name: overall length
+    value: 2.545
+    unit: m
+    note: ''
+  - name: width
+    value: 0.86
+    unit: m
+    note: ''
+  - name: height
+    value: 0.87
+    unit: m
+    note: ''
+  - name: net weight
+    value: 510.0
+    unit: kg
+    note: ''
+- model: HSR 4010 L
+  kind: indented cylinder separator (length grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 4.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 3.2
+    unit: t/h
+    note: ''
+  - name: capacity, rice (paddy)
+    value: 1.6
+    unit: t/h
+    note: ''
+  - name: motor power (standard)
+    value: 1.1
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 9.0
+    unit: m3/min
+    note: ''
+  - name: cylinder diameter
+    value: 0.6
+    unit: m
+    note: ''
+  - name: cylinder length
+    value: 2.0
+    unit: m
+    note: ''
+  - name: overall length
+    value: 3.045
+    unit: m
+    note: ''
+  - name: width
+    value: 0.86
+    unit: m
+    note: ''
+  - name: height
+    value: 0.87
+    unit: m
+    note: ''
+  - name: net weight
+    value: 582.0
+    unit: kg
+    note: ''
+- model: HSR 5010 L
+  kind: indented cylinder separator (length grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 5.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 4.0
+    unit: t/h
+    note: ''
+  - name: capacity, rice (paddy)
+    value: 2.0
+    unit: t/h
+    note: ''
+  - name: motor power (standard)
+    value: 1.1
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 9.0
+    unit: m3/min
+    note: ''
+  - name: cylinder diameter
+    value: 0.6
+    unit: m
+    note: ''
+  - name: cylinder length
+    value: 2.5
+    unit: m
+    note: ''
+  - name: overall length
+    value: 3.545
+    unit: m
+    note: ''
+  - name: width
+    value: 0.86
+    unit: m
+    note: ''
+  - name: height
+    value: 0.87
+    unit: m
+    note: ''
+  - name: net weight
+    value: 620.0
+    unit: kg
+    note: ''
+- model: HSR 6010 L
+  kind: indented cylinder separator (length grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 6.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 4.8
+    unit: t/h
+    note: ''
+  - name: capacity, rice (paddy)
+    value: 2.4
+    unit: t/h
+    note: ''
+  - name: motor power (standard)
+    value: 1.1
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 9.0
+    unit: m3/min
+    note: ''
+  - name: cylinder diameter
+    value: 0.6
+    unit: m
+    note: ''
+  - name: cylinder length
+    value: 3.0
+    unit: m
+    note: ''
+  - name: overall length
+    value: 4.045
+    unit: m
+    note: ''
+  - name: width
+    value: 0.86
+    unit: m
+    note: ''
+  - name: height
+    value: 0.87
+    unit: m
+    note: ''
+  - name: net weight
+    value: 750.0
+    unit: kg
+    note: ''
+- model: HSR 8010 L
+  kind: indented cylinder separator (length grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 8.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 6.4
+    unit: t/h
+    note: ''
+  - name: capacity, rice (paddy)
+    value: 3.2
+    unit: t/h
+    note: ''
+  - name: motor power (standard)
+    value: 3.0
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 12.0
+    unit: m3/min
+    note: ''
+  - name: cylinder diameter
+    value: 0.9
+    unit: m
+    note: ''
+  - name: cylinder length
+    value: 2.0
+    unit: m
+    note: ''
+  - name: overall length
+    value: 3.32
+    unit: m
+    note: ''
+  - name: width
+    value: 1.202
+    unit: m
+    note: ''
+  - name: height
+    value: 1.24
+    unit: m
+    note: ''
+  - name: net weight
+    value: 990.0
+    unit: kg
+    note: ''
+- model: HSR 10010 L
+  kind: indented cylinder separator (length grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 10.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 8.0
+    unit: t/h
+    note: ''
+  - name: capacity, rice (paddy)
+    value: 4.0
+    unit: t/h
+    note: ''
+  - name: motor power (standard)
+    value: 3.0
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 12.0
+    unit: m3/min
+    note: ''
+  - name: cylinder diameter
+    value: 0.9
+    unit: m
+    note: ''
+  - name: cylinder length
+    value: 2.5
+    unit: m
+    note: ''
+  - name: overall length
+    value: 3.82
+    unit: m
+    note: ''
+  - name: width
+    value: 1.202
+    unit: m
+    note: ''
+  - name: height
+    value: 1.24
+    unit: m
+    note: ''
+  - name: net weight
+    value: 1120.0
+    unit: kg
+    note: ''
+- model: HSR 12010 L
+  kind: indented cylinder separator (length grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 12.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 9.6
+    unit: t/h
+    note: ''
+  - name: capacity, rice (paddy)
+    value: 4.8
+    unit: t/h
+    note: ''
+  - name: motor power (standard)
+    value: 3.0
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 12.0
+    unit: m3/min
+    note: ''
+  - name: cylinder diameter
+    value: 0.9
+    unit: m
+    note: ''
+  - name: cylinder length
+    value: 3.0
+    unit: m
+    note: ''
+  - name: overall length
+    value: 4.325
+    unit: m
+    note: ''
+  - name: width
+    value: 1.202
+    unit: m
+    note: ''
+  - name: height
+    value: 1.24
+    unit: m
+    note: ''
+  - name: net weight
+    value: 1245.0
+    unit: kg
+    note: ''
+- model: HSR 16010 L
+  kind: indented cylinder separator (length grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 16.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 12.8
+    unit: t/h
+    note: ''
+  - name: capacity, rice (paddy)
+    value: 6.4
+    unit: t/h
+    note: ''
+  - name: motor power (standard)
+    value: 4.0
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 12.0
+    unit: m3/min
+    note: ''
+  - name: cylinder diameter
+    value: 0.9
+    unit: m
+    note: ''
+  - name: cylinder length
+    value: 4.0
+    unit: m
+    note: ''
+  - name: overall length
+    value: 5.325
+    unit: m
+    note: ''
+  - name: width
+    value: 1.202
+    unit: m
+    note: ''
+  - name: height
+    value: 1.24
+    unit: m
+    note: ''
+  - name: net weight
+    value: 1315.0
+    unit: kg
+    note: ''
+notes: Product data sheet (May 2023, doc 104.06.03) for the Cimbria HSR 1010–16010 L indented cylinder
+  separator, a length-grading machine for granular materials (wheat, barley, rice, oats, maize, lentils;
+  removes short or long admixtures). Industrial-scale machines; the page gives no ATEX rating, no price,
+  no lead time, and no regional availability. Capacities are given per crop in t/h but the page does not
+  state the basis (e.g. separation setting or purity). Motor power is the standard motor only. Optional
+  equipment (pocket air cleaning, adjustable cylinder inclination, stirring device, wear-resistant lining,
+  adjustable speed, automatic trough adjustment) is listed without figures. Dimensions converted from
+  mm to m; the 'overall length' is the machine length including housings, distinct from the cylinder length.
+  The page prints barley 12010 capacity as '9,6'; read as 9.6. The page says technical data may vary with
+  design changes. All ten models fall within the plant's range of about 0.5–5 t/h for wheat only at the
+  smaller sizes; the 8010 and above exceed that range, but all were kept since the page is under the 12-product
+  limit.
+id: cimbria-heid-gmbh-st-hsr-1010-l-607ef6c1
+url: https://www.cimbria.com/content/dam/public/grain-and-protein/cimbria/data-sheets/indented-cylinder-separator/Indented_Cylinder_HSR_1010_16010_L_Datasheet_EN.pdf
+title: null
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 10
+agent_id: S-PE
+pdf: true

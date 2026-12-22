@@ -1,0 +1,356 @@
+supplier: HEBEIOUTAI ENVIRONMENTAL PROTECTION EQUIPMENT CO., LTD. (SENOTAY), Botou Industrial Development
+  Zone, Cangzhou, Hebei, China
+products:
+- model: CDC-2
+  kind: cartridge dust collector (pulse jet)
+  stages:
+  - other
+  figures:
+  - name: cartridges
+    value: 2.0
+    unit: pcs
+    note: ''
+  - name: power
+    value: 2.2
+    unit: kW
+    note: ''
+  - name: air volume
+    value: 2200.0
+    unit: m3/h
+    note: ''
+  - name: efficiency (catalog rating)
+    value: 99.5
+    unit: '%'
+    note: ''
+  - name: width
+    value: 0.6
+    unit: m
+    note: ''
+  - name: depth
+    value: 0.8
+    unit: m
+    note: ''
+  - name: height
+    value: 1.8
+    unit: m
+    note: ''
+- model: CDC-4
+  kind: cartridge dust collector (pulse jet)
+  stages:
+  - other
+  figures:
+  - name: cartridges
+    value: 4.0
+    unit: pcs
+    note: ''
+  - name: power
+    value: 3.0
+    unit: kW
+    note: ''
+  - name: air volume
+    value: 3000.0
+    unit: m3/h
+    note: ''
+  - name: efficiency (catalog rating)
+    value: 99.7
+    unit: '%'
+    note: ''
+  - name: width
+    value: 0.8
+    unit: m
+    note: ''
+  - name: depth
+    value: 0.8
+    unit: m
+    note: ''
+  - name: height
+    value: 2.0
+    unit: m
+    note: ''
+- model: CDC-6
+  kind: cartridge dust collector (pulse jet)
+  stages:
+  - other
+  figures:
+  - name: cartridges
+    value: 6.0
+    unit: pcs
+    note: ''
+  - name: power
+    value: 5.5
+    unit: kW
+    note: ''
+  - name: air volume
+    value: 6000.0
+    unit: m3/h
+    note: ''
+  - name: efficiency (catalog rating)
+    value: 99.8
+    unit: '%'
+    note: ''
+  - name: width
+    value: 1.2
+    unit: m
+    note: ''
+  - name: depth
+    value: 1.0
+    unit: m
+    note: ''
+  - name: height
+    value: 2.2
+    unit: m
+    note: ''
+- model: CDC-9
+  kind: cartridge dust collector (pulse jet)
+  stages:
+  - other
+  figures:
+  - name: cartridges
+    value: 9.0
+    unit: pcs
+    note: ''
+  - name: power
+    value: 7.5
+    unit: kW
+    note: ''
+  - name: air volume
+    value: 7000.0
+    unit: m3/h
+    note: ''
+  - name: efficiency (catalog rating)
+    value: 99.9
+    unit: '%'
+    note: ''
+  - name: width
+    value: 1.2
+    unit: m
+    note: ''
+  - name: depth
+    value: 1.5
+    unit: m
+    note: ''
+  - name: height
+    value: 2.3
+    unit: m
+    note: ''
+- model: CDC-24
+  kind: cartridge dust collector (pulse jet)
+  stages:
+  - other
+  figures:
+  - name: cartridges
+    value: 24.0
+    unit: pcs
+    note: ''
+  - name: power
+    value: 3.0
+    unit: kW
+    note: ''
+  - name: air volume
+    value: 3000.0
+    unit: m3/h
+    note: ''
+  - name: efficiency (catalog rating)
+    value: 99.9
+    unit: '%'
+    note: ''
+  - name: width
+    value: 1.22
+    unit: m
+    note: ''
+  - name: depth
+    value: 0.88
+    unit: m
+    note: ''
+  - name: height
+    value: 4.0
+    unit: m
+    note: ''
+- model: CDC-48
+  kind: cartridge dust collector (pulse jet)
+  stages:
+  - other
+  figures:
+  - name: cartridges
+    value: 48.0
+    unit: pcs
+    note: ''
+  - name: power
+    value: 5.5
+    unit: kW
+    note: ''
+  - name: air volume
+    value: 5000.0
+    unit: m3/h
+    note: ''
+  - name: efficiency (catalog rating)
+    value: 99.9
+    unit: '%'
+    note: ''
+  - name: width
+    value: 1.56
+    unit: m
+    note: ''
+  - name: depth
+    value: 1.29
+    unit: m
+    note: ''
+  - name: height
+    value: 4.0
+    unit: m
+    note: ''
+- model: CDC-100
+  kind: cartridge dust collector (pulse jet)
+  stages:
+  - other
+  figures:
+  - name: cartridges
+    value: 100.0
+    unit: pcs
+    note: ''
+  - name: power
+    value: 11.0
+    unit: kW
+    note: ''
+  - name: air volume
+    value: 10000.0
+    unit: m3/h
+    note: ''
+  - name: efficiency (catalog rating)
+    value: 99.9
+    unit: '%'
+    note: ''
+  - name: width
+    value: 1.9
+    unit: m
+    note: ''
+  - name: depth
+    value: 1.9
+    unit: m
+    note: ''
+  - name: height
+    value: 4.5
+    unit: m
+    note: ''
+- model: CDC-150
+  kind: cartridge dust collector (pulse jet)
+  stages:
+  - other
+  figures:
+  - name: cartridges
+    value: 150.0
+    unit: pcs
+    note: ''
+  - name: power
+    value: 15.0
+    unit: kW
+    note: ''
+  - name: air volume
+    value: 15000.0
+    unit: m3/h
+    note: ''
+  - name: efficiency (catalog rating)
+    value: 99.9
+    unit: '%'
+    note: ''
+  - name: width
+    value: 2.3
+    unit: m
+    note: ''
+  - name: depth
+    value: 2.1
+    unit: m
+    note: ''
+  - name: height
+    value: 4.7
+    unit: m
+    note: ''
+- model: CDC-200
+  kind: cartridge dust collector (pulse jet)
+  stages:
+  - other
+  figures:
+  - name: cartridges
+    value: 200.0
+    unit: pcs
+    note: ''
+  - name: power
+    value: 18.5
+    unit: kW
+    note: ''
+  - name: air volume
+    value: 20000.0
+    unit: m3/h
+    note: ''
+  - name: efficiency (catalog rating)
+    value: 99.9
+    unit: '%'
+    note: ''
+  - name: width
+    value: 2.6
+    unit: m
+    note: ''
+  - name: depth
+    value: 2.3
+    unit: m
+    note: ''
+  - name: height
+    value: 4.8
+    unit: m
+    note: ''
+- model: CDC-250
+  kind: cartridge dust collector (pulse jet)
+  stages:
+  - other
+  figures:
+  - name: cartridges
+    value: 250.0
+    unit: pcs
+    note: ''
+  - name: power
+    value: 22.0
+    unit: kW
+    note: ''
+  - name: air volume
+    value: 25000.0
+    unit: m3/h
+    note: ''
+  - name: efficiency (catalog rating)
+    value: 99.9
+    unit: '%'
+    note: ''
+  - name: width
+    value: 2.9
+    unit: m
+    note: ''
+  - name: depth
+    value: 2.5
+    unit: m
+    note: ''
+  - name: height
+    value: 4.9
+    unit: m
+    note: ''
+notes: 'Industrial-scale cartridge dust collectors for dry process dust extraction (pulse-jet cleaning,
+  pleated cartridges), not seed-process machines as such; the page does not describe any seed application.
+  Dimensions converted from mm to m. Efficiency values are catalog ratings that differ by model and are
+  not guaranteed for all particle sizes; the page says outlet concentration should be specified separately.
+  Configuration-wide references (not per model): inlet flange DN200–DN1200; outlet flange DN200–DN1000;
+  BCD 150–1,100 mm; access door 400×600 mm; unit weight 450–18,000 kg (configuration governs); pulse-air
+  0.45–0.65 MPa; initial resistance 110–160 Pa; final resistance reference 1,200–1,500 Pa (not an alarm
+  setpoint); air-to-cloth 0.8–1.3 m/min. Housing: galvanized, powder-coated steel, stainless 304 (Q235
+  also listed). Media: polyester spunbond, PTFE-coated; cellulose and fire-retardant options subject to
+  duty review. Seals: silicone/EPDM. Coatings: epoxy/polyurethane. No ATEX or explosion-protection approval
+  is claimed; fire-retardant media does not make a system explosion-proof. Not given: prices, lead times,
+  per-model weights, per-model connections, filtration area per cartridge, regional availability beyond
+  the China address. ISO 9001:2015, ISO 14001:2015 and ISO 45001:2018 certificates are stated for the
+  manufacturer''s management systems, not product approval. The page also includes a calculation note
+  (750 m3/h per cartridge for CDC-4) which is not a catalog specification and was not extracted.'
+id: hebeioutai-environme-cdc-2-d61d04c8
+url: https://www.senotay.com/products/cartridge-dust-collector.html
+title: Cartridge Dust Collector | CDC Pulse Jet Models & Specs
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 2
+agent_id: S-CTRL
+pdf: false

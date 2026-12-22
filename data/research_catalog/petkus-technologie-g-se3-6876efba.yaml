@@ -1,0 +1,116 @@
+supplier: PETKUS Technologie GmbH
+products:
+- model: SE3
+  kind: de-awner
+  stages:
+  - cleaning_calibration
+  - pre_cleaning
+  figures:
+  - name: capacity, maximum (barley, spelt, oats)
+    value: 3.0
+    unit: t/h
+    note: page says 'up to 3 t/h'; crop not specified per model
+  - name: length
+    value: 1.15
+    unit: m
+    note: ''
+  - name: width
+    value: 0.31
+    unit: m
+    note: ''
+  - name: height
+    value: 0.58
+    unit: m
+    note: ''
+- model: SE5
+  kind: de-awner
+  stages:
+  - cleaning_calibration
+  - pre_cleaning
+  figures:
+  - name: capacity, maximum (barley, spelt, oats)
+    value: 5.0
+    unit: t/h
+    note: page says 'up to 5 t/h'; crop not specified per model
+  - name: length
+    value: 1.18
+    unit: m
+    note: ''
+  - name: width
+    value: 0.32
+    unit: m
+    note: ''
+  - name: height
+    value: 0.495
+    unit: m
+    note: ''
+- model: SE10
+  kind: de-awner
+  stages:
+  - cleaning_calibration
+  - pre_cleaning
+  figures:
+  - name: capacity, maximum (barley, spelt, oats)
+    value: 10.0
+    unit: t/h
+    note: page says 'up to 10 t/h'; crop not specified per model
+  - name: length
+    value: 1.57
+    unit: m
+    note: ''
+  - name: width
+    value: 0.498
+    unit: m
+    note: ''
+  - name: height
+    value: 0.7
+    unit: m
+    note: ''
+- model: SE20
+  kind: de-awner
+  stages:
+  - cleaning_calibration
+  - pre_cleaning
+  figures:
+  - name: capacity, maximum (barley, spelt, oats)
+    value: 20.0
+    unit: t/h
+    note: page says 'up to 20 t/h'; crop not specified per model
+  - name: length
+    value: 1.57
+    unit: m
+    note: ''
+  - name: width
+    value: 0.498
+    unit: m
+    note: ''
+  - name: height
+    value: 0.7
+    unit: m
+    note: ''
+- model: SE25
+  kind: de-awner
+  stages:
+  - cleaning_calibration
+  - pre_cleaning
+  figures:
+  - name: capacity, maximum (barley, spelt, oats)
+    value: 25.0
+    unit: t/h
+    note: page says 'up to 25 t/h'; no dimensions given
+notes: 'Industrial-scale machines (3 to 25 t/h per model on the page). The SE3 and SE5 fit a seed line
+  of about 0.5-5 t/h; SE10 and up are larger than this plant. Page says the machines remove awns, husks,
+  clippings or beards from barley, spelt and oats, dissipate clumps and polish seed. Page gives no power
+  (kW), weight, price, lead time, ATEX rating, or throughput per crop; the datasheet is only available
+  by form request. Inconsistency on the page: the headline says ''different models from 3 to 20 t/h''
+  while the model list runs to 25 t/h. No regional availability stated. Page''s ''Core Technology'' lists
+  interchangeable wear plates and optional round or square pin beaters; speed and throughput control intensity.
+  Motor power not given.'
+id: petkus-technologie-g-se3-6876efba
+url: https://www.petkus.com/product-details/de-awner-se
+title: De-Awner SE — Coarse cleaning and polishing | PETKUS
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 1
+agent_id: S-CTRL
+pdf: false

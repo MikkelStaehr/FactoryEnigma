@@ -1,0 +1,529 @@
+supplier: Cimbria
+products:
+- model: SEA.CX 0.5 (0,5 canal)
+  kind: RGB color optical sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/channels
+    value: 1.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear)
+    value: 2.0
+    unit: count
+    note: ''
+  - name: ejectors/shots
+    value: 27.0
+    unit: count
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 150.0
+    unit: l/min
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 9.0
+    unit: m3/h
+    note: ''
+  - name: power consumption (max)
+    value: 0.8
+    unit: kW
+    note: ''
+  - name: power absorption (max)
+    value: 3.1
+    unit: A
+    note: ''
+  - name: aspiration extraction
+    value: 500.0
+    unit: m3/h
+    note: ''
+  - name: length
+    value: 935.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2100.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 700.0
+    unit: kg
+    note: ''
+- model: SEA.CX 1 (1 canal)
+  kind: RGB color optical sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/channels
+    value: 1.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), min
+    value: 2.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), max
+    value: 4.0
+    unit: count
+    note: ''
+  - name: ejectors/shots
+    value: 54.0
+    unit: count
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 300.0
+    unit: l/min
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 18.0
+    unit: m3/h
+    note: ''
+  - name: power consumption (max)
+    value: 0.8
+    unit: kW
+    note: ''
+  - name: power absorption (max)
+    value: 3.1
+    unit: A
+    note: ''
+  - name: aspiration extraction
+    value: 500.0
+    unit: m3/h
+    note: ''
+  - name: length
+    value: 935.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2100.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 750.0
+    unit: kg
+    note: ''
+- model: SEA.CX 1.5 (1,5 canal)
+  kind: RGB color optical sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/channels
+    value: 1.5
+    unit: count
+    note: ''
+  - name: cameras (front + rear), min
+    value: 2.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), max
+    value: 4.0
+    unit: count
+    note: ''
+  - name: ejectors/shots
+    value: 77.0
+    unit: count
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 450.0
+    unit: l/min
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 27.0
+    unit: m3/h
+    note: ''
+  - name: power consumption (max)
+    value: 0.8
+    unit: kW
+    note: ''
+  - name: power absorption (max)
+    value: 3.1
+    unit: A
+    note: ''
+  - name: aspiration extraction
+    value: 500.0
+    unit: m3/h
+    note: ''
+  - name: length
+    value: 935.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2100.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 800.0
+    unit: kg
+    note: ''
+- model: SEA.CX 2 (2 canales)
+  kind: RGB color optical sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/channels
+    value: 2.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), min
+    value: 4.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), max
+    value: 8.0
+    unit: count
+    note: ''
+  - name: ejectors/shots
+    value: 108.0
+    unit: count
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 600.0
+    unit: l/min
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 36.0
+    unit: m3/h
+    note: ''
+  - name: power consumption (max)
+    value: 1.5
+    unit: kW
+    note: ''
+  - name: power absorption (max)
+    value: 6.4
+    unit: A
+    note: ''
+  - name: aspiration extraction
+    value: 1000.0
+    unit: m3/h
+    note: ''
+  - name: length
+    value: 1510.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2100.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1000.0
+    unit: kg
+    note: ''
+- model: SEA.CX 3 (3 canales)
+  kind: RGB color optical sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/channels
+    value: 3.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), min
+    value: 6.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), max
+    value: 12.0
+    unit: count
+    note: ''
+  - name: ejectors/shots
+    value: 162.0
+    unit: count
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 900.0
+    unit: l/min
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 54.0
+    unit: m3/h
+    note: ''
+  - name: power consumption (max)
+    value: 1.5
+    unit: kW
+    note: ''
+  - name: power absorption (max)
+    value: 6.4
+    unit: A
+    note: ''
+  - name: aspiration extraction
+    value: 1000.0
+    unit: m3/h
+    note: ''
+  - name: length
+    value: 1510.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2100.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1060.0
+    unit: kg
+    note: ''
+- model: SEA.CX 4 (4 canales)
+  kind: RGB color optical sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/channels
+    value: 4.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), min
+    value: 8.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), max
+    value: 16.0
+    unit: count
+    note: ''
+  - name: ejectors/shots
+    value: 216.0
+    unit: count
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 1200.0
+    unit: l/min
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 72.0
+    unit: m3/h
+    note: ''
+  - name: power consumption (max)
+    value: 2.3
+    unit: kW
+    note: ''
+  - name: power absorption (max)
+    value: 9.7
+    unit: A
+    note: ''
+  - name: aspiration extraction
+    value: 2000.0
+    unit: m3/h
+    note: ''
+  - name: length
+    value: 1915.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2100.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1250.0
+    unit: kg
+    note: ''
+- model: SEA.CX 5 (5 canales)
+  kind: RGB color optical sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/channels
+    value: 5.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), min
+    value: 10.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), max
+    value: 20.0
+    unit: count
+    note: ''
+  - name: ejectors/shots
+    value: 270.0
+    unit: count
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 1500.0
+    unit: l/min
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 90.0
+    unit: m3/h
+    note: ''
+  - name: power consumption (max)
+    value: 2.3
+    unit: kW
+    note: ''
+  - name: power absorption (max)
+    value: 9.7
+    unit: A
+    note: ''
+  - name: aspiration extraction
+    value: 2000.0
+    unit: m3/h
+    note: ''
+  - name: length
+    value: 1915.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2100.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1300.0
+    unit: kg
+    note: ''
+- model: SEA.CX 6 (6 canales)
+  kind: RGB color optical sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/channels
+    value: 6.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), min
+    value: 12.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), max
+    value: 24.0
+    unit: count
+    note: ''
+  - name: ejectors/shots
+    value: 324.0
+    unit: count
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 1800.0
+    unit: l/min
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 108.0
+    unit: m3/h
+    note: ''
+  - name: power consumption (max)
+    value: 2.7
+    unit: kW
+    note: ''
+  - name: power absorption (max)
+    value: 11.8
+    unit: A
+    note: ''
+  - name: aspiration extraction
+    value: 3000.0
+    unit: m3/h
+    note: ''
+  - name: length
+    value: 2465.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2100.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1600.0
+    unit: kg
+    note: ''
+- model: SEA.CX 7 (7 canales)
+  kind: RGB color optical sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/channels
+    value: 7.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), min
+    value: 14.0
+    unit: count
+    note: ''
+  - name: cameras (front + rear), max
+    value: 28.0
+    unit: count
+    note: ''
+  - name: ejectors/shots
+    value: 378.0
+    unit: count
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 2100.0
+    unit: l/min
+    note: ''
+  - name: compressed air consumption (max at 6 bar)
+    value: 126.0
+    unit: m3/h
+    note: ''
+  - name: power consumption (max)
+    value: 2.7
+    unit: kW
+    note: ''
+  - name: power absorption (max)
+    value: 11.8
+    unit: A
+    note: ''
+  - name: aspiration extraction
+    value: 3000.0
+    unit: m3/h
+    note: ''
+  - name: length
+    value: 2465.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1690.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2100.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1650.0
+    unit: kg
+    note: ''
+notes: 'Industrial-scale optical colour sorter (datasheet 105.01.01, Spanish, 3 pages). Sizes 0.5 to 7
+  channels; the page gives no capacity in t/h, no price, no lead time. Resolution 0.06 mm, scan speed
+  up to 15,000 Hz, 4096-pixel RGB cameras, 54 ejectors per channel, 14 defect families, up to 200 recipes.
+  Optional NIR, InGaAs and UV cameras; optional ATEX certificate and AISI 316L housing. Electrical: 230
+  VAC 50/60 Hz single phase; voltage stabiliser strictly necessary. Compressed air (ISO 8573-1:2010 [5:4:3]
+  non-food, [1.2.1] food), 1 in hose. Aspiration needs 150 mm H2O at the extraction points. Ambient 5
+  to 35 C, IP 55, CE, UL/CSA compliant. Only the 0.5 to 7 channel sizes are listed; the page is a single
+  model family. Regional availability not stated. Model names given as 0.5, 1, 1.5, ... channels; the
+  ''cameras'' figure is the range given on the page. Aspiration figures are m3/h only (the page also lists
+  l/min: 8333, 16667, 33333, 50000 for the 1000, 2000, 3000 m3/h rows).'
+id: cimbria-sea-cx-0-5-0-5-canal-ac917f5b
+url: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/SEA-CX_Color_Sorter_ES.pdf
+title: null
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 20
+agent_id: S-OT
+pdf: true

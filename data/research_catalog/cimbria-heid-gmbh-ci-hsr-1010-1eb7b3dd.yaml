@@ -1,0 +1,341 @@
+supplier: Cimbria Heid GmbH (Cimbria Group, A/S Cimbria), Stockerau, Austria
+products:
+- model: HSR 1010
+  kind: indent cylinder separator (round/long grain grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 1.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 0.8
+    unit: t/h
+    note: ''
+  - name: capacity, white rice
+    value: 0.4
+    unit: t/h
+    note: ''
+  - name: capacity, sugar beet seed
+    value: 0.3
+    unit: t/h
+    note: ''
+  - name: capacity, sunflowers (unhulled)
+    value: 0.3
+    unit: t/h
+    note: ''
+  - name: capacity, alfalfa
+    value: 0.2
+    unit: t/h
+    note: ''
+  - name: motor capacity
+    value: 0.37
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 6.0
+    unit: m3/min
+    note: ''
+  - name: length
+    value: 1.675
+    unit: m
+    note: ''
+  - name: width
+    value: 0.705
+    unit: m
+    note: ''
+  - name: height
+    value: 0.63
+    unit: m
+    note: ''
+  - name: net weight
+    value: 210.0
+    unit: kg
+    note: ''
+- model: HSR 2010
+  kind: indent cylinder separator (round/long grain grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 2.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 1.6
+    unit: t/h
+    note: ''
+  - name: capacity, white rice
+    value: 0.8
+    unit: t/h
+    note: ''
+  - name: capacity, sugar beet seed
+    value: 0.6
+    unit: t/h
+    note: ''
+  - name: capacity, sunflowers (unhulled)
+    value: 0.6
+    unit: t/h
+    note: ''
+  - name: capacity, alfalfa
+    value: 0.4
+    unit: t/h
+    note: ''
+  - name: motor capacity
+    value: 0.55
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 7.0
+    unit: m3/min
+    note: ''
+  - name: length
+    value: 2.675
+    unit: m
+    note: ''
+  - name: width
+    value: 0.705
+    unit: m
+    note: ''
+  - name: height
+    value: 0.63
+    unit: m
+    note: ''
+  - name: net weight
+    value: 340.0
+    unit: kg
+    note: ''
+- model: HSR 3010
+  kind: indent cylinder separator (round/long grain grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 3.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 2.4
+    unit: t/h
+    note: ''
+  - name: capacity, white rice
+    value: 1.2
+    unit: t/h
+    note: ''
+  - name: capacity, sugar beet seed
+    value: 1.0
+    unit: t/h
+    note: ''
+  - name: capacity, sunflowers (unhulled)
+    value: 1.0
+    unit: t/h
+    note: ''
+  - name: capacity, alfalfa
+    value: 0.6
+    unit: t/h
+    note: ''
+  - name: motor capacity
+    value: 1.1
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 9.0
+    unit: m3/min
+    note: ''
+  - name: length
+    value: 2.545
+    unit: m
+    note: ''
+  - name: width
+    value: 0.92
+    unit: m
+    note: ''
+  - name: height
+    value: 0.87
+    unit: m
+    note: ''
+  - name: net weight
+    value: 490.0
+    unit: kg
+    note: ''
+- model: HSR 4010
+  kind: indent cylinder separator (round/long grain grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 4.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 3.2
+    unit: t/h
+    note: ''
+  - name: capacity, white rice
+    value: 1.6
+    unit: t/h
+    note: ''
+  - name: capacity, sugar beet seed
+    value: 1.3
+    unit: t/h
+    note: ''
+  - name: capacity, sunflowers (unhulled)
+    value: 1.3
+    unit: t/h
+    note: ''
+  - name: capacity, alfalfa
+    value: 0.8
+    unit: t/h
+    note: ''
+  - name: motor capacity
+    value: 1.1
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 9.0
+    unit: m3/min
+    note: ''
+  - name: length
+    value: 3.045
+    unit: m
+    note: ''
+  - name: width
+    value: 0.92
+    unit: m
+    note: ''
+  - name: height
+    value: 0.87
+    unit: m
+    note: ''
+  - name: net weight
+    value: 555.0
+    unit: kg
+    note: ''
+- model: HSR 5010
+  kind: indent cylinder separator (round/long grain grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 5.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 4.0
+    unit: t/h
+    note: ''
+  - name: capacity, white rice
+    value: 2.0
+    unit: t/h
+    note: ''
+  - name: capacity, sugar beet seed
+    value: 1.6
+    unit: t/h
+    note: ''
+  - name: capacity, sunflowers (unhulled)
+    value: 1.6
+    unit: t/h
+    note: ''
+  - name: capacity, alfalfa
+    value: 1.0
+    unit: t/h
+    note: ''
+  - name: motor capacity
+    value: 1.1
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 9.0
+    unit: m3/min
+    note: ''
+  - name: length
+    value: 3.545
+    unit: m
+    note: ''
+  - name: width
+    value: 0.92
+    unit: m
+    note: ''
+  - name: height
+    value: 0.87
+    unit: m
+    note: ''
+  - name: net weight
+    value: 615.0
+    unit: kg
+    note: ''
+- model: HSR 6010
+  kind: indent cylinder separator (round/long grain grading)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: capacity, wheat
+    value: 6.0
+    unit: t/h
+    note: ''
+  - name: capacity, barley
+    value: 4.8
+    unit: t/h
+    note: ''
+  - name: capacity, white rice
+    value: 2.4
+    unit: t/h
+    note: ''
+  - name: capacity, sugar beet seed
+    value: 1.9
+    unit: t/h
+    note: ''
+  - name: capacity, sunflowers (unhulled)
+    value: 1.9
+    unit: t/h
+    note: ''
+  - name: capacity, alfalfa
+    value: 1.2
+    unit: t/h
+    note: ''
+  - name: motor capacity
+    value: 1.1
+    unit: kW
+    note: ''
+  - name: air requirement
+    value: 9.0
+    unit: m3/min
+    note: ''
+  - name: length
+    value: 4.045
+    unit: m
+    note: ''
+  - name: width
+    value: 0.92
+    unit: m
+    note: ''
+  - name: height
+    value: 0.87
+    unit: m
+    note: ''
+  - name: net weight
+    value: 735.0
+    unit: kg
+    note: ''
+notes: 'Industrial-scale indent cylinder separators (Cimbria Heid, Austria) for grading granular material
+  by length, separating long/short impurities. Page is a brochure (GB). Table gives capacities for HSR
+  1010 to 16010 (the table''s first column, LABOR, is a smaller model with 0.3 t/h wheat, 128 kg, 1.155
+  m length, not included here). Products listed are the 1010-6010 sizes, the closest to a 0.5-5 t/h line;
+  the 8010, 10010, 12010 and 16010 sizes (wheat 8 to 16 t/h) are on the same table and are not extracted.
+  Air requirement for HSR 1010 is 6 m3/min; the table''s dimensions are in mm and converted to m here.
+  Other facts: machine range also includes a two-cylinder battery (HSR 1020-16020 R-L), regraders (R-RN/L-LN)
+  and a flour-mill battery; no model numbers for those carry figures. Splitting feature gives max 45 t/h
+  on HSR16010. Optional: compressed-air pocket cleaning, stirring device, hardened segments, 0-3 degree
+  adjustable inclination, adjustable speed, automatic trough adjustment, ATEX-approved geared motors for
+  zones D21 and D22. Page gives no price, no lead time, no regional availability. Capacities are stated
+  for wheat, barley, white rice, sugar beet seed, unhulled sunflowers, alfalfa; the page does not state
+  the basis (e.g. moisture or grain density).'
+id: cimbria-heid-gmbh-ci-hsr-1010-1eb7b3dd
+url: https://cimbria.ro/wp-content/uploads/2022/07/Indent_Cylinder_GB_web.pdf
+title: null
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 5
+agent_id: S-OT
+pdf: true

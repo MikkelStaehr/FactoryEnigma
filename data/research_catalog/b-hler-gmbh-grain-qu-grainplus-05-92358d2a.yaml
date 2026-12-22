@@ -1,0 +1,400 @@
+supplier: Bühler GmbH (Grain Quality & Supply, Beilngries, Germany)
+products:
+- model: GrainPlus 05
+  kind: universal cleaning machine (mechanical sorting, fine pre-cleaning)
+  stages:
+  - pre_cleaning
+  figures:
+  - name: max. capacity, wheat, corn
+    value: 12.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, barley
+    value: 10.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, rape seed
+    value: 6.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, soya beans
+    value: 15.0
+    unit: t/h
+    note: ''
+  - name: working width
+    value: 0.5
+    unit: m
+    note: ''
+  - name: screen area
+    value: 1.5
+    unit: m2
+    note: ''
+  - name: size L x W x H
+    value: 2.24
+    unit: m
+    note: length; W 0.91 m, H 1.48 m
+  - name: engine power
+    value: 0.75
+    unit: kW
+    note: ''
+  - name: aspiration connection
+    value: 35.0
+    unit: m3/min
+    note: ''
+- model: GrainPlus 10
+  kind: universal cleaning machine (mechanical sorting, fine pre-cleaning)
+  stages:
+  - pre_cleaning
+  figures:
+  - name: max. capacity, wheat, corn
+    value: 25.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, barley
+    value: 20.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, rape seed
+    value: 12.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, soya beans
+    value: 30.0
+    unit: t/h
+    note: ''
+  - name: working width
+    value: 1.0
+    unit: m
+    note: ''
+  - name: screen area
+    value: 3.0
+    unit: m2
+    note: ''
+  - name: size L x W x H
+    value: 2.24
+    unit: m
+    note: length; W 1.41 m, H 1.48 m
+  - name: engine power
+    value: 0.75
+    unit: kW
+    note: ''
+  - name: aspiration connection
+    value: 70.0
+    unit: m3/min
+    note: ''
+- model: GrainPlus 20
+  kind: universal cleaning machine (mechanical sorting, fine pre-cleaning)
+  stages:
+  - pre_cleaning
+  figures:
+  - name: max. capacity, wheat, corn
+    value: 50.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, barley
+    value: 40.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, rape seed
+    value: 25.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, soya beans
+    value: 60.0
+    unit: t/h
+    note: ''
+  - name: working width
+    value: 2.0
+    unit: m
+    note: ''
+  - name: screen area
+    value: 6.0
+    unit: m2
+    note: ''
+  - name: size L x W x H
+    value: 2.24
+    unit: m
+    note: length; W 2.41 m, H 1.48 m
+  - name: engine power
+    value: 0.75
+    unit: kW
+    note: ''
+  - name: aspiration connection
+    value: 120.0
+    unit: m3/min
+    note: ''
+- model: TAS 152A-2
+  kind: universal cleaning machine (mechanical sorting, fine pre-cleaning)
+  stages:
+  - pre_cleaning
+  figures:
+  - name: max. capacity, wheat, corn
+    value: 60.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, barley
+    value: 50.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, rape seed
+    value: 45.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, soya beans
+    value: 65.0
+    unit: t/h
+    note: ''
+  - name: working width
+    value: 1.5
+    unit: m
+    note: ''
+  - name: screen area
+    value: 12.0
+    unit: m2
+    note: ''
+  - name: size L x W x H
+    value: 3.3
+    unit: m
+    note: length; W 2.63 m, H 2.50 m
+  - name: engine power
+    value: 2.2
+    unit: kW
+    note: plus 0.75 kW second motor
+  - name: aspiration connection
+    value: 152.0
+    unit: m3/min
+    note: ''
+- model: TAS 154A-4
+  kind: universal cleaning machine (mechanical sorting, fine pre-cleaning)
+  stages:
+  - pre_cleaning
+  figures:
+  - name: max. capacity, wheat, corn
+    value: 120.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, barley
+    value: 100.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, rape seed
+    value: 90.0
+    unit: t/h
+    note: ''
+  - name: max. capacity, soya beans
+    value: 130.0
+    unit: t/h
+    note: ''
+  - name: working width
+    value: 1.5
+    unit: m
+    note: ''
+  - name: screen area
+    value: 24.0
+    unit: m2
+    note: ''
+  - name: size L x W x H
+    value: 3.42
+    unit: m
+    note: length; W 2.63 m, H 3.30 m
+  - name: engine power
+    value: 3.0
+    unit: kW
+    note: plus 0.75 kW second motor
+  - name: aspiration connection
+    value: 207.0
+    unit: m3/min
+    note: ''
+- model: MTCB-65/200E
+  kind: concentrator (densimetric sorting, heavy/mixed/light)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: max. capacity, wheat, corn
+    value: 6.0
+    unit: t/h
+    note: range 6-9 t/h
+  - name: max. capacity, wheat, corn (upper)
+    value: 9.0
+    unit: t/h
+    note: ''
+  - name: working width
+    value: 65.0
+    unit: m
+    note: as printed on page; likely mm (0.65 m)
+  - name: size L x W x H
+    value: 2.78
+    unit: m
+    note: length; W 0.94 m, H 2.09 m
+  - name: engine power
+    value: 0.3
+    unit: kW
+    note: ''
+  - name: aspiration connection
+    value: 90.0
+    unit: m3/min
+    note: ''
+- model: MTCD-65/150A
+  kind: combinator (densimetric sorting)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: max. capacity, wheat, corn
+    value: 3.0
+    unit: t/h
+    note: range 3-12 t/h
+  - name: max. capacity, wheat, corn (upper)
+    value: 12.0
+    unit: t/h
+    note: ''
+  - name: size L x W x H
+    value: 2.14
+    unit: m
+    note: length; W 0.90 m, H 1.98 m
+  - name: engine power
+    value: 0.3
+    unit: kW
+    note: 1 motor
+  - name: aspiration connection
+    value: 90.0
+    unit: m3/min
+    note: ''
+- model: MTCD-120/150A
+  kind: combinator (densimetric sorting)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: max. capacity, wheat, corn
+    value: 12.0
+    unit: t/h
+    note: range 12-22 t/h
+  - name: max. capacity, wheat, corn (upper)
+    value: 22.0
+    unit: t/h
+    note: ''
+  - name: size L x W x H
+    value: 2.1
+    unit: m
+    note: length; W 1.44 m, H 2.21 m
+  - name: engine power
+    value: 0.3
+    unit: kW
+    note: 2 motors
+  - name: aspiration connection
+    value: 120.0
+    unit: m3/min
+    note: ''
+- model: MTSD-65/120 E
+  kind: destoner (densimetric sorting)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: max. capacity, wheat, corn
+    value: 6.0
+    unit: t/h
+    note: range 6-12 t/h
+  - name: max. capacity, wheat, corn (upper)
+    value: 12.0
+    unit: t/h
+    note: ''
+  - name: working width
+    value: 0.65
+    unit: m
+    note: page prints 650; converted from mm
+  - name: size L x W x H
+    value: 1.6
+    unit: m
+    note: length; W 1.00 m, H 1.55 m
+  - name: engine power
+    value: 0.3
+    unit: kW
+    note: 1 motor
+  - name: aspiration connection
+    value: 70.0
+    unit: m3/min
+    note: ''
+- model: MTSD-65/120
+  kind: destoner (densimetric sorting)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: max. capacity, wheat, corn
+    value: 6.0
+    unit: t/h
+    note: ''
+  - name: working width
+    value: 0.65
+    unit: m
+    note: page prints 650; converted from mm
+  - name: size L x W x H
+    value: 1.6
+    unit: m
+    note: length; W 1.00 m, H 1.81 m
+  - name: engine power
+    value: 0.3
+    unit: kW
+    note: 1 motor
+  - name: aspiration connection
+    value: 70.0
+    unit: m3/min
+    note: ''
+- model: MTSD-120/120
+  kind: destoner (densimetric sorting)
+  stages:
+  - cleaning_calibration
+  figures:
+  - name: max. capacity, wheat, corn
+    value: 12.0
+    unit: t/h
+    note: range 12-22 t/h
+  - name: max. capacity, wheat, corn (upper)
+    value: 22.0
+    unit: t/h
+    note: ''
+  - name: working width
+    value: 1.2
+    unit: m
+    note: page prints 1200; converted from mm
+  - name: size L x W x H
+    value: 1.6
+    unit: m
+    note: length; W 1.54 m, H 1.81 m
+  - name: engine power
+    value: 0.3
+    unit: kW
+    note: 2 motors
+  - name: aspiration connection
+    value: 130.0
+    unit: m3/min
+    note: ''
+- model: Sortex 1 module
+  kind: optical sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: max. capacity, wheat, corn
+    value: 5.0
+    unit: t/h
+    note: ''
+  - name: size L x W x H
+    value: 1.0
+    unit: m
+    note: length; W 1.70 m, H 2.08 m
+notes: 'Brochure (not a datasheet), ''Organic and seeds farming preparation'', GQ_OB_Seeds_EN_14314_01;
+  no prices, no lead times, no ATEX or regional availability given. Capacities are maximum figures for
+  wheat/corn grain basis unless the row says otherwise; the page gives no kW for densimetric units beyond
+  motor size, and no weights. Units with 2 motors or two power ratings are noted per row. Not included
+  in the 12-product limit: Sortex 2-3 modules (10-15 t/h wheat, corn; 1.78 x 1.70 x 2.08 m), Sortex 4-5
+  modules (20-25 t/h; 2.39 x 1.70 x 2.08 m), Sortex 6-7 modules (30-35 t/h; 3.05 x 1.70 x 2.08 m). Also
+  listed on page 3 without data: pest control (25 t/h), scrubbing (30 t/h), flow regulation (0.2-100 t/h),
+  conveying (Tubo). Page 11 lists conveying, aspiration, digital services and customer service without
+  figures. Most units are sized well above a 0.5-5 t/h seed line; the Sortex 1 module (5 t/h) and the
+  smallest concentrator/destoner/combinator rows are the closest.'
+id: b-hler-gmbh-grain-qu-grainplus-05-92358d2a
+url: https://dam.buhlergroup.com/asset/079f1e73f6814845b5c3b4b1e7bddf22
+title: null
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 14
+agent_id: S-PE
+pdf: true

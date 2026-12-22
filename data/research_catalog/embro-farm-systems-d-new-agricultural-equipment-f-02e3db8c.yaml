@@ -1,0 +1,19 @@
+supplier: Embro Farm Systems (dealer, Embro, ON; not the manufacturer)
+products: []
+notes: 'The fetched content is not the Westeel SeedStor Hopper Bottom Bins product page. It is the New
+  Inventory listing page of Embro Farm Systems (embrofarm.com/en/new-inventory/), a dealer of used and
+  new farm equipment in Embro, Ontario, serving Southwestern Ontario. It lists 17 new units with make,
+  model and price only (no technical data, no kW, capacity, dimensions or weight). Examples: Penta 8030
+  ($98,900), Kidd 475 TC ($49,995), Husky 24500 ($115,300), Farm King 1050 grain equipment ($19,950),
+  Creekbank Welding 8530 ($15,995). The grain-related entry is a Farm King 1050 listed as grain equipment;
+  no SeedStor or Westeel data appears on this page. Prices are stated as informational only. The page
+  mentions Westeel, Canarm and Patz as brands carried, but gives no Westeel model data. No products extracted.
+  For SeedStor specifications, the Westeel manufacturer documentation is needed.'
+id: embro-farm-systems-d-new-agricultural-equipment-f-02e3db8c
+url: https://embrofarm.com/items/itemid/13644898/Westeel-SeedStor-K%C2%AE-Hopper-Bottom-Bins/
+title: New Agricultural Equipment for Sale | Embro Farm Systems
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 1
+agent_id: S-CTRL
+pdf: false

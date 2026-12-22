@@ -1,0 +1,78 @@
+supplier: Pfeuffer GmbH
+products:
+- model: Model 8
+  kind: sample divider (multiple, 8 subsamples)
+  stages:
+  - sampling
+  figures:
+  - name: number of subsamples
+    value: 8.0
+    unit: subsamples
+    note: ''
+  - name: power
+    value: 60.0
+    unit: VA
+    note: 230 V, 50 Hz
+  - name: dimensions
+    value: 540.0
+    unit: mm
+    note: 540x540x695 mm (W x D x H as listed)
+  - name: dimensions height
+    value: 695.0
+    unit: mm
+    note: 540x540x695 mm
+  - name: weight
+    value: 38.5
+    unit: kg
+    note: ''
+  - name: item number
+    value: 17450055.0
+    unit: item no.
+    note: listed as 1745 0055
+- model: Model 32
+  kind: sample divider (multiple, 32 subsamples)
+  stages:
+  - sampling
+  figures:
+  - name: number of subsamples
+    value: 32.0
+    unit: subsamples
+    note: ''
+  - name: power
+    value: 60.0
+    unit: VA
+    note: 230 V, 50 Hz
+  - name: dimensions
+    value: 530.0
+    unit: mm
+    note: 530x480x575 mm (W x D x H as listed)
+  - name: dimensions depth
+    value: 480.0
+    unit: mm
+    note: 530x480x575 mm
+  - name: dimensions height
+    value: 575.0
+    unit: mm
+    note: 530x480x575 mm
+  - name: weight
+    value: 51.0
+    unit: kg
+    note: ''
+  - name: item number
+    value: 17450056.0
+    unit: item no.
+    note: listed as 1745 0056
+notes: 'Laboratory-scale sample divider for round robin tests and internal control samples, not an industrial
+  seed-line unit. Fixed dividing ratio; full distribution with no surplus. Funnel accessories: extension
+  funnel for capacity of 8 kg (3331 0510), funnel diam. 30 mm (9 kg/min) (3331 0520), extension pipe for
+  model 32 (2330 0390). No capacity in t/h for the main unit, no ATEX statement, no price or lead time.
+  The page headline and meta say three funnel sizes, while the body says two; the body lists two funnel
+  accessories. Regional availability not stated. Datasheet download: OI SD Model 8-32 R6.1 en (not read).'
+id: pfeuffer-gmbh-model-8-923dbfc2
+url: https://www.pfeuffer.com/product/sample-divider
+title: 'Sample divider: Sample dividing into 8 or 32 subsamples in a single operation - Product | PFEUFFER®'
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 10
+agent_id: S-OT
+pdf: false

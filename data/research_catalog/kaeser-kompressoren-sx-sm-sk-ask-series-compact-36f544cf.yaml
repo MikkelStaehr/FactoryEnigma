@@ -1,0 +1,46 @@
+supplier: KAESER Kompressoren (KAESER KOMPRESSOREN, Thailand EN site)
+products:
+- model: SX, SM, SK, ASK series (compact rotary screw compressors with V-belt drive)
+  kind: rotary screw compressor, fluid-cooled, V-belt drive
+  stages:
+  - utilities
+  figures:
+  - name: working pressure, option 1
+    value: 8.0
+    unit: bar
+    note: page lists 8, 11 or 15 bar for the four series together, not per model
+  - name: working pressure, option 2
+    value: 11.0
+    unit: bar
+    note: same as above
+  - name: working pressure, option 3
+    value: 15.0
+    unit: bar
+    note: same as above
+  - name: flow rate, minimum
+    value: 0.26
+    unit: m3/min
+    note: range across the series; per-model values not on this page
+  - name: flow rate, maximum
+    value: 4.65
+    unit: m3/min
+    note: range across the series; per-model values not on this page
+  - name: drive power, maximum
+    value: 22.0
+    unit: kW
+    note: from the page meta description ('drive powers up to 22 kW'), not the body text
+notes: 'Industrial-scale plant utility compressors (not seed-process machines); the page is a category
+  page for belt-drive compact compressors. Models named in image captions: SX, SM, SK, ASK. Options offered:
+  add-on refrigeration dryer, speed-controlled motor (SM, SK and A... text cut off). Page does not give
+  per-model kW, dimensions, weight, air quality class, price, lead time, or ATEX status. Body text is
+  truncated mid-sentence. Regional page for Thailand (EN); availability in other regions not stated. Figures
+  are for a few-MW utility plant only in the sense of compressed air supply; a 0.26-4.65 m3/min unit is
+  small relative to a few-MW plant, so multiple units would be needed.'
+id: kaeser-kompressoren-sx-sm-sk-ask-series-compact-36f544cf
+url: https://th.kaeser.com/en/products/rotary-screw-compressors/rotary-screw-compressors-with-fluid-cooling/compact-rotary-screw-compressors-up-to-22-kw/with-belt-drive/
+title: Rotary screw compressors with belt drive
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 12
+agent_id: S-PE
+pdf: false

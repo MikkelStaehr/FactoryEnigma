@@ -1,0 +1,88 @@
+supplier: PETKUS Technologie GmbH
+products:
+- model: PETKUS K-Series
+  kind: compact seed and grain cleaner
+  stages:
+  - pre_cleaning
+  - cleaning_calibration
+  figures:
+  - name: commodity cleaning capacity
+    value: 1.75
+    unit: t/h
+    note: minimum of range
+  - name: commodity cleaning capacity
+    value: 3.5
+    unit: t/h
+    note: maximum of range
+  - name: seed cleaning capacity
+    value: 1.25
+    unit: t/h
+    note: minimum of range
+  - name: seed cleaning capacity
+    value: 2.5
+    unit: t/h
+    note: maximum of range
+  - name: electric drive power
+    value: 3.5
+    unit: kW
+    note: minimum of range
+  - name: electric drive power
+    value: 4.0
+    unit: kW
+    note: maximum of range
+  - name: length
+    value: 2.914
+    unit: m
+    note: minimum of range
+  - name: length
+    value: 4.845
+    unit: m
+    note: maximum of range
+  - name: width
+    value: 1.337
+    unit: m
+    note: minimum of range
+  - name: width
+    value: 1.972
+    unit: m
+    note: maximum of range
+  - name: height
+    value: 2.1
+    unit: m
+    note: minimum of range
+  - name: height
+    value: 2.248
+    unit: m
+    note: maximum of range
+  - name: weight
+    value: 920.0
+    unit: kg
+    note: approximate, minimum of range
+  - name: weight
+    value: 1900.0
+    unit: kg
+    note: approximate, maximum of range
+  - name: operators
+    value: 3.0
+    unit: persons per shift
+    note: minimum of range
+  - name: operators
+    value: 4.0
+    unit: persons per shift
+    note: maximum of range
+notes: Product catalog summary (1 of 3 pages) for a compact universal cleaner/sorter for small-scale operations,
+  stationary or mobile; intake by suction or bucket elevator; optional indent cylinder, Centro or Cyclone
+  aspiration, de-awner, continuous seed treatment. Page gives capacity ranges for commodity and seed cleaning,
+  but not the crop each range applies to; the page recommends an indent cylinder for cereals and sesame.
+  No ATEX information, no price. Scale is small industrial (1.25-3.5 t/h), not laboratory. Page lists
+  other PETKUS machines (optical sorter OS T, gravity tables, dryers, silos, conveyors, bucket elevators,
+  coaters) in separate catalogs, not extracted here. Supplier in Wutha-Farnroda, Germany; the page gives
+  no regional availability beyond 'universal spare parts available worldwide'.
+id: petkus-technologie-g-petkus-k-series-7d08fdf7
+url: https://pdf.agriexpo.online/pdf/petkus-technologie-gmbh/petkus-k-series/169966-42551.html
+title: PETKUS K-Series - PETKUS Technologie GmbH - PDF Catalogs | Technical Documentation | Brochure
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 3
+agent_id: S-PE
+pdf: false

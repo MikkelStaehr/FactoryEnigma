@@ -1,0 +1,260 @@
+supplier: Concetti S.p.A. (Bastia Umbra, Italy); US distribution via Concetti North America Corp., Braselton
+  GA
+products:
+- model: IGF 600
+  kind: open-mouth automatic bagging machine
+  stages:
+  - packing
+  figures:
+  - name: maximum speed
+    value: 600.0
+    unit: b/h
+    note: depending on product characteristics
+  - name: weighing range, min
+    value: 2.0
+    unit: kg
+    note: ''
+  - name: weighing range, max
+    value: 50.0
+    unit: kg
+    note: ''
+  - name: bag-storage trolley capacity, min
+    value: 50.0
+    unit: bags
+    note: ''
+  - name: bag-storage trolley capacity, max
+    value: 600.0
+    unit: bags
+    note: ''
+  - name: installed power, motorized trolley
+    value: 11.0
+    unit: kW
+    note: ''
+  - name: installed power, trolley and infeeder
+    value: 14.0
+    unit: kW
+    note: ''
+  - name: installed power, manual trolley
+    value: 10.0
+    unit: kW
+    note: ''
+  - name: compressed-air consumption
+    value: 70.0
+    unit: Nl/cycle
+    note: ''
+- model: IGF 900
+  kind: open-mouth automatic bagging machine
+  stages:
+  - packing
+  figures:
+  - name: maximum speed
+    value: 900.0
+    unit: b/h
+    note: depending on product characteristics
+  - name: weighing range, min
+    value: 2.0
+    unit: kg
+    note: ''
+  - name: weighing range, max
+    value: 50.0
+    unit: kg
+    note: ''
+  - name: bag-storage trolley capacity, min
+    value: 50.0
+    unit: bags
+    note: ''
+  - name: bag-storage trolley capacity, max
+    value: 600.0
+    unit: bags
+    note: ''
+  - name: installed power, motorized trolley
+    value: 11.0
+    unit: kW
+    note: ''
+  - name: installed power, trolley and infeeder
+    value: 14.0
+    unit: kW
+    note: ''
+  - name: installed power, manual trolley
+    value: 10.0
+    unit: kW
+    note: ''
+  - name: compressed-air consumption
+    value: 70.0
+    unit: Nl/cycle
+    note: ''
+- model: IGF 1000
+  kind: open-mouth automatic bagging machine
+  stages:
+  - packing
+  figures:
+  - name: maximum speed
+    value: 1000.0
+    unit: b/h
+    note: depending on product characteristics
+  - name: weighing range, min
+    value: 5.0
+    unit: kg
+    note: ''
+  - name: weighing range, max
+    value: 50.0
+    unit: kg
+    note: ''
+  - name: bag-storage trolley capacity, min
+    value: 150.0
+    unit: bags
+    note: ''
+  - name: bag-storage trolley capacity, max
+    value: 600.0
+    unit: bags
+    note: ''
+  - name: installed power, motorized trolley
+    value: 14.0
+    unit: kW
+    note: ''
+  - name: installed power, trolley and infeeder
+    value: 18.0
+    unit: kW
+    note: ''
+  - name: compressed-air consumption
+    value: 70.0
+    unit: Nl/cycle
+    note: ''
+- model: IGF 1200
+  kind: open-mouth automatic bagging machine
+  stages:
+  - packing
+  figures:
+  - name: maximum speed
+    value: 1200.0
+    unit: b/h
+    note: depending on product characteristics
+  - name: weighing range, min
+    value: 2.0
+    unit: kg
+    note: ''
+  - name: weighing range, max
+    value: 50.0
+    unit: kg
+    note: ''
+  - name: bag-storage trolley capacity, min
+    value: 150.0
+    unit: bags
+    note: ''
+  - name: bag-storage trolley capacity, max
+    value: 600.0
+    unit: bags
+    note: ''
+  - name: installed power, motorized trolley
+    value: 14.0
+    unit: kW
+    note: ''
+  - name: installed power, trolley and infeeder
+    value: 18.0
+    unit: kW
+    note: ''
+  - name: compressed-air consumption
+    value: 70.0
+    unit: Nl/cycle
+    note: ''
+- model: Four-column palletizer
+  kind: combined bag palletizer
+  stages:
+  - palletizing
+  figures:
+  - name: maximum speed, min
+    value: 1200.0
+    unit: b/h
+    note: depending on version
+  - name: maximum speed, max
+    value: 1800.0
+    unit: b/h
+    note: depending on version
+  - name: workable bag weight, max
+    value: 50.0
+    unit: kg
+    note: ''
+  - name: minimum pallet width
+    value: 0.8
+    unit: m
+    note: ''
+  - name: minimum pallet length
+    value: 1.2
+    unit: m
+    note: ''
+  - name: maximum pallet width
+    value: 1.1
+    unit: m
+    note: ''
+  - name: maximum pallet length
+    value: 1.4
+    unit: m
+    note: ''
+  - name: maximum palletized load height, including pallet
+    value: 1.75
+    unit: m
+    note: ''
+  - name: maximum palletized load height with option, including pallet
+    value: 2.55
+    unit: m
+    note: ''
+  - name: maximum full pallet weight
+    value: 2000.0
+    unit: kg
+    note: ''
+- model: Robotic arm palletizer (turn-arm robot palletizer)
+  kind: robot palletizer
+  stages:
+  - palletizing
+  figures:
+  - name: maximum speed
+    value: 1200.0
+    unit: b/h
+    note: ''
+  - name: workable bag weight, max
+    value: 50.0
+    unit: kg
+    note: ''
+  - name: minimum pallet width
+    value: 0.8
+    unit: m
+    note: ''
+  - name: minimum pallet length
+    value: 1.2
+    unit: m
+    note: ''
+  - name: maximum pallet width
+    value: 1.1
+    unit: m
+    note: ''
+  - name: maximum pallet length
+    value: 1.5
+    unit: m
+    note: ''
+  - name: maximum palletized load height, including pallet
+    value: 1.8
+    unit: m
+    note: ''
+  - name: maximum full pallet weight
+    value: 2000.0
+    unit: kg
+    note: ''
+notes: 'Industrial-scale bagging and palletizing equipment for seeds and cereals; no laboratory or pilot
+  scale. Page states all tables are indicative and depend on each machine. Power supply: IGF 380 V 50
+  Hz; four-column palletizer 380 V 50 Hz; robot palletizer 220/380 V 50 Hz. IGF bag specs (flat/gusseted
+  widths and lengths, bag materials, closing options) are on the page but were not extracted as figures
+  apart from the listed ones; flat bags 350-600 mm (or 300-500 mm) wide and 550-1100 mm long; gusseted
+  bags 250-450 mm wide, 550-1100 mm long, gusset 50-70 mm (50-100 mm with individual bag infeeder). The
+  IGF 600 and 900 pages give a manual-trolley power of 10 kW; the 1000 and 1200 do not. Starpack 1200-1600
+  high-speed bagger, bulk bag filling systems and Lampo/compacto palletizers are mentioned but the page
+  gives no figures for them. No ATEX information, no price, no lead time. Page does not state a seed-specific
+  capacity in t/h. Local US assistance (Braselton, GA) is mentioned without detail. Other regional offices:
+  Italy (+39 075 801561), Brazil, Australia/New Zealand.'
+id: concetti-s-p-a-basti-igf-600-d55f4b52
+url: https://www.concetti.com/en-us/news-and-events/1320-automatic-seed-packing-machine
+title: Automatic Seed Packing Machine
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 11
+agent_id: S-CTRL
+pdf: false

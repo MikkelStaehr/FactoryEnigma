@@ -1,0 +1,130 @@
+supplier: Zhejiang Top Cloud-Agri Technology Co., Ltd. (TOP Cloud-Agri)
+products:
+- model: HY-1600T
+  kind: seed X-ray machine (laboratory microscopic seed imaging)
+  stages:
+  - lab
+  figures:
+  - name: A/D conversion
+    value: 16.0
+    unit: bits
+    note: ''
+  - name: spatial resolution
+    value: 4.0
+    unit: LP/mm
+    note: ''
+  - name: tube voltage
+    value: 40.0
+    unit: kV
+    note: range min
+  - name: tube voltage
+    value: 60.0
+    unit: kV
+    note: range max
+  - name: X-ray tube current
+    value: 0.5
+    unit: mA
+    note: range min
+  - name: X-ray tube current
+    value: 1.0
+    unit: mA
+    note: range max
+  - name: pixel pitch
+    value: 125.0
+    unit: um
+    note: ''
+  - name: maximum thickness that can be accommodated
+    value: 300.0
+    unit: mm
+    note: ''
+  - name: digital imaging field of view
+    value: 130.0
+    unit: mm x 160 mm
+    note: different areas can be customized
+  - name: dimensions
+    value: 710.0
+    unit: mm x 530 mm x 350 mm
+    note: ''
+  - name: weight
+    value: 110.0
+    unit: kg
+    note: ''
+  - name: single seed X-ray imaging detection time
+    value: 3.0
+    unit: s
+    note: range min, page says 3-4 seconds
+  - name: single seed X-ray imaging detection time
+    value: 4.0
+    unit: s
+    note: range max
+- model: HY-1800T
+  kind: seed X-ray machine (laboratory microscopic seed imaging)
+  stages:
+  - lab
+  figures:
+  - name: A/D conversion
+    value: 16.0
+    unit: bits
+    note: ''
+  - name: spatial resolution
+    value: 4.0
+    unit: LP/mm
+    note: ''
+  - name: tube voltage
+    value: 40.0
+    unit: kV
+    note: range min
+  - name: tube voltage
+    value: 60.0
+    unit: kV
+    note: range max
+  - name: X-ray tube current
+    value: 1.0
+    unit: mA
+    note: range min
+  - name: X-ray tube current
+    value: 10.0
+    unit: mA
+    note: range max
+  - name: pixel pitch
+    value: 140.0
+    unit: um
+    note: ''
+  - name: maximum thickness that can be accommodated
+    value: 600.0
+    unit: mm
+    note: ''
+  - name: digital imaging field of view
+    value: 350.0
+    unit: mm x 430 mm
+    note: different areas can be customized
+  - name: dimensions
+    value: 1350.0
+    unit: mm x 800 mm x 710 mm
+    note: ''
+  - name: weight
+    value: 350.0
+    unit: kg
+    note: ''
+  - name: single seed X-ray imaging detection time
+    value: 3.0
+    unit: s
+    note: range min, page says 3-4 seconds
+  - name: single seed X-ray imaging detection time
+    value: 4.0
+    unit: s
+    note: range max
+notes: 'Laboratory-scale benchtop seed X-ray imaging units for seed quality analysis (fullness, empty
+  and deformed grains, vigor, maturity, insect pests). Not an industrial seed-line machine; no throughput
+  in t/h. Page has no ATEX/radiation certification details beyond saying the lead room keeps leakage under
+  the national standard at zero distance, and no price or lead time. Includes computer, software for measuring
+  length, width, area, angle, and foot switch. Double-layer shelves. Page includes a stray Chinese-language
+  table title and an unexplained ''Model: QY-2'' line. Regional availability not stated.'
+id: zhejiang-top-cloud-a-hy-1600t-46fb2c77
+url: https://www.agri-instrument.com/hy-1600t-1800t-seed-x-ray-machine.html
+title: HY-1600T /1800T Seed X-Ray Machine
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 10
+agent_id: S-OT
+pdf: false

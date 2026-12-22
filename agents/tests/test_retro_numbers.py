@@ -44,6 +44,13 @@ def test_numbers_quoted_from_the_overview_pass() -> None:
     ) == [[], [], [], []]
 
 
+def test_a_figure_nested_under_a_unit_key_counts_with_that_unit() -> None:
+    """`raw_lost_t_by_kind` holds tons: 466 t sorted out is quoted, not deviating (run 3's
+    first retro was marked wrongly before)."""
+    assert _check("466 t of raw seed was sorted out as process loss.") == [[]]
+    assert _check("Coating was blocked 2,415 h in all.") == [[]]
+
+
 def test_a_number_off_by_more_than_10_percent_is_flagged() -> None:
     [bad] = _check("The backlog of about 3,450 t was written off in August.")
     assert bad == ["3,450 t (overview: 800 t)"]  # compared with the figures for losses

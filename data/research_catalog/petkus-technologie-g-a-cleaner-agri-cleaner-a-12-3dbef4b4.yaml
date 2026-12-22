@@ -1,0 +1,54 @@
+supplier: PETKUS Technologie GmbH
+products:
+- model: A-Cleaner (Agri Cleaner) A 12
+  kind: universal cleaner (pre-, intensive and seed cleaning)
+  stages:
+  - pre_cleaning
+  - cleaning_calibration
+  figures:
+  - name: length
+    value: 2.75
+    unit: m
+    note: converted from 2 750 mm
+  - name: width
+    value: 1.7
+    unit: m
+    note: converted from 1 700 mm
+  - name: height
+    value: 2.425
+    unit: m
+    note: converted from 2 425 mm
+  - name: weight
+    value: 1800.0
+    unit: kg
+    note: ''
+  - name: capacity, pre-cleaning
+    value: 50.0
+    unit: t/h
+    note: based on wheat, moisture ≤ 20 %, impurities ≤ 10 %
+  - name: capacity, industrial/co-op cleaning
+    value: 25.0
+    unit: t/h
+    note: based on wheat, moisture ≤ 15 %, impurities ≤ 2 %
+  - name: capacity, seed cleaning
+    value: 5.0
+    unit: t/h
+    note: based on wheat, moisture ≤ 15 %, impurities ≤ 2 %
+  - name: working width of screen compartment
+    value: 1200.0
+    unit: mm
+    note: one compartment, three screen layers
+notes: 'Product page for the PETKUS A-Cleaner, an industrial-scale cleaner (5-50 t/h), not a lab or pilot
+  unit. Features: three screen layers, dual-channel air separation, weighted adjustable drum feeds (optional
+  vibrating chute), ball cleaning with revolving scraper, optional pneumatic screen release, aluminum
+  screen frames. Two screening diagrams are mentioned (seed cleaning of heavy grain; seed cleaning of
+  fine seeds) without data. No power (kW), air volume (m3/h), ATEX rating, price or regional availability
+  given. Capacity at seed cleaning (5 t/h) is the closest match to this plant''s seed lines.'
+id: petkus-technologie-g-a-cleaner-agri-cleaner-a-12-3dbef4b4
+url: http://www.petkus.com/products/-/info/sorting/cleaners/a-cleaner
+title: null
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 1
+agent_id: S-PE
+pdf: false

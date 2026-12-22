@@ -1,0 +1,497 @@
+supplier: Cimbria (SEA.CX optical sorters, Imola, Italy; seainfo@grainproteintech.com)
+products:
+- model: SEA.CX UV 0.5
+  kind: UV optical sorter (fluorescence, RGB/UV cameras)
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 1.0
+    unit: count
+    note: ''
+  - name: cameras (front+back)
+    value: 2.0
+    unit: count
+    note: minimum; range 2-4 given for the size
+  - name: cameras (front+back)
+    value: 4.0
+    unit: count
+    note: maximum of range 2-4
+  - name: ejectors/chutes
+    value: 27.0
+    unit: count
+    note: ''
+  - name: compressed air consumption
+    value: 150.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 9.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power consumption (max.)
+    value: 0.8
+    unit: kVA
+    note: ''
+  - name: power absorption (max.)
+    value: 3.1
+    unit: A
+    note: 230 V 1 Ph
+  - name: length
+    value: 0.935
+    unit: m
+    note: ''
+  - name: width
+    value: 1.69
+    unit: m
+    note: ''
+  - name: height
+    value: 2.1
+    unit: m
+    note: ''
+  - name: weight
+    value: 700.0
+    unit: kg
+    note: ''
+- model: SEA.CX UV 1
+  kind: UV optical sorter (fluorescence, RGB/UV cameras)
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 1.0
+    unit: count
+    note: ''
+  - name: cameras (front+back)
+    value: 2.0
+    unit: count
+    note: minimum; range 2-4
+  - name: cameras (front+back)
+    value: 4.0
+    unit: count
+    note: maximum of range 2-4
+  - name: ejectors/chutes
+    value: 54.0
+    unit: count
+    note: ''
+  - name: compressed air consumption
+    value: 300.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 18.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power consumption (max.)
+    value: 0.8
+    unit: kVA
+    note: ''
+  - name: power absorption (max.)
+    value: 3.1
+    unit: A
+    note: 230 V 1 Ph
+  - name: length
+    value: 0.935
+    unit: m
+    note: ''
+  - name: width
+    value: 1.69
+    unit: m
+    note: ''
+  - name: height
+    value: 2.1
+    unit: m
+    note: ''
+  - name: weight
+    value: 750.0
+    unit: kg
+    note: ''
+- model: SEA.CX UV 1.5
+  kind: UV optical sorter (fluorescence, RGB/UV cameras)
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 1.5
+    unit: count
+    note: ''
+  - name: cameras (front+back)
+    value: 2.0
+    unit: count
+    note: minimum; range 2-4
+  - name: cameras (front+back)
+    value: 4.0
+    unit: count
+    note: maximum of range 2-4
+  - name: ejectors/chutes
+    value: 81.0
+    unit: count
+    note: ''
+  - name: compressed air consumption
+    value: 450.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 27.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power consumption (max.)
+    value: 0.8
+    unit: kVA
+    note: ''
+  - name: power absorption (max.)
+    value: 3.1
+    unit: A
+    note: 230 V 1 Ph
+  - name: length
+    value: 0.935
+    unit: m
+    note: ''
+  - name: width
+    value: 1.69
+    unit: m
+    note: ''
+  - name: height
+    value: 2.1
+    unit: m
+    note: ''
+  - name: weight
+    value: 800.0
+    unit: kg
+    note: ''
+- model: SEA.CX UV 2
+  kind: UV optical sorter (fluorescence, RGB/UV cameras)
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 2.0
+    unit: count
+    note: ''
+  - name: cameras (front+back)
+    value: 4.0
+    unit: count
+    note: minimum; range 4-8
+  - name: cameras (front+back)
+    value: 8.0
+    unit: count
+    note: maximum of range 4-8
+  - name: ejectors/chutes
+    value: 108.0
+    unit: count
+    note: ''
+  - name: compressed air consumption
+    value: 600.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 36.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power consumption (max.)
+    value: 1.5
+    unit: kVA
+    note: ''
+  - name: power absorption (max.)
+    value: 6.4
+    unit: A
+    note: 230 V 1 Ph
+  - name: length
+    value: 1.51
+    unit: m
+    note: ''
+  - name: width
+    value: 1.69
+    unit: m
+    note: ''
+  - name: height
+    value: 2.1
+    unit: m
+    note: ''
+  - name: weight
+    value: 1000.0
+    unit: kg
+    note: ''
+- model: SEA.CX UV 3
+  kind: UV optical sorter (fluorescence, RGB/UV cameras)
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 3.0
+    unit: count
+    note: ''
+  - name: cameras (front+back)
+    value: 6.0
+    unit: count
+    note: minimum; range 6-12
+  - name: cameras (front+back)
+    value: 12.0
+    unit: count
+    note: maximum of range 6-12
+  - name: ejectors/chutes
+    value: 162.0
+    unit: count
+    note: ''
+  - name: compressed air consumption
+    value: 900.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 54.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power consumption (max.)
+    value: 1.5
+    unit: kVA
+    note: ''
+  - name: power absorption (max.)
+    value: 6.4
+    unit: A
+    note: 230 V 1 Ph
+  - name: length
+    value: 1.51
+    unit: m
+    note: ''
+  - name: width
+    value: 1.69
+    unit: m
+    note: ''
+  - name: height
+    value: 2.1
+    unit: m
+    note: ''
+  - name: weight
+    value: 1060.0
+    unit: kg
+    note: ''
+- model: SEA.CX UV 4
+  kind: UV optical sorter (fluorescence, RGB/UV cameras)
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 4.0
+    unit: count
+    note: ''
+  - name: cameras (front+back)
+    value: 8.0
+    unit: count
+    note: minimum; range 8-16
+  - name: cameras (front+back)
+    value: 16.0
+    unit: count
+    note: maximum of range 8-16
+  - name: ejectors/chutes
+    value: 216.0
+    unit: count
+    note: ''
+  - name: compressed air consumption
+    value: 1200.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 72.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power consumption (max.)
+    value: 2.3
+    unit: kVA
+    note: ''
+  - name: power absorption (max.)
+    value: 9.7
+    unit: A
+    note: 230 V 1 Ph
+  - name: length
+    value: 1.915
+    unit: m
+    note: ''
+  - name: width
+    value: 1.69
+    unit: m
+    note: ''
+  - name: height
+    value: 2.1
+    unit: m
+    note: ''
+  - name: weight
+    value: 1250.0
+    unit: kg
+    note: ''
+- model: SEA.CX UV 5
+  kind: UV optical sorter (fluorescence, RGB/UV cameras)
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 5.0
+    unit: count
+    note: ''
+  - name: cameras (front+back)
+    value: 10.0
+    unit: count
+    note: minimum; range 10-20
+  - name: cameras (front+back)
+    value: 20.0
+    unit: count
+    note: maximum of range 10-20
+  - name: ejectors/chutes
+    value: 270.0
+    unit: count
+    note: ''
+  - name: compressed air consumption
+    value: 1500.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 90.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power consumption (max.)
+    value: 2.3
+    unit: kVA
+    note: ''
+  - name: power absorption (max.)
+    value: 9.7
+    unit: A
+    note: 230 V 1 Ph
+  - name: length
+    value: 1.915
+    unit: m
+    note: ''
+  - name: width
+    value: 1.69
+    unit: m
+    note: ''
+  - name: height
+    value: 2.1
+    unit: m
+    note: ''
+  - name: weight
+    value: 1300.0
+    unit: kg
+    note: ''
+- model: SEA.CX UV 6
+  kind: UV optical sorter (fluorescence, RGB/UV cameras)
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 6.0
+    unit: count
+    note: ''
+  - name: cameras (front+back)
+    value: 12.0
+    unit: count
+    note: minimum; range 12-24
+  - name: cameras (front+back)
+    value: 24.0
+    unit: count
+    note: maximum of range 12-24
+  - name: ejectors/chutes
+    value: 324.0
+    unit: count
+    note: ''
+  - name: compressed air consumption
+    value: 1800.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 108.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power consumption (max.)
+    value: 2.8
+    unit: kVA
+    note: ''
+  - name: power absorption (max.)
+    value: 11.8
+    unit: A
+    note: 230 V 1 Ph
+  - name: length
+    value: 2.465
+    unit: m
+    note: ''
+  - name: width
+    value: 1.69
+    unit: m
+    note: ''
+  - name: height
+    value: 2.1
+    unit: m
+    note: ''
+  - name: weight
+    value: 1600.0
+    unit: kg
+    note: ''
+- model: SEA.CX UV 7
+  kind: UV optical sorter (fluorescence, RGB/UV cameras)
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 7.0
+    unit: count
+    note: ''
+  - name: cameras (front+back)
+    value: 14.0
+    unit: count
+    note: minimum; range 14-28
+  - name: cameras (front+back)
+    value: 28.0
+    unit: count
+    note: maximum of range 14-28
+  - name: ejectors/chutes
+    value: 378.0
+    unit: count
+    note: ''
+  - name: compressed air consumption
+    value: 2100.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 126.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power consumption (max.)
+    value: 2.8
+    unit: kVA
+    note: ''
+  - name: power absorption (max.)
+    value: 11.8
+    unit: A
+    note: 230 V 1 Ph
+  - name: length
+    value: 2.465
+    unit: m
+    note: ''
+  - name: width
+    value: 1.69
+    unit: m
+    note: ''
+  - name: height
+    value: 2.1
+    unit: m
+    note: ''
+  - name: weight
+    value: 1650.0
+    unit: kg
+    note: ''
+notes: 'Industrial-scale optical sorter datasheet (105.01.02), 2 pages. Nine size variants (0.5 to 7)
+  share one table; the page gives no capacity in t/h, no kW, no price and no lead time. Sizes 0.5 to 4
+  are the closest to a seed line; 5 to 7 are larger and are included because the table lists them. Scan
+  rate up to 15,000 Hz, optical resolution 0.06 mm, 4096-pixel RGB cameras, UV LED illumination for fluorescence
+  detection (mycotoxins, fluorescent defects), up to 4 sections for simultaneous resorting. Configurations:
+  UN+UN for maize, TU+TU for coffee and oats. Electrical: 230 V / 50 Hz, 1 Ph. Compressed air at 6 bar,
+  1 inch hose. IP 55; working room temperature +5 to +35 °C; white RAL 9003 standard; CE conformity, Machinery
+  2006/42/CE and EMC 2014/30/CE; UL/CSA compatible; ATEX certificate is an option (not standard); stainless
+  AISI 316 L is an option. Regional availability not stated. Camera counts are given as a range for sizes
+  1 to 7; the min and max figures are shown. Dimensions converted from mm to m only.'
+id: cimbria-sea-cx-optic-sea-cx-uv-0-5-94315fad
+url: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2026/02/105.01.02_Optical_Sorter-SEA.CX-UV_EN.pdf
+title: null
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 16
+agent_id: S-CTRL
+pdf: true

@@ -269,17 +269,12 @@ _MULTIPLIER = re.compile(r"^\s*(million|mio\.?|m\b)", re.I)
 
 
 def _unit_of(key: str) -> str | None:
-    if key.endswith("_t") or key == "raw_t":
-        return "t"
-    if key.endswith("_eur"):
-        return "eur"
-    if key.endswith("_h") or key.startswith(("downtime_h", "blocked_h")):
-        return "h"
-    if key.endswith("_pct"):
-        return "pct"
-    if "units" in key:
-        return "units"
-    return None
+    """The unit a key names: a `_t`, `_eur`, `_h` or `_pct` part anywhere in it
+    (`raw_lost_t_by_kind`, `downtime_h_by_step`), or units."""
+    found = re.search(r"(?:^|_)(t|eur|h|pct)(?:_|$)", key)
+    if found:
+        return found.group(1)
+    return "units" if "units" in key else None
 
 
 def overview_numbers(

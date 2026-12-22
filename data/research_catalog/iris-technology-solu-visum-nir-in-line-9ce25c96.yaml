@@ -1,0 +1,108 @@
+supplier: IRIS Technology Solutions SL (IRIS Technology)
+products:
+- model: Visum NIR In-Line
+  kind: industrial process NIR / FT-NIR analyzer (self-contained, with embedded computer, sensor and software)
+  stages:
+  - automation
+  - sampling
+  - other
+  figures:
+  - name: spectral range, NIR configuration
+    value: 900.0
+    unit: nm
+    note: minimum; maximum 1700 nm
+  - name: spectral range, NIR configuration
+    value: 1700.0
+    unit: nm
+    note: maximum; minimum 900 nm
+  - name: spectral range, FT-NIR configuration (optional)
+    value: 1100.0
+    unit: nm
+    note: minimum; maximum 2500 nm
+  - name: spectral range, FT-NIR configuration (optional)
+    value: 2500.0
+    unit: nm
+    note: maximum; minimum 1100 nm
+  - name: spectrum acquisition time
+    value: 450.0
+    unit: μs
+    note: configurable from 450 μs
+  - name: spectral resolution
+    value: 5.0
+    unit: nm
+    note: page states lower nm = higher resolution
+  - name: weight, standard
+    value: 8.53
+    unit: kg
+    note: approx.; page gives ∼8,53 kg
+  - name: weight, probe version
+    value: 15.0
+    unit: kg
+    note: approx.
+  - name: dimensions, standard
+    value: 220.0
+    unit: mm
+    note: 220x258x230 mm (as listed in order)
+  - name: dimensions, standard
+    value: 258.0
+    unit: mm
+    note: ''
+  - name: dimensions, standard
+    value: 230.0
+    unit: mm
+    note: ''
+  - name: dimensions, probe version
+    value: 456.0
+    unit: mm
+    note: 456x387x142 mm (as listed in order)
+  - name: dimensions, probe version
+    value: 387.0
+    unit: mm
+    note: ''
+  - name: dimensions, probe version
+    value: 142.0
+    unit: mm
+    note: ''
+  - name: power consumption
+    value: 60.0
+    unit: W
+    note: maximum (< 60 W), 24 VDC supply
+  - name: max pressure on window, DN40 to DN80
+    value: 16.0
+    unit: bar
+    note: process side
+  - name: max pressure on window, above DN80
+    value: 10.0
+    unit: bar
+    note: process side
+  - name: max pressure, probe connection
+    value: 100.0
+    unit: bar
+    note: up to 300 bar with transflectance probe
+  - name: max pressure, transflectance probe
+    value: 300.0
+    unit: bar
+    note: ''
+  - name: light source lifetime
+    value: 4000.0
+    unit: h
+    note: page also states 1.5 years at one reading every 10 s
+notes: 'Industrial (process-scale) analyzer, not lab or pilot; no ATEX/explosion rating stated. Enclosure
+  AISI 304, ingress protection >IP66. Sensor InGaAs; spectral resolution 5 nm; acquisition geometry diffuse
+  reflectance, interactance, transflectance depending on configuration. Process connection: Varinline
+  DN40–DN80 pipeline module, sapphire window on Varinline Type T flange for vessels/reactors/mixers/dryers,
+  or immersion probe (reflectance, transmittance, transflectance). Window materials borosilicate glass
+  and AISI 316L. Built-in quad-core ARMv8 computer; software VISUM embedded, calibration software VISUM
+  MASTER; connectivity Ethernet, Wi-Fi, Modbus, Profinet, Profibus, OPC-UA. Slave/continuous operation.
+  Installation on conveyors, screw conveyors, pipelines, hoppers, blenders, reactors, dryers and tanks.
+  Not given: price, lead time, throughput, ATEX, regional availability. Supplier is based in Cornellà
+  de Llobregat, Barcelona, Spain. Page is a product page for one analyzer; the dimension and weight figures
+  are split into separate unnamed-axis entries as the page lists them.'
+id: iris-technology-solu-visum-nir-in-line-9ce25c96
+url: https://www.iris-eng.com/device/in-line-nir-analyzer-visum/
+title: Industrial Process NIR Analyzer | Visum NIR In-Line™
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 15
+agent_id: S-CTRL
+pdf: false

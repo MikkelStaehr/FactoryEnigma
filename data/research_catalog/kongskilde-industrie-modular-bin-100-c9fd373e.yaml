@@ -1,0 +1,171 @@
+supplier: Kongskilde Industries A/S
+products:
+- model: Modular Bin 100
+  kind: modular square storage silo (bin)
+  stages:
+  - storage
+  figures:
+  - name: square cross-section side
+    value: 1.05
+    unit: m
+    note: 1050 x 1050 mm
+  - name: height, minimum
+    value: 1.27
+    unit: m
+    note: ''
+  - name: height, maximum
+    value: 5.04
+    unit: m
+    note: ''
+  - name: contents, minimum
+    value: 0.09
+    unit: t
+    note: based on density 650 kg/m3
+  - name: contents, maximum
+    value: 2.21
+    unit: t
+    note: based on density 650 kg/m3
+- model: Modular Bin 125
+  kind: modular square storage silo (bin)
+  stages:
+  - storage
+  figures:
+  - name: square cross-section side
+    value: 1.3
+    unit: m
+    note: 1300 x 1300 mm
+  - name: height, minimum
+    value: 1.39
+    unit: m
+    note: ''
+  - name: height, maximum
+    value: 5.04
+    unit: m
+    note: ''
+  - name: contents, minimum
+    value: 0.18
+    unit: t
+    note: based on density 650 kg/m3
+  - name: contents, maximum
+    value: 3.6
+    unit: t
+    note: based on density 650 kg/m3
+- model: Modular Bin 150
+  kind: modular square storage silo (bin)
+  stages:
+  - storage
+  figures:
+  - name: square cross-section side
+    value: 1.55
+    unit: m
+    note: 1550 x 1550 mm
+  - name: height, minimum
+    value: 1.57
+    unit: m
+    note: ''
+  - name: height, maximum
+    value: 5.34
+    unit: m
+    note: ''
+  - name: contents, minimum
+    value: 0.33
+    unit: t
+    note: based on density 650 kg/m3
+  - name: contents, maximum
+    value: 5.36
+    unit: t
+    note: based on density 650 kg/m3
+- model: Modular Bin 200
+  kind: modular square storage silo (bin)
+  stages:
+  - storage
+  figures:
+  - name: square cross-section side
+    value: 2.05
+    unit: m
+    note: 2050 x 2050 mm
+  - name: height, minimum
+    value: 1.8
+    unit: m
+    note: ''
+  - name: height, maximum
+    value: 10.88
+    unit: m
+    note: ''
+  - name: contents, minimum
+    value: 0.79
+    unit: t
+    note: based on density 650 kg/m3
+  - name: contents, maximum
+    value: 23.1
+    unit: t
+    note: based on density 650 kg/m3
+- model: Modular Bin 250
+  kind: modular square storage silo (bin)
+  stages:
+  - storage
+  figures:
+  - name: square cross-section side
+    value: 2.55
+    unit: m
+    note: 2550 x 2550 mm
+  - name: height, minimum
+    value: 2.05
+    unit: m
+    note: ''
+  - name: height, maximum
+    value: 12.02
+    unit: m
+    note: ''
+  - name: contents, minimum
+    value: 1.59
+    unit: t
+    note: based on density 650 kg/m3
+  - name: contents, maximum
+    value: 39.6
+    unit: t
+    note: based on density 650 kg/m3
+- model: Modular Bin 300
+  kind: modular square storage silo (bin)
+  stages:
+  - storage
+  figures:
+  - name: square cross-section side
+    value: 3.0
+    unit: m
+    note: 3000 x 3000 mm
+  - name: height, minimum
+    value: 2.06
+    unit: m
+    note: ''
+  - name: height, maximum
+    value: 12.4
+    unit: m
+    note: ''
+  - name: contents, minimum
+    value: 2.64
+    unit: t
+    note: based on density 650 kg/m3
+  - name: contents, maximum
+    value: 56.1
+    unit: t
+    note: based on density 650 kg/m3
+notes: 'This is a product data sheet for the Kongskilde Modular Bin (Modulsilo), a bolted, hot-dip galvanized
+  square modular storage silo, not a seed processing machine. Scale: industrial storage bin, not laboratory
+  or pilot. Figures: the height and contents are ranges (min to max) per model, as the page gives them;
+  the page does not say what sets the minimum and maximum (likely number of modules and leg length). Contents
+  are based on a bulk density of 650 kg/m3. Types 200 to 300 can also be made for max. 900 kg/m3 (no figures
+  given for that variant). Cone angle is 45 or 60 degrees, selected by material (not a range, so not listed
+  as a figure). Other features: extension legs adjust discharge height, shut-off slide, injection unit
+  with tanker flange optional, inspection hatch with window, rectangular version possible. Certifications
+  shown: Eurocodes, CE, and an Ex (ATEX) mark on the page. No price, lead time, power, or capacity in
+  t/h is given; no regional availability stated. Products listed are the six models; the page gives no
+  separate sub-models."]'
+id: kongskilde-industrie-modular-bin-100-c9fd373e
+url: https://kongskilde-industries.com/industrial/wp-content/uploads/sites/3/123002162-EXP-GB_DE-Modular-Bin-DATA-0423-1.pdf
+title: null
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 4
+agent_id: S-CTRL
+pdf: true

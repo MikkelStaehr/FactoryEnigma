@@ -5,18 +5,18 @@ products:
   stages:
   - sampling
   figures:
-  - name: grain pipe diameter (inlet 1.2)
+  - name: grain pipe dimension (inlet/outlet)
     value: 150.0
     unit: mm
-    note: ''
-  - name: grain pipe diameter (sample outlet 3)
+    note: pipe diameter
+  - name: sample outlet pipe dimension
     value: 50.0
     unit: mm
-    note: ''
-  - name: air consumption, pneumatic cylinder at 6 bar
+    note: pipe diameter
+  - name: air consumption, pneumatic cylinder
     value: 3.0
     unit: l/sample
-    note: ''
+    note: at 6 bar
   - name: length
     value: 0.86
     unit: m
@@ -38,18 +38,18 @@ products:
   stages:
   - sampling
   figures:
-  - name: grain pipe diameter (inlet 1.2)
+  - name: grain pipe dimension (inlet/outlet)
     value: 160.0
     unit: mm
-    note: ''
-  - name: grain pipe diameter (sample outlet 3)
+    note: pipe diameter
+  - name: sample outlet pipe dimension
     value: 50.0
     unit: mm
-    note: ''
-  - name: air consumption, pneumatic cylinder at 6 bar
+    note: pipe diameter
+  - name: air consumption, pneumatic cylinder
     value: 3.0
     unit: l/sample
-    note: ''
+    note: at 6 bar
   - name: length
     value: 0.86
     unit: m
@@ -71,18 +71,18 @@ products:
   stages:
   - sampling
   figures:
-  - name: grain pipe section (inlet 1.2)
+  - name: grain pipe dimension (inlet/outlet)
     value: 160.0
     unit: mm
-    note: square 160x160
-  - name: grain pipe diameter (sample outlet 3)
+    note: square 160x160 mm
+  - name: sample outlet pipe dimension
     value: 50.0
     unit: mm
-    note: ''
-  - name: air consumption, pneumatic cylinder at 6 bar
+    note: pipe diameter
+  - name: air consumption, pneumatic cylinder
     value: 3.0
     unit: l/sample
-    note: ''
+    note: at 6 bar
   - name: length
     value: 0.86
     unit: m
@@ -104,18 +104,18 @@ products:
   stages:
   - sampling
   figures:
-  - name: grain pipe section (inlet 1.2)
+  - name: grain pipe dimension (inlet/outlet)
     value: 200.0
     unit: mm
-    note: square 200x200
-  - name: grain pipe diameter (sample outlet 3)
+    note: square 200x200 mm
+  - name: sample outlet pipe dimension
     value: 80.0
     unit: mm
-    note: ''
-  - name: air consumption, pneumatic cylinder at 6 bar
+    note: pipe diameter
+  - name: air consumption, pneumatic cylinder
     value: 4.0
     unit: l/sample
-    note: ''
+    note: at 6 bar
   - name: length
     value: 1.145
     unit: m
@@ -137,18 +137,18 @@ products:
   stages:
   - sampling
   figures:
-  - name: grain pipe section (inlet 1.2)
+  - name: grain pipe dimension (inlet/outlet)
     value: 240.0
     unit: mm
-    note: square 240x240
-  - name: grain pipe diameter (sample outlet 3)
+    note: square 240x240 mm
+  - name: sample outlet pipe dimension
     value: 80.0
     unit: mm
-    note: ''
-  - name: air consumption, pneumatic cylinder at 6 bar
+    note: pipe diameter
+  - name: air consumption, pneumatic cylinder
     value: 4.0
     unit: l/sample
-    note: ''
+    note: at 6 bar
   - name: length
     value: 1.145
     unit: m
@@ -170,22 +170,22 @@ products:
   stages:
   - sampling
   figures:
-  - name: grain pipe section (inlet 1.2)
+  - name: grain pipe dimension (inlet/outlet)
     value: 300.0
     unit: mm
-    note: square 300x300
-  - name: grain pipe diameter (sample outlet 3)
+    note: square 300x300 mm
+  - name: sample outlet pipe dimension
     value: 80.0
     unit: mm
-    note: ''
-  - name: aspiration pipe diameter
+    note: pipe diameter
+  - name: aspiration pipe dimension
     value: 60.0
     unit: mm
-    note: ''
-  - name: air consumption, pneumatic cylinder at 6 bar
+    note: pipe diameter
+  - name: air consumption, pneumatic cylinder
     value: 8.0
     unit: l/sample
-    note: ''
+    note: at 6 bar
   - name: exhaust air
     value: 5.0
     unit: m3/min
@@ -211,22 +211,22 @@ products:
   stages:
   - sampling
   figures:
-  - name: grain pipe section (inlet 1.2)
+  - name: grain pipe dimension (inlet/outlet)
     value: 500.0
     unit: mm
-    note: square 500x500
-  - name: grain pipe diameter (sample outlet 3)
+    note: square 500x500 mm
+  - name: sample outlet pipe dimension
     value: 98.0
     unit: mm
-    note: ''
-  - name: aspiration pipe diameter
+    note: pipe diameter
+  - name: aspiration pipe dimension
     value: 60.0
     unit: mm
-    note: ''
-  - name: air consumption, pneumatic cylinder at 6 bar
+    note: pipe diameter
+  - name: air consumption, pneumatic cylinder
     value: 12.0
     unit: l/sample
-    note: ''
+    note: at 6 bar
   - name: exhaust air
     value: 5.0
     unit: m3/min
@@ -247,20 +247,17 @@ products:
     value: 155.0
     unit: kg
     note: ''
-notes: Industrial-scale automatic sample taker datasheet (Cimbria data sheet 104.30.01, September 2022).
-  It gives no capacity in t/h, no kW, no price and no lead time. Power supply is 1/N/PE 230V 50 Hz or
-  24VDC for all sizes. Sampling hopper travels across the full grain pipe width, driven by a pneumatic
-  cylinder; sampling frequency is set by a timer-controlled switchboard; samples go to a transparent foil
-  tube. Samples are meant to be representative per ISTA regulations. ATEX execution available on request.
-  Page states technical data may vary with development or machine composition. No regional availability
-  given. Dimensions converted from mm to m; pipe sizes kept in mm. Seven size variants are shown under
-  one model family, each listed as a product. Aspiration pipe and exhaust air are given only for Q-30
-  and Q-50.
+notes: Datasheet 104.30.01 (2022 September), ST-P automatic sample taker, industrial scale, for taking
+  representative seed samples from grain pipes (claims ISTA compliance). Power supply 1/N/PE 230V 50 Hz
+  or 24VDC. Sampling hopper is driven by a pneumatic cylinder; sampling frequency set by timer-controlled
+  switchboard. Optional ATEX execution on request. The page gives NO kW power rating and NO capacity in
+  t/h, so neither can be filled in; ask Cimbria for them. Dimensions converted from mm to m. Regional
+  availability not stated. Technical data may vary with continued development.
 id: cimbria-heid-gmbh-ci-st-p-150-fb-ae8e717c
 url: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2023/04/Automatic_Sample_Taker_ST_P_Datasheet_EN.pdf
 title: null
-fetched: '2026-12-21'
-run_id: 20261221-1402-greenfield_start-s1-ca78
-round: 4
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 8
 agent_id: S-CTRL
 pdf: true

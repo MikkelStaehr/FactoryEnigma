@@ -1,0 +1,73 @@
+supplier: BTB Transformers Oy (part of Auroora Group); units manufactured by SEM Transformatör
+products:
+- model: BTB DRY 22kV 160kVA (160 kVA Dry-type Cast-Resin Transformer, 24 kV series)
+  kind: transformer (dry-type cast-resin distribution transformer)
+  stages:
+  - utilities
+  figures:
+  - name: rated power
+    value: 160.0
+    unit: kVA
+    note: standard model
+  - name: primary voltage
+    value: 20.0
+    unit: kV
+    note: ±2×2,5%
+  - name: secondary voltage
+    value: 400.0
+    unit: V
+    note: ''
+  - name: impedance voltage Uk
+    value: 6.0
+    unit: '%'
+    note: ''
+  - name: no-load loss Po
+    value: 360.0
+    unit: W
+    note: ''
+  - name: load loss Pk
+    value: 2600.0
+    unit: W
+    note: at 75 °C
+  - name: weight
+    value: 1050.0
+    unit: kg
+    note: ''
+  - name: length A
+    value: 1.3
+    unit: m
+    note: dimensions 1300 × 600 × 1290 mm
+  - name: width B
+    value: 0.6
+    unit: m
+    note: ''
+  - name: height C
+    value: 1.29
+    unit: m
+    note: ''
+  - name: operating temperature minimum
+    value: -25.0
+    unit: °C
+    note: ''
+  - name: operating temperature maximum
+    value: 40.0
+    unit: °C
+    note: ''
+  - name: frequency
+    value: 50.0
+    unit: Hz
+    note: ''
+notes: Product page for a standard dry-type cast-resin transformer, 160 kVA, 20 kV primary / 400 V secondary,
+  Dyn11, insulation class F, air natural cooling (AN), standard accessories 3 PT100 temperature sensors
+  and 4 wheels. Standard IEC 60076-11. Utility-scale electrical equipment, not a seed-processing machine.
+  The page gives no ATEX information, no kW beyond the loss values, and no price (a preliminary price
+  form is provided for a 500 kVA model, not this unit). Custom models are made to order. Page is for the
+  24 kV series; the 12 kV (10 kV primary) series is a separate page. Contact in Finland (Pietarsaari/Vaasa).
+id: btb-transformers-oy-btb-dry-22kv-160kva-160-kva-db7c200d
+url: https://www.btbtransformers.com/en/transformers/dry-type-transformers/btb-dry-22kv-160kva/
+title: 160 kVA Dry-type Cast-Resin Transformer – 24 kV series - BTB Transformers
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 12
+agent_id: S-OT
+pdf: false

@@ -1,0 +1,508 @@
+supplier: Cimbria (SEA.IQ PLUS optical sorter, data sheet 105.09.01; contact seainfo@grainproteintech.com)
+products:
+- model: SEA.IQ PLUS, 1 channel
+  kind: optical colour sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 1.0
+    unit: no.
+    note: size 1
+  - name: cameras (front+rear)
+    value: 2.0
+    unit: no.
+    note: range 2-4 for size 1, minimum shown
+  - name: cameras (front+rear), maximum
+    value: 4.0
+    unit: no.
+    note: size 1
+  - name: ejectors per chute, 5 mm pitch
+    value: 63.0
+    unit: no.
+    note: standard
+  - name: ejectors per chute, 3.3 mm pitch
+    value: 96.0
+    unit: no.
+    note: option
+  - name: compressed air consumption
+    value: 320.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 19.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power absorption, 5 mm pitch
+    value: 4.0
+    unit: A
+    note: max value, 230 V 50/60 Hz
+  - name: power consumption, 5 mm pitch
+    value: 0.9
+    unit: kW
+    note: max value
+  - name: power absorption, 3.3 mm pitch
+    value: 4.3
+    unit: A
+    note: max value
+  - name: power consumption, 3.3 mm pitch
+    value: 1.0
+    unit: kW
+    note: max value
+  - name: aspiration air flow
+    value: 500.0
+    unit: m3/h
+    note: at 150 mm H2O head
+  - name: aspiration air flow
+    value: 8333.0
+    unit: l/min
+    note: at 150 mm H2O head
+  - name: intake manifolds
+    value: 1.0
+    unit: no.
+    note: ''
+  - name: manifold diameter
+    value: 100.0
+    unit: mm
+    note: ''
+  - name: length
+    value: 1720.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1887.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2090.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 970.0
+    unit: kg
+    note: ''
+- model: SEA.IQ PLUS, 2 channels
+  kind: optical colour sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 2.0
+    unit: no.
+    note: ''
+  - name: cameras (front+rear), minimum
+    value: 4.0
+    unit: no.
+    note: ''
+  - name: cameras (front+rear), maximum
+    value: 8.0
+    unit: no.
+    note: ''
+  - name: ejectors per chute, 5 mm pitch
+    value: 126.0
+    unit: no.
+    note: total for machine
+  - name: ejectors per chute, 3.3 mm pitch
+    value: 192.0
+    unit: no.
+    note: total for machine
+  - name: compressed air consumption
+    value: 640.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 38.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power absorption, 5 mm pitch
+    value: 5.9
+    unit: A
+    note: max value
+  - name: power consumption, 5 mm pitch
+    value: 1.3
+    unit: kW
+    note: max value
+  - name: power absorption, 3.3 mm pitch
+    value: 6.6
+    unit: A
+    note: max value
+  - name: power consumption, 3.3 mm pitch
+    value: 1.5
+    unit: kW
+    note: max value
+  - name: aspiration air flow
+    value: 1000.0
+    unit: m3/h
+    note: at 150 mm H2O head
+  - name: aspiration air flow
+    value: 16667.0
+    unit: l/min
+    note: at 150 mm H2O head
+  - name: intake manifolds
+    value: 2.0
+    unit: no.
+    note: ''
+  - name: manifold diameter
+    value: 100.0
+    unit: mm
+    note: ''
+  - name: length
+    value: 1720.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1887.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2090.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1050.0
+    unit: kg
+    note: ''
+- model: SEA.IQ PLUS, 3 channels
+  kind: optical colour sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 3.0
+    unit: no.
+    note: ''
+  - name: cameras (front+rear), minimum
+    value: 6.0
+    unit: no.
+    note: ''
+  - name: cameras (front+rear), maximum
+    value: 12.0
+    unit: no.
+    note: ''
+  - name: ejectors per chute, 5 mm pitch
+    value: 189.0
+    unit: no.
+    note: total for machine
+  - name: ejectors per chute, 3.3 mm pitch
+    value: 288.0
+    unit: no.
+    note: total for machine
+  - name: compressed air consumption
+    value: 960.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 58.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power absorption, 5 mm pitch
+    value: 9.8
+    unit: A
+    note: max value
+  - name: power consumption, 5 mm pitch
+    value: 2.1
+    unit: kW
+    note: max value
+  - name: power absorption, 3.3 mm pitch
+    value: 10.9
+    unit: A
+    note: max value
+  - name: power consumption, 3.3 mm pitch
+    value: 2.3
+    unit: kW
+    note: max value
+  - name: aspiration air flow
+    value: 1500.0
+    unit: m3/h
+    note: at 150 mm H2O head
+  - name: aspiration air flow
+    value: 25000.0
+    unit: l/min
+    note: at 150 mm H2O head
+  - name: intake manifolds
+    value: 2.0
+    unit: no.
+    note: ''
+  - name: manifold diameter
+    value: 118.0
+    unit: mm
+    note: ''
+  - name: length
+    value: 2400.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1887.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2090.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1220.0
+    unit: kg
+    note: ''
+- model: SEA.IQ PLUS, 4 channels
+  kind: optical colour sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 4.0
+    unit: no.
+    note: ''
+  - name: cameras (front+rear), minimum
+    value: 8.0
+    unit: no.
+    note: ''
+  - name: cameras (front+rear), maximum
+    value: 16.0
+    unit: no.
+    note: ''
+  - name: ejectors per chute, 5 mm pitch
+    value: 252.0
+    unit: no.
+    note: total for machine
+  - name: ejectors per chute, 3.3 mm pitch
+    value: 384.0
+    unit: no.
+    note: total for machine
+  - name: compressed air consumption
+    value: 1280.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 77.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power absorption, 5 mm pitch
+    value: 11.7
+    unit: A
+    note: max value
+  - name: power consumption, 5 mm pitch
+    value: 2.5
+    unit: kW
+    note: max value
+  - name: power absorption, 3.3 mm pitch
+    value: 13.1
+    unit: A
+    note: max value
+  - name: power consumption, 3.3 mm pitch
+    value: 2.8
+    unit: kW
+    note: max value
+  - name: aspiration air flow
+    value: 1500.0
+    unit: m3/h
+    note: at 150 mm H2O head
+  - name: aspiration air flow
+    value: 25000.0
+    unit: l/min
+    note: at 150 mm H2O head
+  - name: intake manifolds
+    value: 2.0
+    unit: no.
+    note: ''
+  - name: manifold diameter
+    value: 118.0
+    unit: mm
+    note: ''
+  - name: length
+    value: 2400.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1887.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2090.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1500.0
+    unit: kg
+    note: ''
+- model: SEA.IQ PLUS, 5 channels
+  kind: optical colour sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 5.0
+    unit: no.
+    note: ''
+  - name: cameras (front+rear), minimum
+    value: 10.0
+    unit: no.
+    note: ''
+  - name: cameras (front+rear), maximum
+    value: 20.0
+    unit: no.
+    note: ''
+  - name: ejectors per chute, 5 mm pitch
+    value: 315.0
+    unit: no.
+    note: total for machine
+  - name: ejectors per chute, 3.3 mm pitch
+    value: 480.0
+    unit: no.
+    note: total for machine
+  - name: compressed air consumption
+    value: 1600.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 96.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power absorption, 5 mm pitch
+    value: 14.6
+    unit: A
+    note: max value
+  - name: power consumption, 5 mm pitch
+    value: 3.2
+    unit: kW
+    note: max value
+  - name: power absorption, 3.3 mm pitch
+    value: 16.4
+    unit: A
+    note: max value
+  - name: power consumption, 3.3 mm pitch
+    value: 3.6
+    unit: kW
+    note: max value
+  - name: aspiration air flow
+    value: 2500.0
+    unit: m3/h
+    note: at 150 mm H2O head
+  - name: aspiration air flow
+    value: 41667.0
+    unit: l/min
+    note: at 150 mm H2O head
+  - name: intake manifolds
+    value: 2.0
+    unit: no.
+    note: ''
+  - name: manifold diameter
+    value: 118.0
+    unit: mm
+    note: ''
+  - name: length
+    value: 3100.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1887.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2090.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1520.0
+    unit: kg
+    note: ''
+- model: SEA.IQ PLUS, 6 channels
+  kind: optical colour sorter
+  stages:
+  - optical_sorting
+  figures:
+  - name: vibrating feeders/chutes
+    value: 6.0
+    unit: no.
+    note: ''
+  - name: cameras (front+rear), minimum
+    value: 12.0
+    unit: no.
+    note: ''
+  - name: cameras (front+rear), maximum
+    value: 24.0
+    unit: no.
+    note: ''
+  - name: ejectors per chute, 5 mm pitch
+    value: 378.0
+    unit: no.
+    note: total for machine
+  - name: ejectors per chute, 3.3 mm pitch
+    value: 576.0
+    unit: no.
+    note: total for machine
+  - name: compressed air consumption
+    value: 1920.0
+    unit: l/min
+    note: max value at 6 bar
+  - name: compressed air consumption
+    value: 115.0
+    unit: m3/h
+    note: max value at 6 bar
+  - name: power absorption, 5 mm pitch
+    value: 16.5
+    unit: A
+    note: max value
+  - name: power consumption, 5 mm pitch
+    value: 3.6
+    unit: kW
+    note: max value
+  - name: power absorption, 3.3 mm pitch
+    value: 18.7
+    unit: A
+    note: max value
+  - name: power consumption, 3.3 mm pitch
+    value: 4.0
+    unit: kW
+    note: max value
+  - name: aspiration air flow
+    value: 2500.0
+    unit: m3/h
+    note: at 150 mm H2O head
+  - name: aspiration air flow
+    value: 41667.0
+    unit: l/min
+    note: at 150 mm H2O head
+  - name: intake manifolds
+    value: 2.0
+    unit: no.
+    note: ''
+  - name: manifold diameter
+    value: 118.0
+    unit: mm
+    note: ''
+  - name: length
+    value: 3100.0
+    unit: mm
+    note: ''
+  - name: width
+    value: 1887.0
+    unit: mm
+    note: ''
+  - name: height
+    value: 2090.0
+    unit: mm
+    note: ''
+  - name: weight
+    value: 1600.0
+    unit: kg
+    note: ''
+notes: 'Industrial-scale optical colour sorter datasheet (not lab or pilot). Six machine sizes by number
+  of channels (1 to 6), each a separate product entry; figures per size are copied from the machine technical
+  data and aspiration tables. Chute width 320 mm; 5 mm or 3.3 mm ejector pitch; 25,000 Hz scan speed;
+  optical resolution 0.08 mm; up to 14 defect families. Power 230 V, 50/60 Hz single phase; voltage stabiliser
+  strictly necessary. Compressed air hose 1 inch; air quality ISO 8573-1:2010 [5:4:3] for non-food and
+  [1.2.1] for food, supplied by customer. Aspiration figures assume 150 mm H2O head. Working room temperature
+  +5 C to +35 C; IP 55; CE marked; UL/CSA compatible; ATEX certificate and MOCA certificate are options.
+  Needs 1 m free space around the sorter. Variants: standard, R/RR (SWIR cameras rear or front and rear)
+  at 5 mm pitch, and s/Rs/RRs at 3.3 mm pitch; the page does not give the separate figures for each variant.
+  Not given: capacity in t/h, crop-specific throughput, price, lead time, regional availability. Ejector
+  and camera figures are per machine totals in the table except where noted. The page does not state a
+  single-size column for cameras beyond the range shown.'
+id: cimbria-sea-iq-plus-sea-iq-plus-1-channel-3fa0ad72
+url: https://www.cimbria.com/wp-content/uploads/sites/cimbria/2025/05/SEA_IQ_PLUS_EN.pdf
+title: null
+fetched: '2026-12-22'
+run_id: 20261222-0858-greenfield_start-s1-add9
+round: 19
+agent_id: S-OT
+pdf: true
