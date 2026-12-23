@@ -29,6 +29,24 @@
   color: var(--text-faint);
 }
 
+/* The overflow row's caption: below the zone's front wall, outside the building, so it
+   covers no equipment. Muted warm, not the accent (orange is the bottleneck). */
+.overflowLabel {
+  display: grid;
+  gap: 0;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #c9ae8e;
+  transform: translate(0, 6px);
+  user-select: none;
+}
+
+.overflowLabel span:last-child {
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
 .tag {
   display: grid;
   gap: 1px;

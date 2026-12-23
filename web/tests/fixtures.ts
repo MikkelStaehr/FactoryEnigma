@@ -204,3 +204,85 @@ export function round10(): RoundFile {
     },
   };
 }
+
+/** The fixture with a warehouse far too small for what the team put in it (like run 2):
+ * eight 12 m silos and six utility units ordered in rounds 11-24 into Z-WH, a
+ * condition-monitoring kit on M-PEL-1 and a gateway for M-PEL-1's line in Z-PROD. */
+export function crowded(): Manifest {
+  const silos: Element[] = Array.from({ length: 8 }, (_, i) => ({
+    kind: "buffer",
+    id: `BUF-${String(i + 1).padStart(2, "0")}`,
+    buffer_kind: "silo",
+    zone_id: "Z-WH",
+    capacity_t: 600,
+    from_stage: i === 0 ? "pelleting" : null,
+    to_stage: i === 0 ? "coating" : null,
+    size_m: [11.8, 11.8, 8.5],
+    size_basis: "display",
+    first_round: 11 + 2 * i,
+  }));
+  const units: Element[] = Array.from({ length: 6 }, (_, i) => ({
+    kind: "utility",
+    id: `U-EXT-${i + 1}`,
+    utility_kind: "extraction",
+    zone_id: "Z-WH",
+    size_m: [7, 4, 8],
+    size_basis: "display",
+    first_round: 12 + 2 * i,
+  }));
+  const small = (id: string, zone: string, extra: Partial<Extract<Element, { kind: "machine" }>>): Element => ({
+    kind: "machine",
+    id,
+    spec_id: `SPEC-${id}`,
+    category: "other",
+    stage: null,
+    zone_id: zone,
+    line_id: null,
+    width_m: 0.21,
+    depth_m: 0.18,
+    height_m: 0.08,
+    first_round: 15,
+    ...extra,
+  });
+  return {
+    ...manifest,
+    run_id: "crowded",
+    elements: [
+      ...manifest.elements,
+      ...silos,
+      ...units,
+      small("M-CMK-PEL-1", "Z-WH", { monitors: "M-PEL-1" }),
+      small("M-NODE-PEL-1", "Z-PROD", { line_id: "L-M-PEL-1", stage: "pelleting", width_m: 0.6, depth_m: 0.3, height_m: 0.8 }),
+    ],
+  };
+}
+
+/** A round of the crowded plant: the new pelleting lines and the coater run, everything
+ * stands (the silos ready), the rest is legacy. */
+export function crowdedRound(m: Manifest): RoundFile {
+  const data = round10();
+  const machines = m.elements.filter((e) => e.kind === "machine");
+  data.derived.machines = machines.map((e) => ({
+    id: e.id,
+    status: "operational" as const,
+    down: false,
+    delivery_round: 5,
+    install_round: 5,
+    ready_round: 7,
+    short_of: [],
+  }));
+  data.derived.buffers = m.elements
+    .filter((e) => e.kind === "buffer")
+    .map((e) => ({ id: e.id, status: "ready" as const, ready_round: 20 }));
+  data.derived.utility_units = m.elements
+    .filter((e) => e.kind === "utility")
+    .map((e) => ({ id: e.id, status: "operational" as const, delivery_round: 5, ready_round: 7 }));
+  data.report.steps = data.report.steps.map((s) =>
+    s.stage === "pelleting" || s.stage === "coating" ? { ...s, equipment: "new", lines_running: s.stage === "pelleting" ? 2 : 1 } : s,
+  );
+  data.state.process_steps = [
+    { stage: "pelleting", lines: [{ id: "L-M-PEL-1" }, { id: "L-M-PEL-2" }], legacy: null },
+    { stage: "coating", lines: [{ id: "L-M-COAT-1" }], legacy: null },
+  ];
+  return data;
+}

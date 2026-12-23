@@ -16,17 +16,14 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* The same place in every tab, and the 3D | Log switch where it is in the 3D view
+   (22 px from the top, 26 px from the left: the row is 12 px taller than the switch,
+   which is centred in it). */
 .topInner {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 12px 24px;
+  padding: 16px 26px 12px;
   display: flex;
   align-items: center;
   gap: 18px;
-}
-
-.topInner[data-wide] {
-  max-width: 1480px;
 }
 
 /* The log's tabs: Feed | Bestillinger | Research | Personale */

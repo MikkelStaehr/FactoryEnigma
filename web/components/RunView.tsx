@@ -3,9 +3,9 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 
-import { loadRounds } from "@/lib/data";
+import { fetchRound, loadRounds } from "@/lib/data";
 import { MONTHS, zoneName } from "@/lib/labels";
-import { computeLayout } from "@/lib/layout";
+import { layoutFor, type SceneLayout } from "@/lib/layout";
 import { type Tone, TONE_COLOR, TONE_LABEL } from "@/lib/lines";
 import {
   type CameraView,
@@ -67,7 +67,15 @@ function RunViewInner({ manifest, store }: { manifest: Manifest; store: ViewStor
     );
   }, [manifest, store]);
 
-  const layout = useMemo(() => computeLayout(manifest), [manifest]);
+  // A round asked for before the background loading reaches it is fetched at once.
+  useEffect(() => {
+    if (loaded) return;
+    fetchRound(manifest.run_id, round)
+      .then((data) => store.getState().putRound(data))
+      .catch((err) => console.error(err));
+  }, [manifest.run_id, round, loaded, store]);
+
+  const layout = useMemo(() => layoutFor(manifest), [manifest]);
 
   // Keep the round, the selection and the framed view in the address (so a view can be
   // shared and reloaded); only when they differ, and keeping the router's history state.
@@ -155,7 +163,7 @@ const VIEWS: [CameraView, string][] = [
 ];
 
 /** The framed view (the hall or the whole plot), and the zone zoomed into, if any. */
-function ViewSwitch({ layout }: { layout: ReturnType<typeof computeLayout> }) {
+function ViewSwitch({ layout }: { layout: SceneLayout }) {
   const view = useView((s) => s.view);
   const zoneId = useView((s) => s.zoneId);
   const setView = useView((s) => s.setView);

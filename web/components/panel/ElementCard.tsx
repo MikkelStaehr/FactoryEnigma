@@ -12,6 +12,7 @@ import {
   UTILITY_UNIT,
   zoneName,
 } from "@/lib/labels";
+import { layoutFor } from "@/lib/layout";
 import { lineNumbers, lineTone, TONE_COLOR, TONE_LABEL } from "@/lib/lines";
 import { visualStatus } from "@/lib/status";
 import type { Manifest, PlacedElement, RoundFile, ZoneElement } from "@/lib/types";
@@ -60,6 +61,44 @@ function Header({
         {STATUS_LABEL[status as keyof typeof STATUS_LABEL] ?? status}
       </p>
     </div>
+  );
+}
+
+/** Where the 3D view puts the element, when that is not simply its place in its zone:
+ * no room (the overflow row), mounted on its machine, drawn at cabinet size, or standing
+ * in another zone than its line. */
+function Placement({ manifest, id }: { manifest: Manifest; id: string }) {
+  const box = layoutFor(manifest).items.get(id);
+  if (!box) return null;
+  const zones = manifest.elements.filter((e): e is ZoneElement => e.kind === "zone");
+  const zone = (zid: string | null | undefined) => {
+    const z = zones.find((x) => x.id === zid);
+    return z ? zoneName(z, zones) : (zid ?? "–");
+  };
+  const away = manifest.space_warnings?.find((w) => w.kind === "away_from_line" && w.id === id);
+  const notes: string[] = [];
+  if (box.overflow && !box.mountedOn) {
+    notes.push(
+      `Ingen plads i ${zone(box.zoneId)}: vist formindsket (${num(box.scale * 100, 0)} %) i overløbsrækken ` +
+        "langs forvæggen. Simulatoren har intet pladstjek; eksporten advarer om det.",
+    );
+  }
+  if (box.mountedOn) notes.push(`Monteret på ${box.mountedOn} i 3D (samme zone).`);
+  if (box.enlarged) notes.push("Vist i skabsstørrelse, så det kan ses; de rigtige mål står herunder.");
+  if (away && away.kind === "away_from_line") {
+    notes.push(
+      `Står i ${zone(away.zone_id)} i modellen, men ${away.line_id ? `linjen ${away.line_id}s maskine` : `${away.hosts[0]}`} ` +
+        `står i ${away.host_zones.map(zone).join(", ")}. Simulatoren tjekker ikke, hvor udstyr står.`,
+    );
+  }
+  return (
+    <>
+      {notes.map((n) => (
+        <p key={n} className={styles.note}>
+          {n}
+        </p>
+      ))}
+    </>
   );
 }
 
@@ -123,6 +162,7 @@ export default function ElementCard({
             Mangler forsyning: {derived.short_of.map((k) => UTILITY_LABEL[k] ?? k).join(", ")}
           </p>
         )}
+        <Placement manifest={manifest} id={id} />
         <Milestones
           items={[
             ["Bestilt", machine?.ordered_round],
@@ -219,6 +259,7 @@ export default function ElementCard({
           <FigureRow label="Levetid" figure={unit?.useful_life_years} unit="år" />
         </div>
         <p className={styles.note}>Forsyningsenheder har ingen mål i modellen; størrelsen er skematisk.</p>
+        <Placement manifest={manifest} id={id} />
         <History manifest={manifest} elementId={id} />
       </div>
     );
@@ -243,6 +284,8 @@ export default function ElementCard({
         <FigureRow label="Pris" figure={buf?.price_eur} unit="EUR" format={eur} />
         <FigureRow label="Leveringstid" figure={buf?.lead_time_months} unit="mdr." digits={1} />
       </div>
+      <p className={styles.note}>Buffere har ingen mål i modellen; størrelsen i 3D følger kapaciteten.</p>
+      <Placement manifest={manifest} id={id} />
       <History manifest={manifest} elementId={id} />
     </div>
   );

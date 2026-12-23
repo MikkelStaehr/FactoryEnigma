@@ -24,7 +24,20 @@ export function fetchRound(runId: string, round: number): Promise<RoundFile> {
   return pending;
 }
 
-/** Load ``first`` now, then the other rounds in the background, a few at a time. */
+/** Wait until the browser is idle (or a moment has passed), so background loading
+ * never competes with the first frames or with the user. */
+function idle(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      window.requestIdleCallback(() => resolve(), { timeout: 500 });
+    } else {
+      setTimeout(resolve, 30);
+    }
+  });
+}
+
+/** Load ``first`` now, then its neighbours (the arrow keys go there next), then the
+ * other rounds one at a time when the browser is idle, nearest first. */
 export async function loadRounds(
   runId: string,
   rounds: number[],
@@ -32,13 +45,15 @@ export async function loadRounds(
   onRound: (data: RoundFile) => void,
 ): Promise<void> {
   onRound(await fetchRound(runId, first));
-  const rest = rounds.filter((r) => r !== first).sort((a, b) => Math.abs(a - first) - Math.abs(b - first));
-  const workers = Array.from({ length: 3 }, async () => {
-    for (let r = rest.shift(); r !== undefined; r = rest.shift()) {
-      onRound(await fetchRound(runId, r));
-    }
-  });
-  await Promise.all(workers);
+  const near = rounds.filter((r) => r !== first && Math.abs(r - first) <= 2);
+  await Promise.all(near.map(async (r) => onRound(await fetchRound(runId, r))));
+  const rest = rounds
+    .filter((r) => Math.abs(r - first) > 2)
+    .sort((a, b) => Math.abs(a - first) - Math.abs(b - first));
+  for (const r of rest) {
+    await idle();
+    onRound(await fetchRound(runId, r));
+  }
 }
 
 // ------------------------------------------------------------------ the decision log

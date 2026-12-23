@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  aisleRoute,
+  CLEARANCE,
   DENSITY,
   type FlowSegment,
   flowSegments,
   particleCount,
-  route,
   smooth,
   stagePorts,
 } from "@/lib/flow";
-import { computeLayout } from "@/lib/layout";
-import type { PlacedElement, RoundFile } from "@/lib/types";
+import { computeLayout, inside, type SceneLayout } from "@/lib/layout";
+import type { Manifest, PlacedElement, RoundFile } from "@/lib/types";
 
-import { manifest, round10 } from "./fixtures";
+import { crowded, crowdedRound, manifest, round10 } from "./fixtures";
 
 const layout = computeLayout(manifest);
 const elements = manifest.elements.filter(
@@ -70,7 +71,8 @@ describe("flowSegments", () => {
     expect(edges["grinding>steeping"]).toBe(135);
     expect(edges["steeping>pelleting"]).toBe(130);
     expect(edges["grinding>pelleting"]).toBe(527 - 130); // the bypass
-    expect(edges["pelleting>storage"]).toBe(527);
+    // No storage buffer: the stream runs from pelleting straight to coating.
+    expect(edges["pelleting>storage"]).toBeUndefined();
     expect(edges["storage>coating"]).toBe(909);
     expect(edges["palletizing>shipping"]).toBe(909);
   });
@@ -102,48 +104,96 @@ describe("flowSegments", () => {
     expect(two.filter((s) => s.from === "cleaning_calibration")).toHaveLength(2);
   });
 
-  it("follows the aisles: no stream runs through equipment other than its ends", () => {
-    const boxes = [...layout.items.values()].filter((b) => b.zoneId !== null);
-    for (const seg of segments) {
-      const ends = new Set(
-        boxes
-          .filter((b) => {
-            const stage = b.element.kind === "legacy" || b.element.kind === "machine" ? b.element.stage : null;
-            return stage === seg.from || stage === seg.to;
-          })
-          .map((b) => b.id),
-      );
-      for (let i = 1; i < seg.path.length; i++) {
-        const [ax, az] = seg.path[i - 1]!;
-        const [bx, bz] = seg.path[i]!;
-        const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5));
-        for (let k = 0; k <= steps; k++) {
-          const x = ax + ((bx - ax) * k) / steps;
-          const z = az + ((bz - az) * k) / steps;
-          const hit = boxes.find(
-            (b) =>
-              !ends.has(b.id) &&
-              Math.abs(x - b.x) < b.w / 2 - 0.2 &&
-              Math.abs(z - b.z) < b.d / 2 - 0.2,
-          );
-          expect(hit?.id, `${seg.key} at (${x.toFixed(1)}, ${z.toFixed(1)})`).toBeUndefined();
-        }
-      }
-    }
+  it("runs in the free floor: no stream through equipment, none through the walls", () => {
+    expectClearPaths(layout, manifest, data, segments);
   });
 });
 
-describe("route", () => {
-  it("runs along an aisle and rounds its corners", () => {
+/** Every stream stays clear of the equipment standing in the round (but its own ends)
+ * and inside the building; only its first and last stub touch its ends. */
+function expectClearPaths(layout: SceneLayout, m: Manifest, data: RoundFile, segments: FlowSegment[]) {
+  const shown = new Set([
+    ...data.derived.machines.map((x) => x.id),
+    ...data.derived.legacy.filter((x) => x.status !== "removed").map((x) => x.id),
+    ...data.derived.buffers.map((x) => x.id),
+    ...data.derived.utility_units.map((x) => x.id),
+  ]);
+  const boxes = [...layout.items.values()].filter((b) => b.zoneId !== null && !b.mountedOn && shown.has(b.id));
+  const building = layout.buildings[0]!.rect;
+  const pads = [...layout.zoneLayouts.values()].flatMap((z) => (z.labelPad ? [z.labelPad] : []));
+  expect(segments.length).toBeGreaterThan(0);
+  for (const seg of segments) {
+    const ends = new Set(
+      boxes
+        .filter((b) => {
+          const e = m.elements.find((x) => x.id === b.id) as PlacedElement;
+          const stage = e.kind === "legacy" || e.kind === "machine" ? e.stage : null;
+          const store = e.kind === "buffer" && (seg.from === "storage" || seg.to === "storage");
+          // Without a storage buffer, storage is pelleting's own door.
+          const viaPelleting = seg.from === "storage" && stage === "pelleting";
+          return stage === seg.from || stage === seg.to || store || viaPelleting;
+        })
+        .map((b) => b.id),
+    );
+    for (let i = 1; i < seg.path.length; i++) {
+      const [ax, az] = seg.path[i - 1]!;
+      const [bx, bz] = seg.path[i]!;
+      const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.5));
+      for (let k = 0; k <= steps; k++) {
+        const x = ax + ((bx - ax) * k) / steps;
+        const z = az + ((bz - az) * k) / steps;
+        expect(inside({ x, z, w: 0, d: 0 }, building), `${seg.key} outside at (${x.toFixed(1)}, ${z.toFixed(1)})`).toBe(true);
+        const hit = boxes.find(
+          (b) =>
+            !ends.has(b.id) &&
+            Math.abs(x - b.x) < b.w / 2 + CLEARANCE / 2 &&
+            Math.abs(z - b.z) < b.d / 2 + CLEARANCE / 2,
+        );
+        expect(hit?.id, `${seg.key} at (${x.toFixed(1)}, ${z.toFixed(1)})`).toBeUndefined();
+        const pad = pads.find((p) => Math.abs(x - p.x) < p.w / 2 && Math.abs(z - p.z) < p.d / 2);
+        expect(pad, `${seg.key} through a label corner at (${x.toFixed(1)}, ${z.toFixed(1)})`).toBeUndefined();
+      }
+    }
+  }
+}
+
+describe("the seed flow in a crowded plant", () => {
+  const m = crowded();
+  const crowdedLayout = computeLayout(m);
+  const data = crowdedRound(m);
+  const placed = m.elements.filter((e): e is PlacedElement => e.kind !== "building" && e.kind !== "zone");
+  const ports = stagePorts(crowdedLayout, data, placed);
+  const segments = flowSegments(crowdedLayout, data, ports);
+
+  it("goes into the process machines, not a gateway or a kit on the line", () => {
+    const pel = ports.get("pelleting")!;
+    expect(pel).toHaveLength(2);
+    const pel1 = crowdedLayout.items.get("M-PEL-1")!;
+    expect(pel[0]!.x).toBeCloseTo(pel1.x);
+    expect(pel.every((p) => p.zoneId === "Z-WH")).toBe(true); // the gateway stands in Z-PROD
+  });
+
+  it("routes around the machines and silos, and never through a wall", () => {
+    expectClearPaths(crowdedLayout, m, data, segments);
+  });
+
+  it("starts at a door in the end wall", () => {
+    const raw = segments.find((s) => s.from === "raw_receipt")!;
+    expect(raw.path[0]![0]).toBeCloseTo(crowdedLayout.ends.left);
+  });
+});
+
+describe("aisleRoute", () => {
+  it("runs along an aisle and rounds its corners (the fallback outside a building)", () => {
     const a = { x: -40, z: -20, zoneId: "Z-PROD", row: 0, aisle: -10, tone: "legacy" as const };
     const b = { x: 0, z: -20, zoneId: "Z-PROD", row: 0, aisle: -10, tone: "legacy" as const };
-    expect(route(layout, a, b)).toEqual([
+    expect(aisleRoute(layout, a, b)).toEqual([
       [-40, -20],
       [-40, -10],
       [0, -10],
       [0, -20],
     ]);
-    const path = smooth(route(layout, a, b));
+    const path = smooth(aisleRoute(layout, a, b));
     expect(path.length).toBeGreaterThan(4);
     expect(path[0]).toEqual([-40, -20]);
     expect(path[path.length - 1]).toEqual([0, -20]);

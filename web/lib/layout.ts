@@ -14,10 +14,8 @@ import type {
   BufferElement,
   BuildingElement,
   FlowStage,
-  LegacyElement,
   Manifest,
   PlacedElement,
-  UtilityElement,
   ZoneElement,
 } from "./types";
 
@@ -36,16 +34,38 @@ export interface PlacedBox extends Rect {
   buildingId: string | null;
   /** The row in its zone (0 = at the back wall); -1 outside the buildings. */
   row: number;
-  /** True when the element did not fit in its zone and stands outside it. */
+  /** True when the zone had no room for it: it stands in the zone's overflow row,
+   * shrunk by ``scale``, never outside the zone. */
   overflow: boolean;
+  /** 1, or the overflow row's shrink factor (the box's w, d and h are already scaled). */
+  scale: number;
+  /** The height it stands on: 0 on the floor, the host's top when mounted. */
+  y: number;
+  /** The process machine a small kit, sensor or gateway is mounted on (same zone). */
+  mountedOn: string | null;
+  /** Small equipment on the floor is drawn at least cabinet size (display only). */
+  enlarged: boolean;
+  /** The side the seed flow leaves and enters by: the aisle in front of its row, or
+   * the aisle behind the overflow row. */
+  door: "front" | "back";
 }
 
-/** A row of elements in a zone, and the aisle in front of it (where the flow runs). */
+/** A row of elements in a zone, and the aisle in front of it. */
 export interface Row {
   index: number;
   back: number; // z of the row's back edge
   front: number; // z of its front edge (the deepest element)
-  aisle: number; // z of the middle of the aisle in front of the row
+  aisle: number; // z of the middle of the aisle in front of the row (behind it for the overflow row)
+  overflow?: boolean;
+}
+
+/** What a zone's layout keeps free or marks: the label's corner and the overflow row. */
+export interface ZoneLayout {
+  /** The free corner at the zone's front left where its label stands (no equipment). */
+  labelPad: Rect | null;
+  /** The marked strip along the front wall for what had no room, or null. */
+  overflow: Rect | null;
+  overflowIds: string[];
 }
 
 export interface SceneLayout {
@@ -53,10 +73,11 @@ export interface SceneLayout {
   buildings: { element: BuildingElement; rect: Rect; height: number }[];
   zones: { element: ZoneElement; rect: Rect; buildingId: string }[];
   items: Map<string, PlacedBox>;
-  /** The rows of each zone, from the back wall forward. */
+  /** The rows of each zone, from the back wall forward (the overflow row last). */
   rows: Map<string, Row[]>;
+  zoneLayouts: Map<string, ZoneLayout>;
   /** The x of the first building's end walls: raw seed arrives at the left end and
-   * pallets leave at the nearer end, each in the aisle of the step it serves. */
+   * pallets leave at the nearer end, at a door in the wall. */
   ends: { left: number; right: number };
 }
 
@@ -90,7 +111,9 @@ const ZONE_ORDER = [
 ];
 
 /** Legacy lines have no dimensions in the model: these are display sizes only
- * (width x depth x height, m), and the GUI says so. */
+ * (width x depth x height, m), and the GUI says so. The export writes each element's
+ * size (`size_m`, from export_web.py, the source); these tables only serve exports
+ * from before 23 December 2026. */
 export const LEGACY_SIZE: Record<string, [number, number, number]> = {
   pre_cleaning: [8, 5, 4],
   cleaning_calibration: [14, 7, 6],
@@ -115,10 +138,19 @@ export const UTILITY_SIZE: Record<string, [number, number, number]> = {
 const BULK_DENSITY_T_PER_M3 = 0.65; // display only: sizes a silo from its capacity
 const WAREHOUSE_T_PER_M2 = 1.2; // display only: floor area of a pallet store
 const MARGIN = 3; // from the zone's walls
-const GAP_X = 3; // between elements in a row
-const GAP_Z = 5; // between rows (an aisle)
+const GAP_X = 3; // between elements in a row (export_web.SPACE_BESIDE_M)
+const GAP_Z = 5; // between rows (an aisle; export_web.SPACE_AISLE_M)
 const BUILDING_GAP = 14;
 const YARD_GAP = 6; // between the back wall and the utility yard
+/** The label's free corner at a zone's front left (m); smaller zones get none. */
+export const LABEL_PAD = { w: 15, d: 5 };
+/** The overflow row along the front wall, behind an aisle (m). */
+export const OVERFLOW_DEPTH = 7;
+const OVERFLOW_GAP = 1; // between the shrunk elements in it
+/** Small equipment that is not mounted is shown at least this big (cabinet, m). */
+const MIN_AUX: [number, number, number] = [0.9, 0.7, 1.8];
+/** Small enough to be mounted on its machine (footprint, m^2). */
+const MOUNT_M2 = 1.5;
 
 function stageIndex(stage: FlowStage | null | undefined): number {
   if (!stage) return STAGE_ORDER.length;
@@ -138,8 +170,10 @@ function elementStage(e: PlacedElement): FlowStage | null {
   }
 }
 
-/** Footprint and height of an element (w along x, d along z, h). */
+/** Footprint and height of an element (w along x, d along z, h): the export's size,
+ * else (older exports) the spec's or a display size. */
 export function elementSize(e: PlacedElement, ceiling = 10): [number, number, number] {
+  if (e.size_m) return [...e.size_m];
   switch (e.kind) {
     case "machine":
       return [e.width_m, e.depth_m, e.height_m];
@@ -163,10 +197,24 @@ function bufferSize(e: BufferElement, ceiling: number): [number, number, number]
   return [diameter, diameter, h];
 }
 
+/** Equipment beside the process: sensors, kits, gateways, MES, samplers (not lab
+ * instruments, which stand in the lab). */
+export function isAuxiliary(e: PlacedElement): boolean {
+  return e.kind === "machine" && e.category !== "process" && e.category !== "lab_instrument";
+}
+
 function sortKey(e: PlacedElement): [number, string, number, string] {
+  if (isAuxiliary(e)) return [STAGE_ORDER.length + 1, "", 4, e.id]; // together, last
   const kindOrder = { legacy: 0, machine: 1, buffer: 2, utility: 3 }[e.kind];
   const line = e.kind === "machine" ? (e.line_id ?? "~") : "";
   return [stageIndex(elementStage(e)), line, kindOrder, e.id];
+}
+
+/** Arrival order: the round an element first stands in the plant (it is ordered), and
+ * flow order within a round. A zone is filled in this order, so what has no room is
+ * what came when the zone was full. */
+function arrival(a: PlacedElement, b: PlacedElement): number {
+  return a.first_round - b.first_round || compare(a, b);
 }
 
 function compare(a: PlacedElement, b: PlacedElement): number {
@@ -181,64 +229,290 @@ function compare(a: PlacedElement, b: PlacedElement): number {
   return 0;
 }
 
-/** Pack elements into a rectangle in rows, from the back (-z) to the front. */
-function packRows(
-  elements: PlacedElement[],
-  area: Rect,
-  ceiling: number,
+function box(
+  e: PlacedElement,
+  x: number,
+  z: number,
+  size: [number, number, number],
   zoneId: string | null,
   buildingId: string | null,
-): { boxes: PlacedBox[]; rows: Row[] } {
-  const left = area.x - area.w / 2 + MARGIN;
-  const right = area.x + area.w / 2 - MARGIN;
-  const back = area.z - area.d / 2 + MARGIN;
-  const front = area.z + area.d / 2 - MARGIN;
-  const usable = right - left;
-  const placed: PlacedBox[] = [];
-  const rows: Row[] = [];
-  let x = left;
-  let rowZ = back;
-  let rowDepth = 0;
-  const closeRow = () => {
-    if (rowDepth === 0) return;
-    const rowFront = rowZ + rowDepth;
-    rows.push({
-      index: rows.length,
-      back: rowZ,
-      front: rowFront,
-      aisle: Math.min(rowFront + GAP_Z / 2, area.z + area.d / 2 - 1),
-    });
+  row: number,
+): PlacedBox {
+  return {
+    id: e.id,
+    element: e,
+    x,
+    z,
+    w: size[0],
+    d: size[1],
+    h: size[2],
+    zoneId,
+    buildingId,
+    row,
+    overflow: false,
+    scale: 1,
+    y: 0,
+    mountedOn: null,
+    enlarged: false,
+    door: "front",
   };
-  for (const e of [...elements].sort(compare)) {
-    const size = elementSize(e, ceiling);
-    let [w, d] = size;
-    const h = size[2];
-    if (w > usable && d <= usable) [w, d] = [d, w]; // turn it to fit
-    if (x > left && x + w > right) {
-      closeRow();
-      rowZ += rowDepth + GAP_Z;
-      x = left;
-      rowDepth = 0;
+}
+
+interface OpenRow {
+  back: number;
+  depth: number;
+  cursor: number; // x where the next element may start
+  items: PlacedBox[];
+}
+
+/**
+ * Pack a zone's elements in rows from the back wall (-z) forward, in flow order,
+ * leaving the label's corner free. An element goes into the first row it fits in
+ * (the last row may grow deeper); one that fits in no row is returned as left over.
+ */
+function packRows(
+  elements: { e: PlacedElement; size: [number, number, number] }[],
+  area: { left: number; right: number; back: number; front: number },
+  pad: Rect | null,
+  zoneId: string | null,
+  buildingId: string | null,
+): { boxes: PlacedBox[]; rows: OpenRow[]; left: typeof elements } {
+  const rows: OpenRow[] = [];
+  const left: typeof elements = [];
+  const usable = area.right - area.left;
+  const padLeft = pad ? pad.x - pad.w / 2 : Infinity;
+  const padRight = pad ? pad.x + pad.w / 2 : -Infinity;
+  const padBack = pad ? pad.z - pad.d / 2 : Infinity;
+  /** The first x at or after ``x`` where [x, x+w] x [back, back+d] misses the pad. */
+  const clearOfPad = (x: number, w: number, back: number, d: number) =>
+    back + d > padBack - 0.5 && x < padRight + GAP_X && x + w > padLeft - 0.5
+      ? Math.max(x, padRight + GAP_X)
+      : x;
+
+  for (const item of elements) {
+    // The long side along the row (shallower rows hold more), unless it is too long.
+    let [w, d] = item.size[0] >= item.size[1] ? item.size : [item.size[1], item.size[0], item.size[2]];
+    if (w > usable && d <= usable) [w, d] = [d, w];
+    let placed = false;
+    for (let i = 0; i < rows.length && !placed; i++) {
+      const row = rows[i]!;
+      const last = i === rows.length - 1;
+      if (d > row.depth && !(last && row.back + d <= area.front)) continue;
+      const depth = Math.max(row.depth, d);
+      const x = clearOfPad(row.cursor, w, row.back, depth);
+      if (x + w > area.right + 1e-6) continue;
+      row.items.push(box(item.e, x + w / 2, row.back + d / 2, [w, d, item.size[2]], zoneId, buildingId, i));
+      row.cursor = x + w + GAP_X;
+      row.depth = depth;
+      placed = true;
     }
-    const overflow = x + w > right + 1e-6 || rowZ + d > front + 1e-6;
-    placed.push({
-      id: e.id,
-      element: e,
-      x: x + w / 2,
-      z: rowZ + d / 2,
-      w,
-      d,
-      h,
-      zoneId,
-      buildingId,
-      row: rows.length,
-      overflow,
+    if (placed) continue;
+    const prev = rows[rows.length - 1];
+    const back = prev ? prev.back + prev.depth + GAP_Z : area.back;
+    const x = clearOfPad(area.left, w, back, d);
+    if (back + d > area.front + 1e-6 || x + w > area.right + 1e-6) {
+      left.push(item);
+      continue;
+    }
+    rows.push({
+      back,
+      depth: d,
+      cursor: x + w + GAP_X,
+      items: [box(item.e, x + w / 2, back + d / 2, [w, d, item.size[2]], zoneId, buildingId, rows.length)],
     });
-    x += w + GAP_X;
-    rowDepth = Math.max(rowDepth, d);
   }
-  closeRow();
-  return { boxes: placed, rows };
+  return { boxes: rows.flatMap((r) => r.items), rows, left };
+}
+
+/** Where small equipment is mounted: on the machine a kit monitors, or on the first
+ * process machine of a sensor's or gateway's line, when that stands in the same zone. */
+function mountHosts(elements: PlacedElement[]): Map<string, string> {
+  const process = elements.filter(
+    (e): e is Extract<PlacedElement, { kind: "machine" }> => e.kind === "machine" && e.category === "process",
+  );
+  const hosts = new Map<string, string>();
+  for (const e of elements) {
+    if (e.kind !== "machine" || !isAuxiliary(e)) continue;
+    const [w, d] = elementSize(e);
+    if (w * d > MOUNT_M2) continue;
+    const host = e.monitors
+      ? process.find((p) => p.id === e.monitors)
+      : e.line_id
+        ? process.find((p) => p.line_id === e.line_id)
+        : undefined;
+    if (host && host.zone_id === e.zone_id) hosts.set(e.id, host.id);
+  }
+  return hosts;
+}
+
+/**
+ * Lay out one zone: rows from the back wall in flow order, small kits and sensors
+ * mounted on their machine, the label's corner kept free, and whatever has no room in
+ * an overflow row along the front wall, shrunk to fit. Nothing stands outside the zone.
+ */
+function packZone(
+  elements: PlacedElement[],
+  zone: Rect,
+  ceiling: number,
+  zoneId: string,
+  buildingId: string | null,
+): { boxes: PlacedBox[]; rows: Row[]; zone: ZoneLayout } {
+  const margin = Math.min(MARGIN, 0.12 * Math.min(zone.w, zone.d)); // small rooms: less
+  const area = {
+    left: zone.x - zone.w / 2 + margin,
+    right: zone.x + zone.w / 2 - margin,
+    back: zone.z - zone.d / 2 + margin,
+    front: zone.z + zone.d / 2 - margin,
+  };
+  const pad: Rect | null =
+    area.right - area.left >= LABEL_PAD.w + 10 && area.front - area.back >= LABEL_PAD.d + 10
+      ? {
+          x: area.left + LABEL_PAD.w / 2,
+          z: area.front - LABEL_PAD.d / 2,
+          w: LABEL_PAD.w,
+          d: LABEL_PAD.d,
+        }
+      : null;
+  const hosts = mountHosts(elements);
+  const floor = [...elements]
+    .filter((e) => !hosts.has(e.id))
+    .sort(arrival)
+    .map((e) => {
+      const size = elementSize(e, ceiling);
+      if (isAuxiliary(e)) {
+        const big: [number, number, number] = [
+          Math.max(size[0], MIN_AUX[0]),
+          Math.max(size[1], MIN_AUX[1]),
+          Math.max(size[2], MIN_AUX[2]),
+        ];
+        return { e, size: big, enlarged: big.some((v, i) => v !== size[i]) };
+      }
+      return { e, size, enlarged: false };
+    });
+  const enlarged = new Set(floor.filter((f) => f.enlarged).map((f) => f.e.id));
+
+  let packed = packRows(floor, area, pad, zoneId, buildingId);
+  let strip: Rect | null = null;
+  // A small room gets a shallower overflow row and aisle.
+  const stripDepth = Math.min(OVERFLOW_DEPTH, 0.35 * (area.front - area.back));
+  const stripAisle = Math.min(GAP_Z, 0.15 * (area.front - area.back));
+  const stripBoxes: PlacedBox[] = [];
+  if (packed.left.length > 0) {
+    // No room for everything: pack again in front of an aisle, and put the rest in a
+    // marked row along the front wall, shrunk to fit.
+    const front = area.front - stripDepth - stripAisle;
+    packed = packRows(floor, { ...area, front }, pad, zoneId, buildingId);
+    const stripLeft = pad ? pad.x + pad.w / 2 + GAP_X : area.left;
+    strip = {
+      x: (stripLeft + area.right) / 2,
+      z: area.front - stripDepth / 2,
+      w: area.right - stripLeft,
+      d: stripDepth,
+    };
+    const rest = packed.left.map((f) => ({
+      ...f,
+      // The long side along the depth, so the row holds as many as it can.
+      w: Math.min(f.size[0], f.size[1]),
+      d: Math.max(f.size[0], f.size[1]),
+    }));
+    // Shrink them to fit, in as many sub-rows as gives them the largest size.
+    const stripW = strip.w;
+    let best = { k: 0, perRow: rest.length, rows: 1 };
+    for (let m = 1; m <= Math.min(4, rest.length); m++) {
+      const perRow = Math.ceil(rest.length / m);
+      let widest = 0;
+      for (let i = 0; i < rest.length; i += perRow) {
+        widest = Math.max(widest, rest.slice(i, i + perRow).reduce((s, f) => s + f.w, 0));
+      }
+      const deepest = Math.max(...rest.map((f) => f.d));
+      const k = Math.min(
+        1,
+        (stripW - 1 - OVERFLOW_GAP * (perRow - 1)) / Math.max(widest, 1e-6),
+        ((stripDepth - 1 - OVERFLOW_GAP * (m - 1)) / m) / Math.max(deepest, 1e-6),
+      );
+      if (k > best.k) best = { k, perRow, rows: m };
+    }
+    const { k, perRow, rows: subRows } = best;
+    const band = strip;
+    const rowDepth = (stripDepth - 1) / subRows;
+    rest.forEach((f, i) => {
+      const sub = Math.floor(i / perRow);
+      const first = sub * perRow;
+      const x =
+        band.x - band.w / 2 + 0.5 +
+        rest.slice(first, i).reduce((s, g) => s + g.w * k + OVERFLOW_GAP, 0);
+      const z = band.z - band.d / 2 + 0.5 + rowDepth * (sub + 0.5);
+      const b = box(f.e, x + (f.w * k) / 2, z, [f.w * k, f.d * k, f.size[2] * k], zoneId, buildingId, -2);
+      stripBoxes.push({ ...b, overflow: true, scale: k, door: "back" });
+    });
+  }
+
+  const rows: Row[] = packed.rows.map((r, i) => ({
+    index: i,
+    back: r.back,
+    front: r.back + r.depth,
+    aisle: Math.min(r.back + r.depth + GAP_Z / 2, zone.z + zone.d / 2 - 1),
+  }));
+  if (strip) {
+    const index = rows.length;
+    rows.push({
+      index,
+      back: strip.z - strip.d / 2,
+      front: strip.z + strip.d / 2,
+      aisle: strip.z - strip.d / 2 - stripAisle / 2,
+      overflow: true,
+    });
+    for (const b of stripBoxes) b.row = index;
+  }
+  const boxes = [...packed.boxes, ...stripBoxes].map((b) => ({ ...b, enlarged: enlarged.has(b.id) }));
+
+  // Mount the small kits and sensors on their machine's top, along its back edge.
+  const byId = new Map(boxes.map((b) => [b.id, b]));
+  const mounted = new Map<string, number>();
+  for (const e of [...elements].filter((x) => hosts.has(x.id)).sort(compare)) {
+    const host = byId.get(hosts.get(e.id)!);
+    if (!host) continue;
+    const n = mounted.get(host.id) ?? 0;
+    mounted.set(host.id, n + 1);
+    const [w0, d0, h0] = elementSize(e, ceiling);
+    const k = host.scale;
+    const [w, d, h] = [Math.max(w0, 0.35) * k, Math.max(d0, 0.35) * k, Math.max(h0, 0.3) * k];
+    const step = (Math.max(w0, 0.35) + 0.25) * k;
+    const x = host.x - host.w / 2 + 0.3 * k + w / 2 + n * step;
+    const b = box(e, Math.min(x, host.x + host.w / 2 - w / 2), host.z - host.d / 2 + 0.25 * k + d / 2, [w, d, h], zoneId, buildingId, host.row);
+    boxes.push({ ...b, overflow: host.overflow, scale: k, y: host.h, mountedOn: host.id, door: host.door });
+  }
+
+  return {
+    boxes,
+    rows,
+    zone: { labelPad: pad, overflow: strip, overflowIds: stripBoxes.map((b) => b.id) },
+  };
+}
+
+/** The yard behind the first building: utility units outside any zone, in rows. */
+function packYard(elements: PlacedElement[], yard: Rect): PlacedBox[] {
+  const area = {
+    left: yard.x - yard.w / 2 + MARGIN,
+    right: yard.x + yard.w / 2 - MARGIN,
+    back: yard.z - yard.d / 2 + MARGIN,
+    front: yard.z + yard.d / 2 - MARGIN + 40, // the yard may grow towards the plot edge
+  };
+  const items = [...elements].sort(compare).map((e) => ({ e, size: elementSize(e, 20) }));
+  const packed = packRows(items, area, null, null, null);
+  return packed.boxes.map((b) => ({ ...b, row: -1 }));
+}
+
+const cached = new WeakMap<Manifest, SceneLayout>();
+
+/** The run's layout, computed once per manifest (the scene and the cards share it). */
+export function layoutFor(manifest: Manifest): SceneLayout {
+  let layout = cached.get(manifest);
+  if (!layout) {
+    layout = computeLayout(manifest);
+    cached.set(manifest, layout);
+  }
+  return layout;
 }
 
 export function computeLayout(manifest: Manifest): SceneLayout {
@@ -299,16 +573,18 @@ export function computeLayout(manifest: Manifest): SceneLayout {
 
   const items = new Map<string, PlacedBox>();
   const rows = new Map<string, Row[]>();
+  const zoneLayouts = new Map<string, ZoneLayout>();
   for (const zone of zones) {
     const inZone = placedIn.filter((e) => "zone_id" in e && e.zone_id === zone.element.id);
     const ceiling = buildings.find((b) => b.element.id === zone.buildingId)?.height ?? 10;
-    const packed = packRows(inZone, zone.rect, ceiling, zone.element.id, zone.buildingId);
-    for (const box of packed.boxes) items.set(box.id, box);
+    const packed = packZone(inZone, zone.rect, ceiling, zone.element.id, zone.buildingId);
+    for (const b of packed.boxes) items.set(b.id, b);
     rows.set(zone.element.id, packed.rows);
+    zoneLayouts.set(zone.element.id, packed.zone);
   }
 
   // Elements outside any zone (utility units on the plot): a yard behind the first
-  // building. The docks are at its end walls.
+  // building, growing back towards the plot's edge. The docks are at its end walls.
   const first = buildings[0]?.rect ?? { x: 0, z: 0, w: 60, d: 40 };
   const outside = placedIn.filter((e) => !items.has(e.id));
   const yardDepth = 14;
@@ -318,8 +594,12 @@ export function computeLayout(manifest: Manifest): SceneLayout {
     w: first.w,
     d: yardDepth + 2 * MARGIN,
   };
-  const packedYard = packRows(outside as (UtilityElement | LegacyElement)[], yard, 20, null, null);
-  for (const box of packedYard.boxes) items.set(box.id, { ...box, row: -1, overflow: false });
+  // Rows go from the yard's back (-z, away from the building) forward: flip them so
+  // the first row stands nearest the building.
+  for (const b of packYard(outside, yard)) {
+    const flipped = 2 * yard.z - b.z;
+    items.set(b.id, { ...b, z: flipped });
+  }
 
   return {
     plot,
@@ -327,6 +607,7 @@ export function computeLayout(manifest: Manifest): SceneLayout {
     zones,
     items,
     rows,
+    zoneLayouts,
     ends: { left: first.x - first.w / 2, right: first.x + first.w / 2 },
   };
 }

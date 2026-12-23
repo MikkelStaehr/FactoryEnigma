@@ -241,3 +241,109 @@ def test_without_a_decision_log_the_export_says_how_to_build_one(
     manifest = json.loads((exported / RUN_ID / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["decision_log_rounds"] == []
     assert "backfill-decision-log test-run" in capsys.readouterr().out
+
+
+def test_elements_carry_their_size_and_its_basis(exported: Path) -> None:
+    """Machines keep their spec's size; legacy lines, utility units and buffers get a
+    display size (the GUI says so), a buffer's from its capacity."""
+    manifest = json.loads((exported / RUN_ID / "manifest.json").read_text(encoding="utf-8"))
+    elements = {e["id"]: e for e in manifest["elements"]}
+    cleaner = elements["M-CLEAN-1"]
+    assert cleaner["size_m"] == [cleaner["width_m"], cleaner["depth_m"], cleaner["height_m"]]
+    assert cleaner["size_basis"] == "spec"
+    assert cleaner["monitors"] is None
+    assert elements["legacy:cleaning_calibration"]["size_m"] == [14, 7, 6]
+    assert elements["U-POWER-1"]["size_basis"] == "display"
+    store = elements["BUF-RAW"]  # a 500 t pallet store: sqrt(500 / 1.2) m square, 5 m high
+    assert store["size_m"][0] == pytest.approx(20.412, abs=1e-3)
+    assert store["size_m"][2] == 5
+    assert store["size_basis"] == "display"
+
+
+def test_the_round_files_leave_out_the_lots_and_count_them(
+    exported: Path, populated_data: dict[str, Any]
+) -> None:
+    r8 = _round(exported, 8)
+    assert r8["state"]["lots"] == []
+    assert isinstance(r8["lots_count"], int)
+    FactoryState.model_validate(r8["state"])  # still a state
+
+
+def test_each_round_has_its_campaign_years_cost_per_unit_so_far(exported: Path) -> None:
+    """Rounds 1-7 come before the first campaign year (August of year 1)."""
+    assert all(_round(exported, r)["derived"]["campaign_year"] is None for r in range(1, 8))
+    year = _round(exported, 8)["derived"]["campaign_year"]
+    assert (year["campaign"], year["from_round"], year["to_round"]) == (1, 8, 8)
+    report = RoundReport.model_validate(_round(exported, 8)["report"])
+    from ubs_sim.export_web import campaign_year
+
+    assert campaign_year([report], 8) == year
+    assert campaign_year([report], 20) is None  # campaign 2's window has no report
+
+
+def test_the_space_check_warns_when_a_zone_is_too_small(
+    tmp_path: Path, populated_data: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    data = copy.deepcopy(populated_data)
+    zone = next(z for z in data["site"]["zones"] if z["id"] == "Z-WH")
+    zone["area_m2"]["value"] = 600  # the 500 t store needs (20.4 + 3) x (20.4 + 5) m
+    _write_run(tmp_path / "runs", data)
+    out = tmp_path / "web"
+    assert (
+        main(["export-web", RUN_ID, "--runs-dir", str(tmp_path / "runs"), "--out", str(out)]) == 0
+    )
+    printed = capsys.readouterr().out
+    # 600 m2 across the hall's 60 m depth: 10 m wide, less 1.2 m along each wall (a narrow
+    # room keeps less free): 7.6 x 57.6 m usable
+    assert "warning: zone Z-WH (600 m2, 438 m2 usable) is too small from round 1" in printed
+    assert "The simulator has no space check" in printed
+    manifest = json.loads((out / RUN_ID / "manifest.json").read_text(encoding="utf-8"))
+    [full] = [w for w in manifest["space_warnings"] if w["kind"] == "zone_full"]
+    assert (full["zone_id"], full["first_round"], full["elements"]) == ("Z-WH", 1, ["BUF-RAW"])
+    assert full["need_m2"] == pytest.approx((20.412 + 3) * (20.412 + 5), abs=1)
+
+
+def test_the_space_check_finds_line_equipment_away_from_its_line(
+    populated_data: dict[str, Any],
+) -> None:
+    from ubs_sim.export_web import space_check
+
+    data = copy.deepcopy(populated_data)
+    sensor = copy.deepcopy(data["machine_catalog"][0])
+    sensor.update(id="SPEC-SENSOR", category="inline_sensor", stage=None)
+    data["machine_catalog"].append(sensor)
+    data["machines"].append(
+        {
+            "id": "M-SNS-1",
+            "spec_id": "SPEC-SENSOR",
+            "zone_id": "Z-WH",
+            "line_id": "L-CLEAN-1",
+            "ordered_round": 2,
+        }
+    )
+    state = FactoryState.model_validate(data)
+    report = simulate_round(state, [], seed=1)[1]
+    [away] = [w for w in space_check({9: (state, report)}) if w["kind"] == "away_from_line"]
+    assert (away["id"], away["zone_id"], away["hosts"], away["host_zones"]) == (
+        "M-SNS-1",
+        "Z-WH",
+        ["M-CLEAN-1"],
+        ["Z-PROD"],
+    )
+
+
+def test_the_index_says_what_kind_of_run_it_is(
+    tmp_path: Path, populated_data: dict[str, Any]
+) -> None:
+    from ubs_sim.export_web import run_kind
+
+    run = tmp_path / "runs" / RUN_ID
+    _write_run(tmp_path / "runs", populated_data)
+    out = tmp_path / "web"
+    assert export_run(run, out).kind == "agents"
+    index = json.loads((out / "index.json").read_text(encoding="utf-8"))
+    assert index["runs"][0]["kind"] == "agents"
+    (run / "research_catalog").mkdir()  # the mock LLM keeps a catalog per run
+    assert export_run(run, out).kind == "mock"
+    assert run_kind(run, {}, False) == "sim"
+    assert run_kind(run, {1: {"mode": "scripted"}}, True) == "scripted"

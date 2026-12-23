@@ -55,7 +55,8 @@ function Building({
   status: BuildingStatus | undefined;
 }) {
   const built = status === "existing" || status === "ready";
-  const target = built ? 1 : status === "under_construction" ? 0.45 : status === "planned" ? 0.12 : 0;
+  // A building not ordered yet is not drawn at all; ordered, it is a ghost until built.
+  const target = built ? 1 : status === "under_construction" ? 0.3 : status === "planned" ? 0.1 : 0;
   const mats = useMemo(
     () => ({
       floor: new MeshStandardMaterial({ color: "#1d1c19", roughness: 1, transparent: true }),
@@ -67,8 +68,9 @@ function Building({
   useFrame((_, dt) => {
     easing.damp(mats.floor, "opacity", target, 0.3, dt);
     easing.damp(mats.wall, "opacity", target, 0.3, dt);
-    easing.damp(mats.frame, "opacity", 0.16 * Math.max(target, 0.4), 0.3, dt);
+    easing.damp(mats.frame, "opacity", status ? 0.16 * Math.max(target, 0.4) : 0, 0.3, dt);
     settle(mats.wall);
+    for (const m of [mats.floor, mats.wall, mats.frame]) m.visible = m.opacity > 0.005;
   });
   const frame = useMemo(() => ceilingFrame(rect.w, rect.d, height), [rect.w, rect.d, height]);
   const walls: { at: [number, number, number]; size: [number, number, number] }[] = [
@@ -102,6 +104,32 @@ const ZONE_TINT: Record<string, string> = {
   office: "#232220",
   other: "#232220",
 };
+
+/** The overflow row: a hatched strip along the zone's front wall, where what had no
+ * room in the zone stands shrunk (the simulator has no space check). */
+function OverflowRow({ rect }: { rect: SceneLayout["zones"][number]["rect"] }) {
+  const geometry = useMemo(() => {
+    const x0 = rect.x - rect.w / 2;
+    const x1 = rect.x + rect.w / 2;
+    const z0 = rect.z - rect.d / 2;
+    const z1 = rect.z + rect.d / 2;
+    const y = 0.34;
+    const pts = [x0, y, z0, x1, y, z0, x1, y, z0, x1, y, z1, x1, y, z1, x0, y, z1, x0, y, z1, x0, y, z0];
+    // Hatching at 45 degrees, every 1.2 m, clipped to the strip.
+    for (let t = x0 - rect.d; t < x1; t += 1.2) {
+      const a: [number, number] = [Math.max(t, x0), z1 - (Math.max(t, x0) - t)];
+      const bx = Math.min(t + rect.d, x1);
+      const b: [number, number] = [bx, z1 - (bx - t)];
+      if (b[0] - a[0] > 0.05) pts.push(a[0], y, a[1], b[0], y, b[1]);
+    }
+    return lines(pts);
+  }, [rect.x, rect.z, rect.w, rect.d]);
+  return (
+    <lineSegments geometry={geometry}>
+      <lineBasicMaterial color="#b49a7c" transparent opacity={0.35} />
+    </lineSegments>
+  );
+}
 
 function Zone({ zone }: { zone: SceneLayout["zones"][number] }) {
   const { rect, element } = zone;
@@ -142,9 +170,12 @@ function Zone({ zone }: { zone: SceneLayout["zones"][number] }) {
 export default function Site({
   layout,
   buildingStatus,
+  overflowZones,
 }: {
   layout: SceneLayout;
   buildingStatus: Map<string, BuildingStatus>;
+  /** Zones whose overflow row holds something standing in the round. */
+  overflowZones: Set<string>;
 }) {
   const { plot } = layout;
   const plotEdge = useMemo(() => {
@@ -186,9 +217,15 @@ export default function Site({
           status={buildingStatus.get(b.element.id)}
         />
       ))}
-      {layout.zones.map((z) => (
-        <Zone key={z.element.id} zone={z} />
-      ))}
+      {layout.zones
+        .filter((z) => buildingStatus.has(z.buildingId))
+        .map((z) => (
+          <Zone key={z.element.id} zone={z} />
+        ))}
+      {layout.zones.map((z) => {
+        const strip = layout.zoneLayouts.get(z.element.id)?.overflow;
+        return strip && overflowZones.has(z.element.id) ? <OverflowRow key={z.element.id} rect={strip} /> : null;
+      })}
     </group>
   );
 }

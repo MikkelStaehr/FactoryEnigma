@@ -112,10 +112,22 @@
 }
 
 .tileSub {
+  display: grid;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 10.5px;
   color: var(--text-muted);
   line-height: 1.4;
+}
+
+.tileSubFaint {
+  color: var(--text-faint);
+}
+
+.tileInfo {
+  margin-left: 5px;
+  vertical-align: -1px;
+  color: var(--text-faint);
+  cursor: help;
 }
 
 .marks {

@@ -59,3 +59,41 @@
   font-size: 12.5px;
   color: var(--text);
 }
+
+/* Test runs: below the real ones, quieter, each with its kind. */
+.tests {
+  margin-top: 44px;
+}
+
+.tests h2 {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 0 0 4px;
+}
+
+.tests > p {
+  margin: 0 0 16px;
+  font-size: 13px;
+}
+
+.run[data-test] {
+  background: transparent;
+  border-style: dashed;
+}
+
+.run[data-test] .runId {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.kind {
+  margin-left: 10px;
+  padding: 1px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--text-faint);
+  vertical-align: 2px;
+}

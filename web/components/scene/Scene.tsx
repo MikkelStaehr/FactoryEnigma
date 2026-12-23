@@ -1,6 +1,12 @@
 "use client";
 
-import { Environment, Lightformer, OrbitControls, PerspectiveCamera } from "@react-three/drei";
+import {
+  Environment,
+  Lightformer,
+  OrbitControls,
+  PerformanceMonitor,
+  PerspectiveCamera,
+} from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   EffectComposer,
@@ -12,7 +18,7 @@ import {
 } from "@react-three/postprocessing";
 import { easing } from "maath";
 import { ToneMappingMode } from "postprocessing";
-import { type Ref, useEffect, useMemo, useRef } from "react";
+import { type Ref, useEffect, useMemo, useRef, useState } from "react";
 import type { PerspectiveCamera as Camera, Vector3 } from "three";
 
 import {
@@ -53,17 +59,54 @@ interface Controls {
 declare global {
   interface Window {
     __ubsReady?: number;
+    /** What the last frame drew (the screenshot and timing scripts read it). */
+    __ubsStats?: { calls: number; triangles: number; programs: number; dpr: number };
   }
 }
 
-/** Is the element the equipment that set the round's bottleneck? */
+/** The pixel ratio: it starts at 1, so the first frames are cheap, and goes up to at
+ * most 1.5 (the post-processing runs at full resolution) when the frame rate allows;
+ * back to 1 when it drops (a laptop's integrated GPU). */
+const MAX_DPR = 1.5;
+
+/** Is the element the equipment that set the round's bottleneck (a process machine or
+ * the legacy line, not a sensor or gateway on the line)? */
 function isBottleneck(e: PlacedElement, data: RoundFile | undefined): boolean {
   const stage = data?.report.bottleneck;
   if (!stage || !data) return false;
   const step = data.report.steps.find((s) => s.stage === stage);
   if (e.kind === "legacy") return e.stage === stage && step?.equipment === "legacy";
-  if (e.kind === "machine") return e.stage === stage && step?.equipment === "new";
+  if (e.kind === "machine") return e.category === "process" && e.stage === stage && step?.equipment === "new";
   return false;
+}
+
+/** The shadow map is drawn only while something changes (a new round, its statuses
+ * easing in), not every frame: the plant stands still between rounds. */
+function ShadowUpdater({ round }: { round: number }) {
+  const until = useRef(0);
+  useEffect(() => {
+    until.current = performance.now() + 2000; // the statuses ease in over about a second
+  }, [round]);
+  useFrame(({ gl }) => {
+    gl.shadowMap.autoUpdate = false;
+    if (performance.now() < until.current) gl.shadowMap.needsUpdate = true;
+  });
+  return null;
+}
+
+/** Counts what each frame draws, for the timing script (window.__ubsStats). */
+function StatsProbe() {
+  useFrame(({ gl }) => {
+    gl.info.autoReset = false; // count every pass of the frame, not only the last
+    window.__ubsStats = {
+      calls: gl.info.render.calls,
+      triangles: gl.info.render.triangles,
+      programs: gl.info.programs?.length ?? 0,
+      dpr: gl.getPixelRatio(),
+    };
+    gl.info.reset();
+  });
+  return null;
 }
 
 /** Point the orbit controls at a pose. */
@@ -226,6 +269,15 @@ export default function Scene({ manifest, layout }: { manifest: Manifest; layout
     () => new Map<string, BuildingStatus>(data?.derived.buildings.map((b) => [b.id, b.status]) ?? []),
     [data],
   );
+  const overflowZones = useMemo(() => {
+    const zones = new Set<string>();
+    for (const e of elements) {
+      const box = layout.items.get(e.id);
+      if (box?.overflow && box.zoneId && visualStatus(e, data) !== "absent") zones.add(box.zoneId);
+    }
+    return zones;
+  }, [elements, layout, data]);
+  const [dpr, setDpr] = useState(1);
 
   const segments = useMemo(() => {
     if (!data) return [];
@@ -243,10 +295,17 @@ export default function Scene({ manifest, layout }: { manifest: Manifest; layout
     <Canvas
       shadows="percentage"
       flat
-      dpr={[1, 2]}
+      dpr={dpr}
       gl={{ antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: true }}
       onPointerMissed={() => select(null)}
     >
+      <PerformanceMonitor
+        flipflops={2}
+        onDecline={() => setDpr(1)}
+        onIncline={() => setDpr(Math.min(window.devicePixelRatio || 1, MAX_DPR))}
+      />
+      <ShadowUpdater round={round} />
+      <StatsProbe />
       <color attach="background" args={["#0e0d0c"]} />
       <fog attach="fog" args={["#0e0d0c", 380, 900]} />
       <PerspectiveCamera makeDefault fov={22} position={[176, 150, 214]} near={5} far={3000} />
@@ -267,7 +326,7 @@ export default function Scene({ manifest, layout }: { manifest: Manifest; layout
         position={[-90, 150, 70]}
         intensity={1.9}
         color="#fff4e6"
-        shadow-mapSize={[4096, 4096]}
+        shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0003}
         shadow-normalBias={0.04}
         shadow-radius={6}
@@ -284,7 +343,7 @@ export default function Scene({ manifest, layout }: { manifest: Manifest; layout
         <Lightformer form="ring" intensity={0.4} color="#f1e4cf" scale={30} position={[60, 30, 0]} rotation={[0, -Math.PI / 2, 0]} />
       </Environment>
 
-      <Site layout={layout} buildingStatus={buildingStatus} />
+      <Site layout={layout} buildingStatus={buildingStatus} overflowZones={overflowZones} />
       {elements.map((e) => {
         const box = layout.items.get(e.id);
         if (!box) return null;
@@ -308,13 +367,13 @@ export default function Scene({ manifest, layout }: { manifest: Manifest; layout
 
       <EffectComposer multisampling={0} enableNormalPass={false}>
         {/* Full-resolution AO (half resolution gave grainy edges) */}
-        <N8AO ref={ao} aoRadius={3} distanceFalloff={1} intensity={2} quality="high" color="#000000" />
+        <N8AO ref={ao} aoRadius={3} distanceFalloff={1} intensity={2} quality="medium" color="#000000" />
         <SMAA />
         {/* Tilt-shift: a sharp band across the middle, softening towards the top and the
             bottom. Two passes (across, then up and down) with dense samples, so thin
             lines are blurred, not doubled or grainy. */}
-        <TiltShift2 blur={0.035} taper={0.75} start={[0, 0.5]} end={[1, 0.5]} direction={[1, 0]} samples={16} />
-        <TiltShift2 blur={0.035} taper={0.75} start={[0, 0.5]} end={[1, 0.5]} direction={[0, 1]} samples={16} />
+        <TiltShift2 blur={0.035} taper={0.75} start={[0, 0.5]} end={[1, 0.5]} direction={[1, 0]} samples={10} />
+        <TiltShift2 blur={0.035} taper={0.75} start={[0, 0.5]} end={[1, 0.5]} direction={[0, 1]} samples={10} />
         <Vignette offset={0.3} darkness={0.5} />
         <ToneMapping mode={ToneMappingMode.AGX} />
       </EffectComposer>

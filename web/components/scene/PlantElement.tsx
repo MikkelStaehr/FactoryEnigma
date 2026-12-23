@@ -196,7 +196,7 @@ function PlantElementImpl({
 
     const g = group.current;
     if (g) {
-      easing.damp(g.position, "y", -look.sink, 0.6, dt);
+      easing.damp(g.position, "y", box.y - look.sink * box.scale, 0.6, dt);
       g.visible = m.body.visible || m.edges.visible || m.crate.visible || m.scaffold.visible;
       // Only (nearly) solid equipment casts shadows; a ghost must not.
       const cast = m.body.opacity > 0.9;
@@ -216,12 +216,12 @@ function PlantElementImpl({
   });
 
   const crateH = Math.min(h, 2.8);
-  const lampAt: [number, number, number] = [box.w / 2 - 0.3, h + 0.35, box.d / 2 - 0.3];
+  const lampAt: [number, number, number] = [box.w / 2 - 0.3 * box.scale, h + 0.35 * box.scale, box.d / 2 - 0.3 * box.scale];
 
   return (
     <group
       ref={group}
-      position={[box.x, 0, box.z]}
+      position={[box.x, box.y, box.z]}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => {
         e.stopPropagation();
         onHover(box.id);
@@ -250,7 +250,7 @@ function PlantElementImpl({
           <boxGeometry args={[0.12, crateH + 0.02, box.d * 0.97]} />
         </mesh>
       ))}
-      <mesh position={lampAt} material={mats.lamp}>
+      <mesh position={lampAt} material={mats.lamp} scale={box.scale}>
         <sphereGeometry args={[0.32, 16, 12]} />
       </mesh>
     </group>

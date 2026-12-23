@@ -83,6 +83,15 @@ describe("fitView", () => {
 });
 
 describe("framePoints", () => {
+  it("frames the hall with everything that stands in any round, so every round looks the same", () => {
+    const points = framePoints(layout, { kind: "hall" })!;
+    const power = layout.items.get("U-PWR-1")!; // in the yard behind the building
+    expect(Math.min(...points.map((p) => p.z))).toBeLessThanOrEqual(power.z - power.d / 2);
+    for (const b of layout.items.values()) {
+      expect(Math.max(...points.map((p) => p.y))).toBeGreaterThanOrEqual(b.y + b.h);
+    }
+  });
+
   it("frames a zone up to its tallest element, and nothing for an unknown zone", () => {
     const zone = layout.zones[0]!;
     const points = framePoints(layout, { kind: "zone", zoneId: zone.element.id })!;

@@ -83,7 +83,13 @@ BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 
   Commit what a run adds to them.
 - When the simulator changes, campaign 1 must still calibrate: `sim/tests/test_calibration.py`, 3,300 harvested t ±10 % with legacy lines only, and about 20 % of the harvested mass to pelleting.
 
-## Status (22 December 2026)
+## Status (23 December 2026)
+
+- **3D and log review (23 December, no API calls; see web/README.md#what-is-drawn-and-how):**
+  - Nothing stands outside its zone any more. What has no room stands shrunk in a hatched overflow row inside the zone ("Ingen plads · N"), and `export-web` prints a space-check warning: the simulator has no space check. Run 2: Z-WH (2,400 m², 1,836 m² usable) is too small from round 13 (159 % in round 38); five edge gateways stand in Z-PROD while their lines are in Z-WH, and two kits stand in Z-WH while their machines are in Z-PROD. The scripted plan: Z-WH from round 12 and Z-LAB too small.
+  - The seed flow is routed on a 1 m grid around everything standing (A*), only into process machines, from and to doors in the end walls; small kits and sensors are mounted on their machine; the hall view frames everything in the run (the same in every round, above the timeline and the view switch); a building appears only once ordered; zone labels have a free corner.
+  - Loading: the round files leave out the lots (run 2: 45 MB to 5.8 MB), rounds load near ones first then when idle, the pixel ratio adapts (1 to 1.5), shadows are drawn only after a round changes. On this laptop (Intel Iris Plus 655): ready after 22 s at 4.7 fps before; now the first frame after 1.4 s (`pnpm dev`) or 0.7 s (production build) at 26 fps.
+  - Log: the top bar stands in the same place in every tab; the orders table folds supplier, delivery and confidence into other columns and scrolls in its own frame; the home page lists test runs (mock, scripted, sim; the export's `kind`) apart. The panel's cost per unit shows the campaign year so far (`derived.campaign_year`) with the month below it.
 
 - **Scripted plan (21 December, no API calls):** [data/plans/run1_continued.yaml](data/plans/run1_continued.yaml) plays run 1's decisions in rounds 1-10 and a plan by hand to round 38: cleaning line 2, packing, palletizing, buffers after every tested step, more extraction and compressed air, and the Industry 4.5 equipment (an MES, an edge gateway and an inline quality sensor per line, a condition-monitoring kit per process machine, samplers after every tested step and at intake, a seed laboratory in its own building B-LAB / Z-LAB whose X-ray and multispectral imager shorten the holds). Seed 1: C1 3,202 t (legacy), C2 6,551 t, C3 6,589 t; cost per unit 20.3 / 18.2 / 19.9 EUR; Industry 4.5 0/7, 7/7, 7/7; 15.18 million EUR committed, 0.73 million of it price overruns. Cleaning is the bottleneck (97-98 % at its peak); pelleting runs at most 46 % with two lines. `ubs-sim run --save-run` writes a scripted run that `export-web` reads, and the campaign summary lists each Industry 4.5 requirement, met or not, and why.
 - **Industry 4.5 variants (21 December, seed 1, cost per unit over the whole game):** A without the 4.5 equipment (lab and samplers kept) 18.48 EUR, 14.29 million committed; B with it 18.40, 15.18 million; C with one pelleting line 18.04, 11.56 million (the same tons: one line reaches 89 %); D one pelleting line without 4.5 18.12. In a plant with spare capacity 4.5 saves 0.08 EUR per unit (yield and operator time); with one cleaning line (E/F, tight) it saves 0.62 EUR per unit and 150 t more per campaign, but that plant loses about 2,200 t of raw seed per campaign either way.
@@ -162,7 +168,7 @@ BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 
     - a camera that opens on the hall (about 70 % of the free screen), a switch to the whole plot, and a double-click zoom into a zone (Esc goes back).
   - The agents now save the controller's reserve and the free budget after it in each round record (`reserve_eur`, `free_after_reserve_eur`); export-web reads them from there. Run 1 has none, so the GUI shows "–".
   - **The decision log** (`/run/<run_id>/log`, tabs "3D | Log"): a feed of cards per round (newest first or chronological) with the look back, the campaign retro, decisions (alternatives and assumption folded), rejected decisions (dimmed), disagreements as a small debate, the steering committee, and research and sources folded per round; filters for type, agent, process step and free text. The machine card in 3D has a "Historik" section; a card in the log opens its round in 3D with the machine selected.
-- **Tests at the last commit:** sim 206 passed; agents 175 passed, 1 skipped (it needs a database); web 68 passed.
+- **Tests at the last commit:** sim 212 passed; agents 175 passed, 1 skipped (it needs a database); web 81 passed.
 
 ## Open points
 
@@ -189,10 +195,10 @@ BASE_URL=http://localhost:3000 TAB=orders pnpm --dir web screenshots <run_id> 1 
     - Q-034: unplanned stops and repair hours per line last campaign, and the changeover time between lots (the MTBF defaults).
     - Q-035: how much raw seed the intake holds today (a limit would make a raw store worth buying).
   - **The other open questions** (Q-003 to Q-017, Q-020) stay estimates in the model until answered.
+- **Space in the model:** the simulator has no space check (a zone can hold more equipment than fits, and line equipment can stand in another zone than its line). `export-web` warns about both; a rule in the simulator would be a change to SPEC.md, by agreement.
 - **Phase 4:** the MVP is built. Not yet done:
   - coordinates in the model (the GUI lays the plant out itself);
-  - dimensions for legacy lines and utility units (display sizes now);
-  - buffers in a real run (run 1 has none).
+  - dimensions for legacy lines, utility units and buffers (display sizes now, written by `export-web`).
 
 ## Next step
 

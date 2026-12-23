@@ -23,7 +23,7 @@ export default function LogHeader({
 }) {
   return (
     <header className={styles.top}>
-      <div className={styles.topInner} data-wide={tab !== "feed" || undefined}>
+      <div className={styles.topInner}>
         <ViewTabs runId={manifest.run_id} current="log" round={round ?? manifest.rounds[0]} />
         <div className={styles.heading}>
           <span className="label">{manifest.run_id}</span>

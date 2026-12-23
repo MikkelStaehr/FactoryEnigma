@@ -131,6 +131,10 @@ def export_web(run_dir: Path, out: Path, catalog: Path, questions: Path) -> int:
     for round_, why in sorted(summary.skipped.items()):
         print(f"round {round_} skipped: {why}")
     print("registers: " + ", ".join(f"{n} {what}" for what, n in summary.registers.items()))
+    if summary.kind != "agents":
+        print(f"a {summary.kind} run: the GUI lists it under test runs")
+    for warning in summary.warnings:
+        print(f"warning: {warning}")
     if summary.decision_log_rounds:
         print(f"decision log: {len(summary.decision_log_rounds)} rounds -> decisions.json")
     elif summary.scripted:

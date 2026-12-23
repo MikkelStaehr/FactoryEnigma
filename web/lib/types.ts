@@ -42,9 +42,28 @@ export interface Figure {
 
 // ------------------------------------------------------------------ index and manifest
 
+/** What made a run (the export's `run_kind`): the real agent team, the agents with the
+ * mock LLM, a scripted plan, or the simulator alone (a demo). Older exports have none. */
+export type RunKind = "agents" | "mock" | "scripted" | "sim";
+
+export interface RunIndexEntry {
+  run_id: string;
+  scenario: string;
+  kind?: RunKind;
+  rounds: number[];
+  exported_at: string;
+}
+
 export interface RunIndex {
   format_version: number;
-  runs: { run_id: string; scenario: string; rounds: number[]; exported_at: string }[];
+  runs: RunIndexEntry[];
+}
+
+/** An element's size (width x depth x height, m) from the export: the spec's for a
+ * machine, a display size otherwise. Older exports have none (see layout.ts). */
+export interface Sized {
+  size_m?: [number, number, number];
+  size_basis?: "spec" | "display";
 }
 
 export interface CalendarRound {
@@ -79,7 +98,7 @@ export interface ZoneElement {
   first_round: number;
 }
 
-export interface LegacyElement {
+export interface LegacyElement extends Sized {
   kind: "legacy";
   id: string;
   stage: FlowStage;
@@ -87,7 +106,7 @@ export interface LegacyElement {
   first_round: number;
 }
 
-export interface MachineElement {
+export interface MachineElement extends Sized {
   kind: "machine";
   id: string;
   spec_id: string;
@@ -98,10 +117,12 @@ export interface MachineElement {
   width_m: number;
   depth_m: number;
   height_m: number;
+  /** A condition-monitoring kit: the machine it monitors. */
+  monitors?: string | null;
   first_round: number;
 }
 
-export interface BufferElement {
+export interface BufferElement extends Sized {
   kind: "buffer";
   id: string;
   buffer_kind: string;
@@ -112,7 +133,7 @@ export interface BufferElement {
   first_round: number;
 }
 
-export interface UtilityElement {
+export interface UtilityElement extends Sized {
   kind: "utility";
   id: string;
   utility_kind: "heat" | "power" | "compressed_air" | "extraction";
@@ -144,11 +165,36 @@ export interface Manifest {
   build_windows: Window[];
   legacy_removal_deadline_round: number;
   plot: { width_m: number; depth_m: number };
+  kind?: RunKind;
   elements: Element[];
+  /** The export's space check (the simulator has none); older exports have none. */
+  space_warnings?: SpaceWarning[];
   exported_at: string;
   /** Rounds with a decision log (decisions.json); empty when the run has none. */
   decision_log_rounds?: number[];
 }
+
+/** A zone whose equipment needs more floor than it has, or line equipment standing in
+ * another zone than its line (`space_check` in export_web.py). */
+export type SpaceWarning =
+  | {
+      kind: "zone_full";
+      zone_id: string;
+      area_m2: number;
+      first_round: number;
+      first_need_m2: number;
+      worst_round: number;
+      need_m2: number;
+      elements: string[];
+    }
+  | {
+      kind: "away_from_line";
+      id: string;
+      zone_id: string;
+      line_id: string | null;
+      hosts: string[];
+      host_zones: string[];
+    };
 
 // ------------------------------------------------------------------ round file
 
@@ -172,6 +218,15 @@ export interface Derived {
     status: LegacyStatus;
   }[];
   buildings: { id: string; status: BuildingStatus; ready_round: number | null }[];
+  /** The campaign year's cost per unit so far (its rounds up to this one); null before
+   * the first campaign year, and in exports from before 23 December 2026. */
+  campaign_year?: {
+    campaign: number;
+    from_round: number;
+    to_round: number;
+    cost_per_unit_eur: number | null;
+    units_sold: number;
+  } | null;
   buffers: { id: string; status: BufferStatus; ready_round: number | null }[];
   utility_units: {
     id: string;

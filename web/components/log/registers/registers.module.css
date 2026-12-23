@@ -101,8 +101,15 @@
 
 /* ------------------------------------------------------------------ the table */
 
+/* Grid children may shrink below their content, so a wide table scrolls inside its own
+   frame instead of widening the page. */
+.wrap > * {
+  min-width: 0;
+}
+
 .tableWrap {
   overflow-x: auto;
+  max-width: 100%;
   background: var(--card-solid);
   border: 1px solid var(--line);
   border-radius: 12px;

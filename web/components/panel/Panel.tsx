@@ -1,8 +1,9 @@
 "use client";
 
-import { BookOpen, PanelRightClose, PanelRightOpen } from "lucide-react";
+import { BookOpen, Info, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useMemo } from "react";
 
+import { costDetail, costTile } from "@/lib/cost";
 import { eventText } from "@/lib/events";
 import { eur, num, STAGE_LABEL } from "@/lib/labels";
 import { parseMonthLog, section } from "@/lib/monthlog";
@@ -13,10 +14,24 @@ import ElementCard from "./ElementCard";
 import Markdown from "./Markdown";
 import styles from "./panel.module.css";
 
-function Tile({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
+function Tile({
+  label,
+  value,
+  sub,
+  info,
+}: {
+  label: string;
+  value: React.ReactNode;
+  sub?: React.ReactNode;
+  /** A short explanation, on hover and for screen readers. */
+  info?: string;
+}) {
   return (
-    <div className={styles.tile}>
-      <span className={styles.tileLabel}>{label}</span>
+    <div className={styles.tile} title={info}>
+      <span className={styles.tileLabel}>
+        {label}
+        {info && <Info size={11} strokeWidth={1.5} aria-label={info} className={styles.tileInfo} />}
+      </span>
       <span className={styles.tileValue}>{value}</span>
       {sub !== undefined && <span className={styles.tileSub}>{sub}</span>}
     </div>
@@ -42,6 +57,7 @@ function RoundSummary({ data }: { data: RoundFile }) {
   const rep = data.report;
   const econ = rep.economics;
   const total = campaignTotal(rounds, data);
+  const cost = costTile(data);
   const log = useMemo(() => (data.log_md ? parseMonthLog(data.log_md) : null), [data.log_md]);
   const brief = log ? section(log, "Kort fortalt") : undefined;
   const step = rep.bottleneck ? rep.steps.find((s) => s.stage === rep.bottleneck) : undefined;
@@ -90,16 +106,21 @@ function RoundSummary({ data }: { data: RoundFile }) {
         />
         <Tile
           label="Cost per unit"
+          info={cost.basis === "year" ? costDetail(data) : undefined}
           value={
-            econ.cost_per_unit_eur === null ? (
+            cost.value === null ? (
               "–"
             ) : (
               <>
-                {num(econ.cost_per_unit_eur, 2)} <small>EUR</small>
+                {num(cost.value, 2)} <small>EUR</small>
               </>
             )
           }
-          sub={`${num(econ.units_sold)} solgt`}
+          sub={cost.lines.map((line, i) => (
+            <span key={line} className={i > 0 ? styles.tileSubFaint : undefined}>
+              {line}
+            </span>
+          ))}
         />
         <Tile
           label="Industri 4.5"

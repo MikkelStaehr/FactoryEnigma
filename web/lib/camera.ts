@@ -8,8 +8,9 @@ import { type PerspectiveCamera, Vector3 } from "three";
 import type { SceneLayout } from "./layout";
 
 /** The screen the panels leave free (CSS px): the side panel on the right, the timeline
- * at the bottom, the title at the top left. Matches the panel and timeline CSS. */
-export const FREE = { left: 16, top: 72, right: 392, bottom: 110 };
+ * and the view switch above it at the bottom, the title at the top left. Matches the
+ * panel, timeline and view switch CSS (the switch's top is 140 px from the bottom). */
+export const FREE = { left: 16, top: 72, right: 392, bottom: 150 };
 
 /** Isometric-like, from the front right: 25 degrees round from the front, 40 degrees
  * up, so the plot's long side runs across the screen. */
@@ -55,8 +56,10 @@ function box(points: Vector3[], x: number, z: number, w: number, d: number, top:
   }
 }
 
-/** The points a view must show: the plot's corners (and the buildings' tops), the
- * buildings, or one zone up to its tallest element. Null for a zone not in the layout. */
+/** The points a view must show: the plot's corners (and the buildings' tops); the hall,
+ * which is the buildings and everything that stands in the plant in any round of the
+ * run (the yard too), so the view is the same in every round; or one zone up to its
+ * tallest element. Null for a zone not in the layout. */
 export function framePoints(layout: SceneLayout, framing: Framing): Vector3[] | null {
   const points: Vector3[] = [];
   if (framing.kind === "zone") {
@@ -69,6 +72,7 @@ export function framePoints(layout: SceneLayout, framing: Framing): Vector3[] | 
   }
   if (framing.kind === "hall" && layout.buildings.length > 0) {
     for (const b of layout.buildings) box(points, b.rect.x, b.rect.z, b.rect.w, b.rect.d, b.height);
+    for (const item of layout.items.values()) box(points, item.x, item.z, item.w, item.d, item.y + item.h);
     return points;
   }
   box(points, 0, 0, layout.plot.w, layout.plot.d, 0);

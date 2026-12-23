@@ -29,7 +29,6 @@ import styles from "./registers.module.css";
 import Table, { type Column, nextSort, type Sort } from "./Table";
 
 const STAGE_ORDER = Object.keys(STAGE_LABEL);
-const CONFIDENCE_ORDER = ["low", "medium", "high", "source"];
 const STATUS_ORDER = ["rejected", "planned", "on_order", "under_construction", "in_storage", "commissioning", "waiting_for_utilities", "ready", "operational"];
 
 function r(round: number | null | undefined): string {
@@ -96,34 +95,24 @@ export default function OrdersTab({
     {
       key: "what",
       label: "Hvad",
+      title: "Hvad der er bestilt, typen og leverandøren (model i værktøjstippet)",
       className: styles.cap,
       sort: (o) => o.what,
-      render: (o) => (
-        <>
-          <span className={styles.clamp} title={o.what}>
-            {o.what}
-          </span>
-          <span className={styles.sub}>{ORDER_KIND_LABEL[o.kind]}</span>
-        </>
-      ),
-    },
-    {
-      key: "supplier",
-      label: "Leverandør",
-      title: "Leverandør og model",
-      className: styles.cap,
-      sort: (o) => (o.supplier ? supplierName(o.supplier) : null),
-      render: (o) =>
-        o.supplier ? (
+      render: (o) => {
+        const supplier = o.supplier ? supplierName(o.supplier) : null;
+        const model = o.model && o.model !== o.what ? o.model : null;
+        return (
           <>
-            <span className={styles.clamp} title={o.supplier}>
-              {supplierName(o.supplier)}
+            <span className={styles.clamp} title={[o.what, model, o.supplier].filter(Boolean).join(" · ")}>
+              {o.what}
             </span>
-            {o.model && o.model !== o.what && <span className={`${styles.sub} ${styles.clamp}`}>{o.model}</span>}
+            <span className={`${styles.sub} ${styles.clamp}`}>
+              {ORDER_KIND_LABEL[o.kind]}
+              {supplier ? ` · ${supplier}` : ""}
+            </span>
           </>
-        ) : (
-          <span className={styles.faint}>–</span>
-        ),
+        );
+      },
     },
     {
       key: "stage",
@@ -155,24 +144,17 @@ export default function OrdersTab({
     },
     {
       key: "delivery",
-      label: "Levering",
+      label: "Levering → klar",
       align: "right",
-      title: "Forventet levering (maskiner og forsyning); buffere og bygninger: se klar",
-      sort: (o) => o.delivery_round,
+      title: "Forventet levering (maskiner og forsyning) og klar til drift, i runder; buffere og bygninger har kun klar",
+      sort: (o) => o.ready_round ?? o.delivery_round,
       render: (o) => (
-        <span className={styles.num}>
-          {r(o.delivery_round)}
+        <span className={`${styles.num} ${styles.nowrap}`}>
+          {o.delivery_round !== null && o.delivery_round !== undefined ? `${r(o.delivery_round)} → ` : ""}
+          {r(o.ready_round)}
           {o.delay_rounds > 0 && <span className={styles.sub}>+{o.delay_rounds} forsinket</span>}
         </span>
       ),
-    },
-    {
-      key: "ready",
-      label: "Klar",
-      align: "right",
-      title: "Klar til drift i runde",
-      sort: (o) => o.ready_round,
-      render: (o) => <span className={styles.num}>{r(o.ready_round)}</span>,
     },
     {
       key: "status",
@@ -193,14 +175,16 @@ export default function OrdersTab({
       key: "price",
       label: "Est. pris",
       align: "right",
-      title: "Prisen ved bestilling, EUR (estimat eller kilde)",
+      title: "Prisen ved bestilling, EUR: intervallet og sikkerheden (estimat) eller kilde",
       sort: (o) => o.price?.value,
       render: (o) => (
         <span className={styles.num}>
           {eur(o.price?.value)}
-          {o.price?.interval && (
-            <span className={styles.sub}>
-              {eur(o.price.interval[0])}–{eur(o.price.interval[1])}
+          {(o.price?.interval || o.confidence) && (
+            <span className={`${styles.sub} ${styles.nowrap}`}>
+              {o.price?.interval ? `${eur(o.price.interval[0])}–${eur(o.price.interval[1])}` : ""}
+              {o.price?.interval && o.confidence ? " · " : ""}
+              {o.confidence ? CONFIDENCE_LABEL[o.confidence] : ""}
             </span>
           )}
         </span>
@@ -225,12 +209,6 @@ export default function OrdersTab({
         ) : (
           <span className={`${styles.num} ${styles.faint}`}>åben</span>
         ),
-    },
-    {
-      key: "confidence",
-      label: "Sikkerhed",
-      sort: (o) => rank(CONFIDENCE_ORDER, o.confidence),
-      render: (o) => (o.confidence ? CONFIDENCE_LABEL[o.confidence] : <span className={styles.faint}>–</span>),
     },
     {
       key: "reserve",
@@ -258,10 +236,9 @@ export default function OrdersTab({
       sort: (o) => o.proposed_by[0],
       render: (o) =>
         o.proposed_by.length ? (
-          <>
-            <span className={styles.id}>{o.proposed_by.join(", ")}</span>
-            <span className={`${styles.sub} ${styles.nowrap}`}>{agentLabel(agentOf(o.proposed_by[0]!)) ?? ""}</span>
-          </>
+          <span className={styles.id} title={agentLabel(agentOf(o.proposed_by[0]!)) ?? undefined}>
+            {o.proposed_by.join(", ")}
+          </span>
         ) : (
           <span className={styles.faint}>–</span>
         ),
@@ -288,7 +265,7 @@ export default function OrdersTab({
 
   const shown = useMemo(() => {
     const kept = all.filter((o) => orderMatches(o, filter));
-    const col = columns.find((c) => c.key === sort.key) ?? columns[4]!;
+    const col = columns.find((c) => c.key === sort.key) ?? columns.find((c) => c.key === "ordered")!;
     return sortRows(kept, col.sort ?? (() => null), sort.dir);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- columns only render
   }, [all, filter, sort]);
@@ -387,7 +364,7 @@ export default function OrdersTab({
         rowState={(o) => ({ muted: o.rejected })}
         footer={
           <tr>
-            <td colSpan={8}>
+            <td colSpan={6}>
               I alt · {totals.count} {totals.count === 1 ? "bestilling" : "bestillinger"}
               {filter.rejected ? " (afviste tæller ikke)" : ""}
             </td>
@@ -399,7 +376,6 @@ export default function OrdersTab({
               <span className={styles.num}>{eur(totals.capex)}</span>
               <span className={styles.sub}>+{eur(totals.overrun)} overskridelser</span>
             </td>
-            <td />
             <td data-align="right">
               <span className={styles.num}>{eur(totals.reserveHeld)}</span>
               <span className={styles.sub}>holdes nu</span>

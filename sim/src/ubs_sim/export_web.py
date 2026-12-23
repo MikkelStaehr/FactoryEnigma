@@ -15,12 +15,14 @@ A run directory (written by the agent team, ``runs/<run_id>/``) holds
 The export writes to ``<out>/<run_id>/``:
 
 * ``manifest.json``  - the calendar (rounds 1-38 with year, month and campaign), the
-  campaign and build windows, the legacy removal deadline, the rounds exported, and
-  every element that stands in the plant in some round (so the GUI can lay out the
-  plant once and keep each element in its place over the timeline);
-* ``round_XX.json``  - the state, the report, the month log, the round record's numbers
-  and what the simulator's rules derive for the round (status of each machine, legacy
-  line, building, buffer and utility unit; the flow order);
+  campaign and build windows, the legacy removal deadline, the rounds exported, the
+  kind of run (agents, mock, scripted, sim), every element that stands in the plant in
+  some round with its size (so the GUI can lay out the plant once and keep each element
+  in its place over the timeline), and the space check's warnings;
+* ``round_XX.json``  - the state (without its lots, which the GUI does not read), the
+  report, the month log, the round record's numbers and what the simulator's rules
+  derive for the round (status of each machine, legacy line, building, buffer and
+  utility unit; the flow order; the campaign year's cost per unit so far);
 * ``decisions.json`` - the decision log of the exported rounds, oldest first (only when
   the run has one);
 * ``registers.json`` - the orders, the staff and the research catalog as of the last
@@ -29,11 +31,17 @@ The export writes to ``<out>/<run_id>/``:
   keep them) or else the shared one in ``data/``.
 
 ``<out>/index.json`` lists the exported runs. Nothing here changes a state or a report.
+
+The space check: the simulator has no rule for floor space, so a team can put more
+equipment in a zone than fits. The export adds up the floor each zone's equipment needs
+in each round and warns when it is more than the zone has (``space_check``); the GUI
+shows what does not fit in a marked overflow row inside the zone.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -43,7 +51,8 @@ from typing import Any
 from ubs_sim import export_registers
 from ubs_sim.calendar import campaign_of, campaign_window, delivery_round, year_month
 from ubs_sim.engine.report import RoundReport
-from ubs_sim.enums import FlowStage, MachineStatus
+from ubs_sim.engine.runner import campaign_results
+from ubs_sim.enums import BufferKind, FlowStage, MachineCategory, MachineStatus
 from ubs_sim.models import FactoryState
 from ubs_sim.rules import LEGACY_REMOVAL_DEADLINE, RULES, TOTAL_ROUNDS
 
@@ -53,6 +62,37 @@ QUESTIONS_FILE = Path("data/questions_for_ubs.md")
 _STATE_FILE = re.compile(r"^after_round_(\d+)\.json$")
 # Stages without machine lines, at their fixed place in the flow (SPEC.md#process-flow).
 _BUFFER_STAGES = (FlowStage.RAW_RECEIPT, FlowStage.STORAGE, FlowStage.SHIPPING)
+
+# Display sizes (width x depth x height, m) for elements the model gives no dimensions:
+# legacy lines and utility units. Buffers are sized from their capacity. These are not
+# model numbers; the GUI draws them and says so (web/README.md#display-only-sizes).
+LEGACY_SIZE_M: dict[str, tuple[float, float, float]] = {
+    "pre_cleaning": (8, 5, 4),
+    "cleaning_calibration": (14, 7, 6),
+    "grinding": (8, 5, 4),
+    "optical_sorting": (6, 4, 3),
+    "steeping": (10, 6, 5),
+    "priming": (8, 5, 4),
+    "pelleting": (20, 9, 6),
+    "coating": (8, 5, 4),
+    "packing": (10, 5, 3.5),
+    "palletizing": (9, 9, 3),
+}
+UTILITY_SIZE_M: dict[str, tuple[float, float, float]] = {
+    "power": (5, 3, 3),
+    "heat": (7, 3.5, 4),
+    "compressed_air": (5, 3, 2.6),
+    "extraction": (7, 4, 8),
+}
+_BULK_DENSITY_T_PER_M3 = 0.65  # display only: sizes a silo or bin from its capacity
+_WAREHOUSE_T_PER_M2 = 1.2  # display only: floor area of a pallet store
+# The space check's floor per element: its footprint with 3 m beside it and a 5 m aisle
+# in front (the GUI packs rows with the same gaps). Equipment under 1 m^2 (sensors, kits,
+# gateways) is mounted on or stands by its machine and is not counted.
+SPACE_BESIDE_M = 3.0
+SPACE_AISLE_M = 5.0
+SPACE_SMALL_M2 = 1.0
+SPACE_WALL_M = 3.0  # kept free along a zone's walls (less in a small room)
 
 
 @dataclass
@@ -65,6 +105,8 @@ class ExportSummary:
     decision_log_rounds: list[int] = field(default_factory=list)
     registers: dict[str, int] = field(default_factory=dict)  # what registers.json holds
     scripted: bool = False  # played from a decisions file (`ubs-sim run --save-run`)
+    kind: str = "agents"  # agents, mock, scripted or sim (see run_kind)
+    warnings: list[str] = field(default_factory=list)  # the space check's, in words
 
 
 # ---------------------------------------------------------------------- reading
@@ -269,6 +311,28 @@ def derive(state: FactoryState, report: RoundReport, r: int) -> dict[str, Any]:
 # ---------------------------------------------------------------------- elements
 
 
+def _ceiling(state: FactoryState, zone_id: str | None) -> float:
+    zone = next((z for z in state.site.zones if z.id == zone_id), None)
+    building = next((b for b in state.site.buildings if zone and b.id == zone.building_id), None)
+    return building.ceiling_height_m.value if building else 10.0
+
+
+def buffer_size(kind: BufferKind, capacity_t: float, ceiling: float) -> tuple[float, ...]:
+    """A buffer's display size from its capacity: a pallet or bag store as a square
+    floor, a silo or bin as a cylinder (diameter x diameter x height)."""
+    if kind in (BufferKind.WAREHOUSE, BufferKind.BAG_STORE):
+        side = min(30.0, max(6.0, math.sqrt(capacity_t / _WAREHOUSE_T_PER_M2)))
+        return (side, side, min(ceiling - 1, 5.0))
+    h = max(3.0, min(ceiling - 1.5, 14.0 if kind is BufferKind.SILO else 6.0))
+    volume = capacity_t / _BULK_DENSITY_T_PER_M3
+    diameter = min(12.0, max(2.0, math.sqrt(4 * volume / (math.pi * h))))
+    return (diameter, diameter, h)
+
+
+def _size(values: tuple[float, ...], basis: str) -> dict[str, Any]:
+    return {"size_m": [round(v, 3) for v in values], "size_basis": basis}
+
+
 def _elements(state: FactoryState, r: int, found: dict[str, dict[str, Any]]) -> None:
     """Add every element of the plant in this state to ``found`` (the latest wins)."""
 
@@ -309,6 +373,7 @@ def _elements(state: FactoryState, r: int, found: dict[str, dict[str, Any]]) -> 
                     "id": f"legacy:{step.stage.value}",
                     "stage": step.stage.value,
                     "zone_id": step.legacy.zone_id,
+                    **_size(LEGACY_SIZE_M.get(step.stage.value, (8, 5, 4)), "display"),
                 },
             )
     line_stages = {line.id: step.stage.value for step in state.process_steps for line in step.lines}
@@ -327,6 +392,8 @@ def _elements(state: FactoryState, r: int, found: dict[str, dict[str, Any]]) -> 
                 "width_m": spec.width_m.value,
                 "depth_m": spec.depth_m.value,
                 "height_m": spec.height_m.value,
+                "monitors": m.monitors,
+                **_size((spec.width_m.value, spec.depth_m.value, spec.height_m.value), "spec"),
             },
         )
     for buf in state.buffers:
@@ -340,6 +407,10 @@ def _elements(state: FactoryState, r: int, found: dict[str, dict[str, Any]]) -> 
                 "capacity_t": buf.capacity_t.value,
                 "from_stage": buf.from_stage.value if buf.from_stage else None,
                 "to_stage": buf.to_stage.value if buf.to_stage else None,
+                **_size(
+                    buffer_size(buf.kind, buf.capacity_t.value, _ceiling(state, buf.zone_id)),
+                    "display",
+                ),
             },
         )
     for unit in state.utilities.units:
@@ -350,8 +421,179 @@ def _elements(state: FactoryState, r: int, found: dict[str, dict[str, Any]]) -> 
                 "id": unit.id,
                 "utility_kind": unit.kind.value,
                 "zone_id": unit.zone_id,
+                **_size(UTILITY_SIZE_M.get(unit.kind.value, (5, 3, 3)), "display"),
             },
         )
+
+
+# ---------------------------------------------------------------------- campaign year
+
+
+def campaign_year(reports: list[RoundReport], r: int) -> dict[str, Any] | None:
+    """The cost per unit of the campaign year that round ``r`` belongs to, so far: the
+    campaign result (SPEC.md#scoring) over its rounds up to ``r``. None before the first
+    campaign year (August of year 1)."""
+    for campaign in range(1, int(RULES.campaigns.value) + 1):
+        first, _ = campaign_window(campaign)
+        if not first <= r <= min(first + 11, TOTAL_ROUNDS):
+            continue
+        so_far = [rep for rep in reports if rep.round <= r]
+        result = next((c for c in campaign_results(so_far) if c.campaign == campaign), None)
+        if result is None:
+            return None
+        return {
+            "campaign": campaign,
+            "from_round": first,
+            "to_round": r,
+            "cost_per_unit_eur": result.cost_per_unit_eur,
+            "units_sold": result.units_sold,
+        }
+    return None
+
+
+# ---------------------------------------------------------------------- space check
+
+
+def _footprints(state: FactoryState, r: int) -> list[tuple[str, str, float, float]]:
+    """(zone, element, width, depth) of the equipment standing in a zone after round
+    ``r``: legacy lines until removed, ordered machines and utility units, and buffers."""
+    out: list[tuple[str, str, float, float]] = []
+    for step in state.process_steps:
+        legacy = step.legacy
+        if (
+            legacy is not None
+            and legacy.zone_id
+            and (legacy.operational_in(r) or legacy.removal_round == r)
+        ):
+            w, d, _ = LEGACY_SIZE_M.get(step.stage.value, (8, 5, 4))
+            out.append((legacy.zone_id, f"legacy:{step.stage.value}", w, d))
+    for m in state.machines:
+        if m.zone_id and m.ordered_round is not None:
+            spec = state.spec(m.spec_id)
+            out.append((m.zone_id, m.id, spec.width_m.value, spec.depth_m.value))
+    for buf in state.buffers:
+        if buf.zone_id:
+            w, d, _ = buffer_size(buf.kind, buf.capacity_t.value, _ceiling(state, buf.zone_id))
+            out.append((buf.zone_id, buf.id, w, d))
+    for unit in state.utilities.units:
+        if unit.zone_id and unit.ordered_round is not None:
+            w, d, _ = UTILITY_SIZE_M.get(unit.kind.value, (5, 3, 3))
+            out.append((unit.zone_id, unit.id, w, d))
+    return [x for x in out if x[2] * x[3] >= SPACE_SMALL_M2]
+
+
+def floor_needed(width_m: float, depth_m: float) -> float:
+    """The floor an element needs in the space check: its footprint with room beside it
+    and an aisle in front."""
+    return (width_m + SPACE_BESIDE_M) * (depth_m + SPACE_AISLE_M)
+
+
+def usable_floor(state: FactoryState, zone_id: str) -> float:
+    """A zone's floor less the strip kept free along its walls. A zone is a strip across
+    its building's depth (as the GUI draws it), so its width is its area over that depth."""
+    zone = next(z for z in state.site.zones if z.id == zone_id)
+    building = next((b for b in state.site.buildings if b.id == zone.building_id), None)
+    area = zone.area_m2.value
+    depth = building.depth_m.value if building else math.sqrt(area)
+    width = area / depth
+    wall = min(SPACE_WALL_M, 0.12 * min(width, depth))
+    return max(0.0, width - 2 * wall) * max(0.0, depth - 2 * wall)
+
+
+def space_check(loaded: dict[int, tuple[FactoryState, RoundReport]]) -> list[dict[str, Any]]:
+    """Warnings where the model lets equipment stand without room for it (the simulator
+    has no space check):
+
+    * ``zone_full``: the floor the equipment in a zone needs (``floor_needed``) is more
+      than the zone's usable floor (``usable_floor``), from the first such round, with
+      the round it needs the most;
+    * ``away_from_line``: equipment on a line (or a kit monitoring a machine) stands in
+      another zone than the line's process machines (or the machine), in the last round.
+    """
+    warnings: list[dict[str, Any]] = []
+    zones: dict[str, dict[str, Any]] = {}
+    for r, (state, _) in sorted(loaded.items()):
+        area = {z.id: usable_floor(state, z.id) for z in state.site.zones}
+        need: dict[str, float] = {}
+        ids: dict[str, list[str]] = {}
+        for zone_id, element_id, w, d in _footprints(state, r):
+            need[zone_id] = need.get(zone_id, 0.0) + floor_needed(w, d)
+            ids.setdefault(zone_id, []).append(element_id)
+        for zone_id, needed in need.items():
+            if zone_id not in area or needed <= area[zone_id]:
+                continue
+            row = zones.setdefault(
+                zone_id,
+                {
+                    "kind": "zone_full",
+                    "zone_id": zone_id,
+                    "area_m2": next(z.area_m2.value for z in state.site.zones if z.id == zone_id),
+                    "usable_m2": round(area[zone_id]),
+                    "first_round": r,
+                    "first_need_m2": round(needed),
+                    "worst_round": r,
+                    "need_m2": 0,
+                    "elements": [],
+                },
+            )
+            if needed > row["need_m2"]:
+                row.update(worst_round=r, need_m2=round(needed), elements=sorted(ids[zone_id]))
+    warnings += [zones[z] for z in sorted(zones)]
+
+    last_state = loaded[max(loaded)][0]
+    zone_of = {m.id: m.zone_id for m in last_state.machines}
+    process_on: dict[str, list[str]] = {}
+    for m in last_state.machines:
+        if m.line_id and last_state.spec(m.spec_id).category is MachineCategory.PROCESS:
+            process_on.setdefault(m.line_id, []).append(m.id)
+    for m in last_state.machines:
+        if last_state.spec(m.spec_id).category is MachineCategory.PROCESS:
+            continue
+        hosts = [m.monitors] if m.monitors else process_on.get(m.line_id or "", [])
+        hosts = [h for h in hosts if h in zone_of]
+        if hosts and all(zone_of[h] != m.zone_id for h in hosts):
+            warnings.append(
+                {
+                    "kind": "away_from_line",
+                    "id": m.id,
+                    "zone_id": m.zone_id,
+                    "line_id": m.line_id,
+                    "hosts": hosts,
+                    "host_zones": sorted({zone_of[h] or "-" for h in hosts}),
+                }
+            )
+    return warnings
+
+
+def warning_text(w: dict[str, Any]) -> str:
+    if w["kind"] == "zone_full":
+        share = w["need_m2"] / w["usable_m2"] * 100
+        return (
+            f"zone {w['zone_id']} ({w['area_m2']:,.0f} m2, {w['usable_m2']:,} m2 usable) is too "
+            f"small from round {w['first_round']}: its equipment needs about "
+            f"{w['first_need_m2']:,} m2 of floor (footprint, {SPACE_BESIDE_M:g} m beside, a "
+            f"{SPACE_AISLE_M:g} m aisle in front), {w['need_m2']:,} m2 in round "
+            f"{w['worst_round']} ({share:.0f} %). The simulator has no space check; the GUI "
+            "shows what does not fit in an overflow row."
+        )
+    what = f"monitors {w['hosts'][0]}" if not w["line_id"] else f"is on line {w['line_id']}"
+    return (
+        f"{w['id']} stands in {w['zone_id']} but {what}, whose equipment stands in "
+        f"{', '.join(w['host_zones'])}. The simulator does not check where equipment stands."
+    )
+
+
+def run_kind(run_dir: Path, records: dict[int, dict[str, Any]], scripted: bool) -> str:
+    """What made the run: ``scripted`` (a decisions file, `ubs-sim run --save-run`),
+    ``sim`` (no round records: the simulator alone, a demo), ``mock`` (the agents with
+    the mock LLM, which keeps a research catalog per run) or ``agents`` (the real team)."""
+    if scripted:
+        return "scripted"
+    if not records:
+        return "sim"
+    if (run_dir / "research_catalog").is_dir():
+        return "mock"
+    return "agents"
 
 
 # ---------------------------------------------------------------------- registers
@@ -434,6 +676,7 @@ def export_run(
     summary.scripted = bool(records) and all(
         rec.get("mode") == "scripted" for rec in records.values()
     )
+    summary.kind = run_kind(run_dir, records, summary.scripted)
 
     loaded: dict[int, tuple[FactoryState, RoundReport]] = {}
     for r in sorted(set(states) | set(reports)):
@@ -454,6 +697,7 @@ def export_run(
         old.unlink(missing_ok=True)
 
     elements: dict[str, dict[str, Any]] = {}
+    reports_so_far = [report for _, report in sorted(loaded.values(), key=lambda x: x[1].round)]
     for r, (state, report) in loaded.items():
         _elements(state, r, elements)
         record = records.get(r, {})
@@ -473,10 +717,16 @@ def export_run(
                 "reserve_eur": record.get("reserve_eur"),
                 "free_after_reserve_eur": record.get("free_after_reserve_eur"),
             },
-            "derived": derive(state, report, r),
+            "derived": {
+                **derive(state, report, r),
+                "campaign_year": campaign_year(reports_so_far, r),
+            },
             "log_md": log_path.read_text(encoding="utf-8") if log_path.exists() else None,
             "report": report.model_dump(mode="json"),
-            "state": state.model_dump(mode="json"),
+            # The lots are most of a state (95 % of a late round's file); the GUI does not
+            # read them, so they are left out and only counted.
+            "state": {**state.model_dump(mode="json", exclude={"lots"}), "lots": []},
+            "lots_count": len(state.lots),
         }
         summary.bytes_written += _write(out_dir / f"round_{r:02d}.json", data)
         summary.rounds.append(r)
@@ -501,6 +751,8 @@ def export_run(
     }
 
     first_state = loaded[summary.rounds[0]][0]
+    space = space_check(loaded)
+    summary.warnings = [warning_text(w) for w in space]
     manifest = {
         "format_version": FORMAT_VERSION,
         "run_id": run_id,
@@ -517,7 +769,9 @@ def export_run(
             "width_m": first_state.site.plot.width_m.value,
             "depth_m": first_state.site.plot.depth_m.value,
         },
+        "kind": summary.kind,
         "elements": sorted(elements.values(), key=lambda e: (e["kind"], e["id"])),
+        "space_warnings": space,
         "decision_log_rounds": summary.decision_log_rounds,
         "exported_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
@@ -527,6 +781,7 @@ def export_run(
         {
             "run_id": run_id,
             "scenario": first_state.scenario,
+            "kind": summary.kind,
             "rounds": summary.rounds,
             "exported_at": manifest["exported_at"],
         },
